@@ -39,4 +39,7 @@ Conviene usar dos navegadores: uno con el administrador y otro con el usuario de
 | 15 | Admin: abrir Auditoría, cambios de permisos | Cada cambio muestra quién, a quién, cuándo, IP, antes y después |
 | 16 | Usuario: abrir `/usuarios/` y `/admin/` | 403 en ambas |
 
+En el paso 7, con `DEBUG=True` la página de error de Django repite la dirección pedida. Es la única diferencia entre las
+respuestas; con `DEBUG=False` son idénticas.
+
 Los pasos 1 a 4 sirven para medir SC-015: crear una cuenta y darle permisos en menos de 2 minutos.
