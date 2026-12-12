@@ -74,6 +74,10 @@ MESSAGE_TAGS = {niveles.ERROR: "danger"}
 DATABASES = {"default": env.db("DATABASE_URL")}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# --- Cuentas ---------------------------------------------------------------------------------
+
+AUTH_USER_MODEL = "cuentas.Usuario"
+
 # --- Idioma y hora ---------------------------------------------------------------------------
 
 LANGUAGE_CODE = "es"
