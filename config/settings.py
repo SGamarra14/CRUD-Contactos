@@ -92,6 +92,10 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 
+# Administrador que crea el comando crear_usuario_prueba.
+SEED_ADMIN_EMAIL = env("SEED_ADMIN_EMAIL", default="")
+SEED_ADMIN_PASSWORD = env("SEED_ADMIN_PASSWORD", default="")
+
 # --- Idioma y hora ---------------------------------------------------------------------------
 
 LANGUAGE_CODE = "es"
