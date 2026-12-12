@@ -1,5 +1,5 @@
 """Vistas delgadas: reciben la petición, llaman al servicio y eligen la respuesta."""
-from functools import wraps
+from functools import partial, wraps
 
 from django.contrib import messages
 from django.contrib.auth import logout
@@ -7,8 +7,9 @@ from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.ip import obtener_ip
 from contactos.permisos import es_admin
@@ -30,6 +31,43 @@ class Entrar(LoginView):
     template_name = "cuentas/entrar.html"
     authentication_form = FormularioEntrar
     redirect_authenticated_user = True
+
+
+# Lo que se puede hacer con una cuenta de un clic: operación, botón y mensaje. Cada una tiene su ruta.
+OPERACIONES = {
+    "bloquear": (services.bloquear, "Bloquear", "Se bloqueó la cuenta y se cerraron sus sesiones."),
+    "desbloquear": (services.desbloquear, "Desbloquear", "Se desbloqueó la cuenta."),
+    "desactivar": (
+        services.desactivar,
+        "Desactivar",
+        "Se desactivó la cuenta y se cerraron sus sesiones.",
+    ),
+    "reactivar": (services.reactivar, "Reactivar", "Se reactivó la cuenta."),
+    "dar-admin": (
+        partial(services.cambiar_rol, es_admin=True),
+        "Dar rol de administrador",
+        "Ahora es administrador.",
+    ),
+    "quitar-admin": (
+        partial(services.cambiar_rol, es_admin=False),
+        "Quitar rol de administrador",
+        "Ya no es administrador.",
+    ),
+}
+
+
+def _operaciones_de(cuenta):
+    """Las que corresponden a su estado y a su rol. El servicio lo vuelve a comprobar."""
+    por_estado = {
+        Usuario.Estado.ACTIVO: ["bloquear", "desactivar"],
+        Usuario.Estado.BLOQUEADO: ["desbloquear", "desactivar"],
+        Usuario.Estado.INACTIVO: ["reactivar"],
+    }
+    nombres = [*por_estado[cuenta.estado], "quitar-admin" if cuenta.is_staff else "dar-admin"]
+    return [
+        {"ruta": reverse(f"usuario_{nombre}", args=[cuenta.pk]), "boton": OPERACIONES[nombre][1]}
+        for nombre in nombres
+    ]
 
 
 def solo_administradores(vista):
@@ -54,7 +92,8 @@ def usuarios(request):
 @require_GET
 def usuario(request, cuenta_id):
     cuenta = get_object_or_404(Usuario, pk=cuenta_id)
-    return render(request, "cuentas/usuario.html", {"cuenta": cuenta})
+    contexto = {"cuenta": cuenta, "operaciones": _operaciones_de(cuenta)}
+    return render(request, "cuentas/usuario.html", contexto)
 
 
 def _guardar(formulario, operacion, *argumentos, **datos):
@@ -121,6 +160,24 @@ def editar(request, cuenta_id):
             return _volver_a_la_cuenta(request, cuenta.pk)
     contexto = {"formulario": formulario, "cuenta": cuenta}
     return render(request, "cuentas/usuario_formulario.html", contexto)
+
+
+@solo_administradores
+@require_POST
+def operar(request, cuenta_id, nombre):
+    """Cambia el estado o el rol de una cuenta."""
+    cuenta = get_object_or_404(Usuario, pk=cuenta_id)
+    operacion, _, mensaje = OPERACIONES[nombre]
+    try:
+        operacion(cuenta.pk, actor=request.user, ip=obtener_ip(request))
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+        return redirect("usuario", cuenta.pk)
+    if nombre == "quitar-admin" and cuenta == request.user:
+        messages.success(request, "Ya no eres administrador.")
+        return redirect("contactos:inicio")
+    messages.success(request, mensaje)
+    return _volver_a_la_cuenta(request, cuenta.pk)
 
 
 @solo_administradores

@@ -24,6 +24,15 @@
       Cambiada el {{ cuenta.password_cambiado_at|date:"d/m/Y H:i" }}{% if cuenta.password_cambiado_por %} por {{ cuenta.password_cambiado_por }}{% endif %}
     </dd>
   </dl>
+  <div class="d-flex flex-wrap gap-2 mb-2">
+    {% for operacion in operaciones %}
+      <form method="post" action="{{ operacion.ruta }}">{% csrf_token %}<button class="btn btn-outline-danger">{{ operacion.boton }}</button></form>
+    {% endfor %}
+  </div>
+  <p class="form-text">
+    Bloquear o desactivar cierra las sesiones de la cuenta. Un administrador puede hacer todo, y al darle ese rol se
+    retiran los permisos que tenía asignados.
+  </p>
   <p>
     Auditoría:
     <a href="{% url 'admin:cuentas_auditoriacuenta_changelist' %}?cuenta__id__exact={{ cuenta.pk }}">cambios de esta cuenta</a>,
