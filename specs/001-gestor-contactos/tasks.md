@@ -176,7 +176,7 @@ comprobar que un usuario normal no puede
 - [X] T044 [P] Probar en `config/tests/test_privacidad.py` que un error real de PostgreSQL no escribe documentos, teléfonos ni correos en el log (FR-030)
 - [X] T045 [P] Probar en `contactos/tests/test_auditoria_completa.py` que crear, editar, eliminar y restaurar dejan exactamente un registro cada uno, con el estado anterior y posterior (FR-044, FR-045, SC-004)
 - [X] T046 Completar `README.md`: puesta en marcha, reglas de negocio y su porqué, decisiones principales, trabajo con la IA y mejoras pendientes (principio IX)
-- [ ] T047 Ejecutar desde una copia limpia del repositorio los pasos de `README.md` y las 14 validaciones de `specs/001-gestor-contactos/quickstart.md`, y corregir lo que falle (SC-005)
+- [X] T047 Ejecutar desde una copia limpia del repositorio los pasos de `README.md` y las 14 validaciones de `specs/001-gestor-contactos/quickstart.md`, y corregir lo que falle (SC-005)
 
 **Checkpoint**: entrega final. Revisión humana y push.
 

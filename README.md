@@ -73,7 +73,8 @@ Los comandos son para PowerShell. En Linux o macOS cambian dos: `source .venv/bi
 python manage.py test
 ```
 
-Crean su propia base de datos y la borran al terminar. También hay una
+Crean su propia base de datos y la borran al terminar. Muestran muchos avisos, como `Forbidden` o `Not Found`, porque
+provocan errores a propósito; lo que cuenta es que la salida incluya `OK`. También hay una
 [lista de validación manual](specs/001-gestor-contactos/quickstart.md#validación-manual).
 
 ### Si el único administrador se bloquea
