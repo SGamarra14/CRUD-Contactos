@@ -6,6 +6,7 @@
     <div class="d-flex gap-2">
       <a class="btn btn-primary" href="{% url 'usuario_permisos' cuenta.pk %}">Permisos</a>
       <a class="btn btn-outline-secondary" href="{% url 'usuario_editar' cuenta.pk %}">Editar</a>
+      <a class="btn btn-outline-secondary" href="{% url 'usuario_contrasena' cuenta.pk %}">Cambiar contraseña</a>
       <a class="btn btn-outline-secondary" href="{% url 'usuarios' %}">Volver al listado</a>
     </div>
   </div>

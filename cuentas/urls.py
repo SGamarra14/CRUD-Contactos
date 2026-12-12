@@ -12,6 +12,7 @@ urlpatterns = [
     path("usuarios/<int:cuenta_id>/", views.usuario, name="usuario"),
     path("usuarios/<int:cuenta_id>/editar/", views.editar, name="usuario_editar"),
     path("usuarios/<int:cuenta_id>/permisos/", views.permisos, name="usuario_permisos"),
+    path("usuarios/<int:cuenta_id>/contrasena/", views.contrasena, name="usuario_contrasena"),
     *[
         path(
             f"usuarios/<int:cuenta_id>/{nombre}/",

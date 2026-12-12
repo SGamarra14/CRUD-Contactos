@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Cambiar contraseña{% endblock %}
+{% block contenido %}
+  <h1 class="h3 mb-1">Cambiar contraseña</h1>
+  <p class="text-secondary">{{ cuenta.get_full_name }} ({{ cuenta.email }})</p>
+  <form method="post" class="bg-white border rounded p-3" style="max-width: 36rem">
+    {% csrf_token %}
+    {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+    <p>Se cerrarán todas sus sesiones. Entrégale la contraseña nueva en persona o por un medio seguro.</p>
+    {% for campo in formulario %}<div class="mb-3">{% include "_campo.html" %}</div>{% endfor %}
+    <button class="btn btn-primary">Cambiar contraseña</button>
+    <a class="btn btn-link" href="{% url 'usuario' cuenta.pk %}">Cancelar</a>
+  </form>
+{% endblock %}

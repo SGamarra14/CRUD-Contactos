@@ -86,7 +86,7 @@ class FormularioEdicion(ConEstilo, DatosDeCuenta, forms.ModelForm):
         fields = ["email", "first_name", "last_name"]
 
 
-class FormularioContrasena(AdminPasswordChangeForm):
+class FormularioContrasena(ConEstilo, AdminPasswordChangeForm):
     """El de Django, sin la opción de dejar la cuenta sin contraseña."""
 
     def __init__(self, *args, **kwargs):

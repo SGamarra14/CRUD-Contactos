@@ -16,6 +16,7 @@ from contactos.permisos import es_admin
 from cuentas import services
 from cuentas.forms import (
     FormularioAlta,
+    FormularioContrasena,
     FormularioEdicion,
     FormularioEntrar,
     FormularioPermisos,
@@ -160,6 +161,28 @@ def editar(request, cuenta_id):
             return _volver_a_la_cuenta(request, cuenta.pk)
     contexto = {"formulario": formulario, "cuenta": cuenta}
     return render(request, "cuentas/usuario_formulario.html", contexto)
+
+
+@solo_administradores
+@sensitive_post_parameters()
+@require_http_methods(["GET", "POST"])
+def contrasena(request, cuenta_id):
+    cuenta = get_object_or_404(Usuario, pk=cuenta_id)
+    formulario = FormularioContrasena(cuenta, request.POST or None)
+    if formulario.is_valid():
+        guardada, _ = _guardar(
+            formulario,
+            services.cambiar_contrasena,
+            cuenta.pk,
+            contrasena=formulario.cleaned_data["password1"],
+            actor=request.user,
+            ip=obtener_ip(request),
+        )
+        if guardada:
+            messages.success(request, f"Se cambió la contraseña de {cuenta}.")
+            return _volver_a_la_cuenta(request, cuenta.pk)
+    contexto = {"cuenta": cuenta, "formulario": formulario}
+    return render(request, "cuentas/contrasena.html", contexto)
 
 
 @solo_administradores
