@@ -1,3 +1,4 @@
+from django.contrib.auth.models import Permission
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
@@ -5,6 +6,22 @@ from django.utils import timezone
 from contactos.models import Contacto, Correo, Telefono, ruta_de_foto
 from contactos.tests.utiles import guardar_contacto
 from cuentas.tests.utiles import crear_usuario
+
+
+class PermisosTests(TestCase):
+    def test_existen_los_ocho_permisos_y_ninguno_mas(self):
+        permisos = Permission.objects.filter(
+            content_type__app_label="contactos", content_type__model="contacto"
+        )
+        esperados = {
+            f"{accion}_{tipo}"
+            for accion in ("ver", "agregar", "editar", "eliminar")
+            for tipo in ("cliente", "proveedor")
+        }
+        self.assertEqual(set(permisos.values_list("codename", flat=True)), esperados)
+
+    def test_una_cuenta_nueva_no_tiene_ninguno(self):
+        self.assertFalse(crear_usuario().user_permissions.exists())
 
 
 class PruebaDeRestricciones(TestCase):

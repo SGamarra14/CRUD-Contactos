@@ -36,7 +36,7 @@ Sin tareas: el proyecto ya existe y esta función no añade dependencias ni conf
 
 **⚠️ CRITICAL**: ninguna historia puede empezar antes de terminar esta fase
 
-- [ ] T057 Declarar los 8 permisos y vaciar `default_permissions` en `Contacto.Meta` de `contactos/models.py`, con la migración `contactos/migrations/0009_permisos_por_tipo.py` (data-model.md, "Permisos"; research.md R16); probar en `contactos/tests/test_modelos.py` que tras migrar existen exactamente esos 8 para `Contacto` y que una cuenta nueva no tiene ninguno (FR-058, FR-061, FR-065)
+- [X] T057 Declarar los 8 permisos y vaciar `default_permissions` en `Contacto.Meta` de `contactos/models.py`, con la migración `contactos/migrations/0009_permisos_por_tipo.py` (data-model.md, "Permisos"; research.md R16); probar en `contactos/tests/test_modelos.py` que tras migrar existen exactamente esos 8 para `Contacto` y que una cuenta nueva no tiene ninguno (FR-058, FR-061, FR-065)
 - [ ] T058 Crear `contactos/permisos.py` sin importar modelos, con `es_admin`, `puede`, `tipos_visibles`, `acciones_de` y `tipos_sin_ver` (plan.md, "Funciones principales"; research.md R17 y R18), y añadir a `crear_usuario` de `cuentas/tests/utiles.py` un parámetro `permisos`; probar en `contactos/tests/test_permisos.py` las 8 combinaciones concedidas y denegadas, que una acción sin *ver* no concede nada, que un administrador puede todo y que una cuenta bloqueada o inactiva no puede nada, aunque sea administradora (FR-058, FR-060, FR-062)
 
 **Checkpoint**: `puede` responde bien en todos los casos; nada cambia todavía en las pantallas.

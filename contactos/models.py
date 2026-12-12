@@ -52,6 +52,19 @@ class Contacto(models.Model):
     todos = models.Manager()
 
     class Meta:
+        # Los que Django crea por defecto no distinguen el tipo. Quién puede qué lo decide
+        # `contactos.permisos.puede`.
+        default_permissions = ()
+        permissions = [
+            ("ver_cliente", "Ver clientes"),
+            ("agregar_cliente", "Agregar clientes"),
+            ("editar_cliente", "Editar clientes"),
+            ("eliminar_cliente", "Eliminar clientes"),
+            ("ver_proveedor", "Ver proveedores"),
+            ("agregar_proveedor", "Agregar proveedores"),
+            ("editar_proveedor", "Editar proveedores"),
+            ("eliminar_proveedor", "Eliminar proveedores"),
+        ]
         ordering = ["apellidos", "nombres", "id"]
         indexes = [
             models.Index(fields=["dni"], name="contacto_dni"),
