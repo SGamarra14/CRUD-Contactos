@@ -4,7 +4,7 @@ from functools import partial, wraps
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.views import LoginView
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -13,8 +13,9 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from config.ip import obtener_ip
 from contactos.permisos import es_admin
-from cuentas import services
+from cuentas import selectores, services
 from cuentas.forms import (
+    BuscarCuentaForm,
     FormularioAlta,
     FormularioContrasena,
     FormularioEdicion,
@@ -24,6 +25,7 @@ from cuentas.forms import (
 from cuentas.models import Usuario
 
 CUENTAS_POR_PAGINA = 20
+TEXTO_BUSCADO = "texto_buscado_usuarios"
 
 
 class Entrar(LoginView):
@@ -84,9 +86,32 @@ def solo_administradores(vista):
 @solo_administradores
 @require_GET
 def usuarios(request):
-    cuentas = Usuario.objects.prefetch_related("user_permissions")
-    pagina = Paginator(cuentas, CUENTAS_POR_PAGINA).get_page(request.GET.get("pagina"))
-    return render(request, "cuentas/usuarios.html", {"pagina": pagina})
+    estado = request.GET.get("estado")
+    if estado not in Usuario.Estado.values:
+        estado = ""
+    texto = request.session.get(TEXTO_BUSCADO, "")
+    cuentas = selectores.buscar_cuentas(texto, estado)
+    contexto = {
+        "pagina": Paginator(cuentas, CUENTAS_POR_PAGINA).get_page(request.GET.get("pagina")),
+        "texto": texto,
+        "estado": estado,
+        "estados": [("", "Todos"), *((e.value, f"{e.label}s") for e in Usuario.Estado)],
+        "buscador": BuscarCuentaForm(initial={"texto": texto, "estado": estado}),
+    }
+    return render(request, "cuentas/usuarios.html", contexto)
+
+
+@solo_administradores
+@require_POST
+def buscar(request):
+    """Guarda el texto en la sesión: puede ser un correo, que no debe quedar en la dirección."""
+    formulario = BuscarCuentaForm(request.POST)
+    if not formulario.is_valid():
+        # La pantalla no permite enviar un texto ni un estado inválidos.
+        raise BadRequest
+    request.session[TEXTO_BUSCADO] = formulario.cleaned_data["texto"]
+    estado = formulario.cleaned_data["estado"]
+    return redirect(reverse("usuarios", query={"estado": estado} if estado else None))
 
 
 @solo_administradores

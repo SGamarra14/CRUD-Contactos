@@ -23,17 +23,8 @@
       </ul>
     </div>
     <div class="card-body">
-      <form method="post" action="{% url 'contactos:buscar' tipo %}" role="search" class="buscador">
-        {% csrf_token %}
-        <label class="visually-hidden" for="{{ buscador.texto.id_for_label }}">{{ buscador.texto.label }}</label>
-        <div class="input-icon flex-fill">
-          <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
-          {{ buscador.texto }}
-        </div>
-        <button class="btn btn-outline-primary">Buscar</button>
-        {# Se envía después del campo, así que su valor vacío es el que cuenta. #}
-        {% if texto %}<button class="btn btn-outline-secondary" name="texto" value="">Limpiar</button>{% endif %}
-      </form>
+      {% url 'contactos:buscar' tipo as ruta_buscar %}
+      {% include "components/buscador.html" with ruta=ruta_buscar %}
     </div>
     {% if pagina.object_list %}
       <table class="table table-hover table-vcenter card-table table-mobile-md">

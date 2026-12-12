@@ -41,7 +41,7 @@ Documentos relacionados:
 **Constraints**: contraste mínimo de 4.5:1; ningún color ni comprobación de permisos en las plantillas; todo funciona
 sin JavaScript; ningún dato personal en URLs, logs ni almacenamiento del navegador
 
-**Scale/Scope**: unas 20 pantallas, 15 componentes y 5 rutas nuevas
+**Scale/Scope**: unas 20 pantallas, 16 componentes y 5 rutas nuevas
 
 ## Constitution Check
 

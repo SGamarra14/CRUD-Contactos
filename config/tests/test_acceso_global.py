@@ -38,6 +38,7 @@ DE_ADMINISTRADOR_SOBRE_UN_CONTACTO = {
 DE_ADMINISTRADOR = {
     "/contactos/eliminados/",
     "/usuarios/",
+    "/usuarios/buscar/",
     "/usuarios/nuevo/",
     "/usuarios/<int:cuenta_id>/",
     "/usuarios/<int:cuenta_id>/editar/",

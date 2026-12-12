@@ -1,34 +1,61 @@
 {% extends "base.html" %}
+{% load componentes %}
 {% block titulo %}Usuarios{% endblock %}
 {% block encabezado %}Usuarios{% endblock %}
 {% block subtitulo %}{{ pagina.paginator.count }} cuenta{{ pagina.paginator.count|pluralize }}{% endblock %}
 {% block acciones %}
-  <a class="btn btn-primary" href="{% url 'usuario_nuevo' %}">Nuevo usuario</a>
+  <a class="btn btn-primary" href="{% url 'usuario_nuevo' %}"><i class="ti ti-plus" aria-hidden="true"></i>Nuevo usuario</a>
 {% endblock %}
 {% block contenido %}
-  <div class="table-responsive bg-white border rounded">
-    <table class="table table-hover align-middle mb-0">
-      <thead>
-        <tr>
-          <th scope="col">Nombre</th>
-          <th scope="col">Correo</th>
-          <th scope="col">Rol</th>
-          <th scope="col">Estado</th>
-          <th scope="col">Permisos</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for cuenta in pagina %}
-          <tr>
-            <td>{{ cuenta.get_full_name }}</td>
-            <td><a href="{% url 'usuario' cuenta.pk %}">{{ cuenta.email }}</a></td>
-            <td>{{ cuenta.rol }}</td>
-            <td>{{ cuenta.get_estado_display }}</td>
-            <td>{{ cuenta.permisos_en_palabras }}</td>
-          </tr>
+  <div class="card">
+    <div class="card-header">
+      <ul class="nav nav-tabs card-header-tabs">
+        {% for valor, nombre in estados %}
+          <li class="nav-item">
+            <a class="nav-link{% if valor == estado %} active{% endif %}" href="{% url 'usuarios' %}{% if valor %}?estado={{ valor }}{% endif %}"{% if valor == estado %} aria-current="page"{% endif %}>{{ nombre }}</a>
+          </li>
         {% endfor %}
-      </tbody>
-    </table>
+      </ul>
+    </div>
+    <div class="card-body">
+      {% url 'usuarios_buscar' as ruta_buscar %}
+      {% include "components/buscador.html" with ruta=ruta_buscar %}
+    </div>
+    {% if pagina.object_list %}
+      <table class="table table-hover table-vcenter card-table table-mobile-md">
+        <thead>
+          <tr>
+            <th scope="col">Usuario</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Permisos</th>
+            <th scope="col">Último acceso</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cuenta in pagina %}
+            <tr>
+              <td class="celda-larga">{% include "components/persona.html" with nombres=cuenta.first_name apellidos=cuenta.last_name correo=cuenta.email nombre=cuenta.get_full_name|default:cuenta.email detalle=cuenta.email %}</td>
+              <td data-label="Rol">{% badge_rol cuenta %}</td>
+              <td data-label="Estado">{% badge_estado cuenta %}</td>
+              <td data-label="Permisos">{{ cuenta.permisos_en_palabras }}</td>
+              <td data-label="Último acceso" class="text-nowrap">{{ cuenta.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</td>
+              <td>
+                <div class="acciones">
+                  {% url 'usuario' cuenta.pk as ruta %}
+                  {% accion "administrar" "" ruta "Ver cuenta" "eye" solo_icono=True %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% elif texto %}
+      {% include "components/empty_state.html" with icono="search-off" titulo="Ninguna cuenta coincide con «"|add:texto|add:"»." texto="Prueba con otro nombre o correo, o limpia la búsqueda. El estado elegido también cuenta." %}
+    {% else %}
+      {% include "components/empty_state.html" with icono="users" titulo="No hay cuentas en este estado." %}
+    {% endif %}
   </div>
   {% include "components/paginacion.html" %}
 {% endblock %}

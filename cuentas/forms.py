@@ -7,7 +7,7 @@ from django.contrib.auth.forms import (
 from django.core.exceptions import ValidationError
 
 from config.ip import obtener_ip
-from contactos.forms import ConEstilo
+from contactos.forms import BuscarForm, ConEstilo
 from contactos.permisos import CODIGOS, Accion, codigo
 from contactos.validadores import Tipo
 from cuentas import services
@@ -44,6 +44,19 @@ class FormularioEntrar(AuthenticationForm):
             if acceso is services.Acceso.RECHAZADO:
                 raise ValidationError("Correo o contraseña incorrectos.")
         return self.cleaned_data
+
+
+class BuscarCuentaForm(BuscarForm):
+    """El buscador de contactos, que además conserva el estado por el que se filtra."""
+
+    estado = forms.ChoiceField(
+        choices=Usuario.Estado.choices, required=False, widget=forms.HiddenInput
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["texto"].label = "Buscar usuarios"
+        self.fields["texto"].widget.attrs["placeholder"] = "Nombre o correo"
 
 
 class DatosDeCuenta:

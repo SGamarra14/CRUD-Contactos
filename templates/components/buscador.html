@@ -1,0 +1,13 @@
+{# Busca en un listado. Por POST: el texto puede ser un dato personal y no debe quedar en la dirección. #}
+<form method="post" action="{{ ruta }}" role="search" class="buscador">
+  {% csrf_token %}
+  <label class="visually-hidden" for="{{ buscador.texto.id_for_label }}">{{ buscador.texto.label }}</label>
+  <div class="input-icon flex-fill">
+    <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
+    {{ buscador.texto }}
+  </div>
+  {% for campo in buscador.hidden_fields %}{{ campo }}{% endfor %}
+  <button class="btn btn-outline-primary">Buscar</button>
+  {# Se envía después del campo, así que su valor vacío es el que cuenta. #}
+  {% if texto %}<button class="btn btn-outline-secondary" name="texto" value="">Limpiar</button>{% endif %}
+</form>

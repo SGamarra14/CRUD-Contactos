@@ -29,11 +29,11 @@ class UsuariosTests(TestCase):
             "Rosa Quispe",
             "rosa@example.com",
             "Cliente: ver, editar. Proveedor: ver.",
-            "<td>Usuario</td>",
-            "<td>Inactivo</td>",
-            "<td>Ninguno</td>",
-            "<td>Administrador</td>",
-            "<td>Todos</td>",
+            'data-label="Rol">Usuario',
+            '<span class="etiqueta etiqueta-gris">Inactivo</span>',
+            '<td data-label="Permisos">Ninguno</td>',
+            '<span class="etiqueta etiqueta-marino">Administrador</span>',
+            '<td data-label="Permisos">Todos</td>',
             "3 cuentas",
         ):
             with self.subTest(texto=texto):
