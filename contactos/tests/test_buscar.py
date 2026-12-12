@@ -1,15 +1,15 @@
 from django.test import TestCase
 from django.utils import timezone
 
-from contactos.services import buscar_contactos
+from contactos.selectores import buscar
 from contactos.tests.utiles import guardar_contacto
-from cuentas.tests.utiles import crear_usuario
+from cuentas.tests.utiles import crear_admin
 
 
 class BuscarContactosTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.usuario = crear_usuario()
+        cls.usuario = crear_admin()
         cls.rosa = guardar_contacto(cls.usuario)
         cls.rosa.telefonos.create(numero="+51987654321", pais="PE", tipo="movil")
         cls.rosa.telefonos.create(numero="+5114567890", pais="PE", tipo="fijo")
@@ -19,7 +19,6 @@ class BuscarContactosTests(TestCase):
             cls.usuario,
             nombres="José",
             apellidos="Núñez D'Angelo",
-            tipo="proveedor",
             dni="45556667",
         )
         cls.nunez.correos.create(email="100%_peru@example.org")
@@ -28,12 +27,12 @@ class BuscarContactosTests(TestCase):
         for texto in textos:
             with self.subTest(texto=texto):
                 # assertEqual sobre la lista: también falla si el contacto sale repetido.
-                self.assertEqual(list(buscar_contactos(texto)), [contacto])
+                self.assertEqual(list(buscar(self.usuario, "cliente", texto)), [contacto])
 
     def assertNoEncuentra(self, *textos):
         for texto in textos:
             with self.subTest(texto=texto):
-                self.assertEqual(list(buscar_contactos(texto)), [])
+                self.assertEqual(list(buscar(self.usuario, "cliente", texto)), [])
 
     def test_por_nombres_y_apellidos(self):
         self.assertEncuentra(self.rosa, "ros", "quis", "QUIS", "uisp")
@@ -77,10 +76,12 @@ class BuscarContactosTests(TestCase):
 
     def test_sin_texto_devuelve_todos_ordenados(self):
         for texto in ("", "   "):
-            self.assertEqual(list(buscar_contactos(texto)), [self.nunez, self.rosa])
+            self.assertEqual(
+                list(buscar(self.usuario, "cliente", texto)), [self.nunez, self.rosa]
+            )
 
     def test_no_devuelve_eliminados(self):
         self.rosa.deleted_at = timezone.now()
         self.rosa.save()
         self.assertNoEncuentra("quispe", "12345678", "987654321", "rosa@example.com")
-        self.assertNotIn(self.rosa, buscar_contactos(""))
+        self.assertNotIn(self.rosa, buscar(self.usuario, "cliente", ""))
