@@ -1,14 +1,42 @@
-{% extends "base.html" %}
+{% extends marco %}
 {% block titulo %}{% if cuenta %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
-{% block cabecera %}{% endblock %}
-{% block contenido %}
-  <h1 class="h3 mb-3">{% if cuenta %}Editar usuario{% else %}Nuevo usuario{% endif %}</h1>
-  <form method="post" class="bg-white border rounded p-3" style="max-width: 36rem">
+{% block encabezado %}{% if cuenta %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
+{% block cuerpo %}
+  <form method="post" action="{{ request.path }}" novalidate>
     {% csrf_token %}
-    {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
-    {% for campo in formulario %}<div class="mb-3">{% include "components/campo.html" %}</div>{% endfor %}
-    {% if cuenta %}<p class="form-text">Al cambiar el correo o el nombre se cierran las sesiones de esta cuenta.</p>{% endif %}
-    <button class="btn btn-primary">Guardar</button>
-    <a class="btn btn-link" href="{% if cuenta %}{% url 'usuario' cuenta.pk %}{% else %}{% url 'usuarios' %}{% endif %}">Cancelar</a>
+    <div class="modal-body">
+      {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+      <fieldset class="seccion">
+        <legend>Datos de la persona</legend>
+        <div class="row g-3">
+          <div class="col-md-6">{% include "components/campo.html" with campo=formulario.first_name %}</div>
+          <div class="col-md-6">{% include "components/campo.html" with campo=formulario.last_name %}</div>
+          <div class="col-12">{% include "components/campo.html" with campo=formulario.email %}</div>
+        </div>
+        {% if cuenta %}<p class="form-text mb-0">Al cambiar el correo o el nombre se cierran las sesiones de esta cuenta.</p>{% endif %}
+      </fieldset>
+      {% if not cuenta %}
+        <fieldset class="seccion">
+          <legend>Contraseña</legend>
+          <div class="row g-3">
+            <div class="col-md-6">{% include "components/campo.html" with campo=formulario.password1 %}</div>
+            <div class="col-md-6">{% include "components/campo.html" with campo=formulario.password2 %}</div>
+          </div>
+        </fieldset>
+        <fieldset class="seccion">
+          <legend>Rol</legend>
+          <label class="form-check form-switch mb-0">
+            {{ formulario.is_staff }}
+            <span class="form-check-label">{{ formulario.is_staff.label }}</span>
+          </label>
+          <div class="form-text" id="{{ formulario.is_staff.auto_id }}_helptext">{{ formulario.is_staff.help_text }}</div>
+        </fieldset>
+      {% endif %}
+    </div>
+    <div class="modal-footer">
+      {% if cuenta %}{% url 'usuario' cuenta.pk as ruta %}{% else %}{% url 'usuarios' as ruta %}{% endif %}
+      {% include "components/cancelar.html" %}
+      <button class="btn btn-primary"><i class="ti ti-check" aria-hidden="true"></i>Guardar</button>
+    </div>
   </form>
 {% endblock %}

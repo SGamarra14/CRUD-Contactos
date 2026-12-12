@@ -12,6 +12,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.ip import obtener_ip
+from config.ventanas import mostrar, terminar
 from contactos.permisos import es_admin
 from cuentas import selectores, services
 from cuentas.forms import (
@@ -131,12 +132,13 @@ def _guardar(formulario, operacion, *argumentos, **datos):
         return False, None
 
 
-def _volver_a_la_cuenta(request, cuenta_id):
-    """Lleva a la página de la cuenta, o a entrar si el cambio cerró la sesión actual."""
+def _terminar(request, texto, cuenta_id):
+    """Avisa del resultado. Si el cambio cerró la sesión actual, toda la página va a entrar."""
     if not request.session.exists(request.session.session_key):
+        messages.success(request, texto)
         logout(request)
         return redirect("entrar")
-    return redirect("usuario", cuenta_id)
+    return terminar(request, texto, "usuario", cuenta_id)
 
 
 @solo_administradores
@@ -158,10 +160,15 @@ def crear(request):
             ip=obtener_ip(request),
         )
         if guardada:
-            messages.success(request, f"Se creó la cuenta {cuenta}.")
+            texto = f"Se creó la cuenta {cuenta}."
+            if cuenta.is_staff:
+                return terminar(request, texto, "usuario", cuenta.pk)
             # Un usuario nuevo no puede ver nada hasta que se le asignen permisos.
-            return redirect("usuario" if cuenta.is_staff else "usuario_permisos", cuenta.pk)
-    return render(request, "cuentas/usuario_formulario.html", {"formulario": formulario})
+            messages.success(request, texto)
+            return redirect("usuario_permisos", cuenta.pk)
+    contexto = {"formulario": formulario}
+    con_errores = request.method == "POST"
+    return mostrar(request, "cuentas/usuario_formulario.html", contexto, con_errores=con_errores)
 
 
 @solo_administradores
@@ -182,10 +189,10 @@ def editar(request, cuenta_id):
             ip=obtener_ip(request),
         )
         if guardada:
-            messages.success(request, f"Se guardó la cuenta {datos['email']}.")
-            return _volver_a_la_cuenta(request, cuenta.pk)
+            return _terminar(request, f"Se guardó la cuenta {datos['email']}.", cuenta.pk)
     contexto = {"formulario": formulario, "cuenta": cuenta}
-    return render(request, "cuentas/usuario_formulario.html", contexto)
+    con_errores = request.method == "POST"
+    return mostrar(request, "cuentas/usuario_formulario.html", contexto, con_errores=con_errores)
 
 
 @solo_administradores
@@ -204,10 +211,10 @@ def contrasena(request, cuenta_id):
             ip=obtener_ip(request),
         )
         if guardada:
-            messages.success(request, f"Se cambió la contraseña de {cuenta}.")
-            return _volver_a_la_cuenta(request, cuenta.pk)
+            return _terminar(request, f"Se cambió la contraseña de {cuenta}.", cuenta.pk)
     contexto = {"cuenta": cuenta, "formulario": formulario}
-    return render(request, "cuentas/contrasena.html", contexto)
+    con_errores = request.method == "POST"
+    return mostrar(request, "cuentas/contrasena.html", contexto, con_errores=con_errores)
 
 
 @solo_administradores
@@ -224,8 +231,7 @@ def operar(request, cuenta_id, nombre):
     if nombre == "quitar-admin" and cuenta == request.user:
         messages.success(request, "Ya no eres administrador.")
         return redirect("contactos:inicio")
-    messages.success(request, mensaje)
-    return _volver_a_la_cuenta(request, cuenta.pk)
+    return _terminar(request, mensaje, cuenta.pk)
 
 
 @solo_administradores

@@ -15,6 +15,8 @@ class ConEstilo:
         super().__init__(*args, **kwargs)
         for campo in self.fields.values():
             campo.widget.attrs["class"] = self._clase(campo.widget)
+            # Django lo pone en algunos. Al volver con errores, quitaría el foco del primero (app.js).
+            campo.widget.attrs.pop("autofocus", None)
 
     @staticmethod
     def _clase(control):

@@ -1,0 +1,2 @@
+{# En una ventana no se ve la fila de la tabla: recuerda de quién es la cuenta que se va a cambiar. #}
+<div class="mb-3">{% include "components/persona.html" with nombres=cuenta.first_name apellidos=cuenta.last_name correo=cuenta.email nombre=cuenta.get_full_name|default:cuenta.email detalle=cuenta.email %}</div>

@@ -1,15 +1,22 @@
-{% extends "base.html" %}
+{% extends marco %}
 {% block titulo %}Cambiar contraseña{% endblock %}
-{% block cabecera %}{% endblock %}
-{% block contenido %}
-  <h1 class="h3 mb-1">Cambiar contraseña</h1>
-  <p class="text-secondary">{{ cuenta.get_full_name }} ({{ cuenta.email }})</p>
-  <form method="post" class="bg-white border rounded p-3" style="max-width: 36rem">
+{% block encabezado %}Cambiar contraseña{% endblock %}
+{% block cuerpo %}
+  <form method="post" action="{{ request.path }}" novalidate>
     {% csrf_token %}
-    {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
-    <p>Se cerrarán todas sus sesiones. Entrégale la contraseña nueva en persona o por un medio seguro.</p>
-    {% for campo in formulario %}<div class="mb-3">{% include "components/campo.html" %}</div>{% endfor %}
-    <button class="btn btn-primary">Cambiar contraseña</button>
-    <a class="btn btn-link" href="{% url 'usuario' cuenta.pk %}">Cancelar</a>
+    <div class="modal-body">
+      {% include "cuentas/_de_quien.html" %}
+      {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+      <p>Se cerrarán todas sus sesiones. Entrégale la contraseña nueva en persona o por un medio seguro.</p>
+      <div class="row g-3">
+        <div class="col-md-6">{% include "components/campo.html" with campo=formulario.password1 %}</div>
+        <div class="col-md-6">{% include "components/campo.html" with campo=formulario.password2 %}</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      {% url 'usuario' cuenta.pk as ruta %}
+      {% include "components/cancelar.html" %}
+      <button class="btn btn-primary"><i class="ti ti-key" aria-hidden="true"></i>Cambiar contraseña</button>
+    </div>
   </form>
 {% endblock %}

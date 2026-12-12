@@ -1,43 +1,52 @@
 {% extends "base.html" %}
+{% load componentes %}
 {% block titulo %}{{ cuenta }}{% endblock %}
-{% block cabecera %}{% endblock %}
+{% block encabezado %}{{ cuenta.get_full_name|default:cuenta.email }}{% endblock %}
+{% block subtitulo %}{{ cuenta.email }}{% endblock %}
+{% block acciones %}
+  <a class="btn btn-outline-secondary" href="{% url 'usuarios' %}"><i class="ti ti-arrow-left" aria-hidden="true"></i>Volver al listado</a>
+  {% url 'usuario_contrasena' cuenta.pk as ruta %}
+  {% accion "administrar" "" ruta "Cambiar contraseña" "key" destino="ventana" %}
+  {% url 'usuario_editar' cuenta.pk as ruta %}
+  {% accion "administrar" "" ruta "Editar" "pencil" destino="ventana" %}
+  <a class="btn btn-primary" href="{% url 'usuario_permisos' cuenta.pk %}"><i class="ti ti-lock" aria-hidden="true"></i>Permisos</a>
+{% endblock %}
 {% block contenido %}
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0">{{ cuenta.get_full_name|default:cuenta.email }}</h1>
-    <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-primary" href="{% url 'usuario_permisos' cuenta.pk %}">Permisos</a>
-      <a class="btn btn-outline-secondary" href="{% url 'usuario_editar' cuenta.pk %}">Editar</a>
-      <a class="btn btn-outline-secondary" href="{% url 'usuario_contrasena' cuenta.pk %}">Cambiar contraseña</a>
-      <a class="btn btn-outline-secondary" href="{% url 'usuarios' %}">Volver al listado</a>
+  <div class="card mb-3">
+    <div class="card-body">
+      <dl class="datagrid mb-0">
+        <div><dt class="datagrid-title">Rol</dt><dd class="datagrid-content">{% badge_rol cuenta %}</dd></div>
+        <div>
+          <dt class="datagrid-title">Estado</dt>
+          <dd class="datagrid-content">{% badge_estado cuenta %}{% if cuenta.bloqueado_at %}<div class="text-secondary small mt-1">Bloqueado desde el {{ cuenta.bloqueado_at|date:"d/m/Y H:i" }}</div>{% endif %}</dd>
+        </div>
+        <div><dt class="datagrid-title">Permisos</dt><dd class="datagrid-content">{{ cuenta.permisos_en_palabras }}</dd></div>
+        <div><dt class="datagrid-title">Último acceso</dt><dd class="datagrid-content">{{ cuenta.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</dd></div>
+        <div><dt class="datagrid-title">Intentos fallidos</dt><dd class="datagrid-content">{{ cuenta.intentos_fallidos }}</dd></div>
+        <div>
+          <dt class="datagrid-title">Contraseña</dt>
+          <dd class="datagrid-content">Cambiada el {{ cuenta.password_cambiado_at|date:"d/m/Y H:i" }}{% if cuenta.password_cambiado_por %} por {{ cuenta.password_cambiado_por }}{% endif %}</dd>
+        </div>
+      </dl>
     </div>
   </div>
-  <dl class="row bg-white border rounded p-3 mx-0">
-    <dt class="col-sm-3">Correo</dt><dd class="col-sm-9">{{ cuenta.email }}</dd>
-    <dt class="col-sm-3">Rol</dt><dd class="col-sm-9">{{ cuenta.rol }}</dd>
-    <dt class="col-sm-3">Permisos</dt><dd class="col-sm-9">{{ cuenta.permisos_en_palabras }}</dd>
-    <dt class="col-sm-3">Estado</dt>
-    <dd class="col-sm-9">
-      {{ cuenta.get_estado_display }}{% if cuenta.bloqueado_at %} desde el {{ cuenta.bloqueado_at|date:"d/m/Y H:i" }}{% endif %}
-    </dd>
-    <dt class="col-sm-3">Intentos fallidos</dt><dd class="col-sm-9">{{ cuenta.intentos_fallidos }}</dd>
-    <dt class="col-sm-3">Último ingreso</dt><dd class="col-sm-9">{{ cuenta.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</dd>
-    <dt class="col-sm-3">Contraseña</dt>
-    <dd class="col-sm-9">
-      Cambiada el {{ cuenta.password_cambiado_at|date:"d/m/Y H:i" }}{% if cuenta.password_cambiado_por %} por {{ cuenta.password_cambiado_por }}{% endif %}
-    </dd>
-  </dl>
-  <div class="d-flex flex-wrap gap-2 mb-2">
-    {% for operacion in operaciones %}
-      <form method="post" action="{{ operacion.ruta }}">{% csrf_token %}<button class="btn btn-outline-danger">{{ operacion.boton }}</button></form>
-    {% endfor %}
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Estado y rol</h2></div>
+    <div class="card-body">
+      <p class="text-secondary">
+        Bloquear o desactivar cierra las sesiones de la cuenta. Un administrador puede hacer todo, y al darle ese rol se
+        retiran los permisos que tenía asignados.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        {% for operacion in operaciones %}
+          <form method="post" action="{{ operacion.ruta }}">{% csrf_token %}<button class="btn btn-outline-danger">{{ operacion.boton }}</button></form>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card-footer">
+      Auditoría:
+      <a href="{% url 'admin:cuentas_auditoriacuenta_changelist' %}?cuenta__id__exact={{ cuenta.pk }}">cambios de esta cuenta</a>,
+      <a href="{% url 'admin:cuentas_auditoriapermisos_changelist' %}?cuenta__id__exact={{ cuenta.pk }}">cambios de sus permisos</a>
+    </div>
   </div>
-  <p class="form-text">
-    Bloquear o desactivar cierra las sesiones de la cuenta. Un administrador puede hacer todo, y al darle ese rol se
-    retiran los permisos que tenía asignados.
-  </p>
-  <p>
-    Auditoría:
-    <a href="{% url 'admin:cuentas_auditoriacuenta_changelist' %}?cuenta__id__exact={{ cuenta.pk }}">cambios de esta cuenta</a>,
-    <a href="{% url 'admin:cuentas_auditoriapermisos_changelist' %}?cuenta__id__exact={{ cuenta.pk }}">cambios de sus permisos</a>
-  </p>
 {% endblock %}

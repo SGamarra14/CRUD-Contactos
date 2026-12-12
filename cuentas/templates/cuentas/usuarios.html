@@ -4,7 +4,8 @@
 {% block encabezado %}Usuarios{% endblock %}
 {% block subtitulo %}{{ pagina.paginator.count }} cuenta{{ pagina.paginator.count|pluralize }}{% endblock %}
 {% block acciones %}
-  <a class="btn btn-primary" href="{% url 'usuario_nuevo' %}"><i class="ti ti-plus" aria-hidden="true"></i>Nuevo usuario</a>
+  {% url 'usuario_nuevo' as ruta_nuevo %}
+  {% accion "administrar" "" ruta_nuevo "Nuevo usuario" "plus" "btn-primary" destino="ventana" %}
 {% endblock %}
 {% block contenido %}
   <div class="card">
