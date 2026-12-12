@@ -2,28 +2,57 @@
 import re
 from pathlib import PurePosixPath
 
+from django.db import transaction
 from django.test import TestCase
 from django.urls import URLResolver, get_resolver
 from django.urls.resolvers import RegexPattern
 
 from contactos import services
-from contactos.tests.utiles import crear_editor, datos_de_contacto, fotos_en_memoria
-from cuentas.tests.utiles import crear_admin
+from contactos.permisos import CODIGOS
+from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria
+from cuentas.tests.utiles import crear_admin, crear_usuario
 
-# Rutas que puede usar cualquier cuenta. Toda otra ruta debe responder 403 a un usuario normal: si
-# se agrega una para todos, la prueba falla hasta que alguien la incluya aquí a propósito.
+# Toda ruta debe estar en una de estas listas, salvo las de /admin/, que son de administrador. Si se
+# agrega una sin clasificar, la prueba falla hasta que alguien decida a propósito quién puede usarla.
 PARA_CUALQUIER_CUENTA = {
     "/",
     "/entrar/",
     "/salir/",
     "/contactos/",
+}
+SEGUN_PERMISO = {
     "/contactos/<tipo:tipo>/",
     "/contactos/<tipo:tipo>/buscar/",
     "/contactos/<tipo:tipo>/nuevo/",
     "/contactos/<int:contacto_id>/",
     "/contactos/<int:contacto_id>/foto/",
     "/contactos/<int:contacto_id>/editar/",
+    "/contactos/<int:contacto_id>/eliminar/",
 }
+DE_ADMINISTRADOR_SOBRE_UN_CONTACTO = {
+    "/contactos/<int:contacto_id>/historial/",
+    "/contactos/<int:contacto_id>/fotos/<uuid:foto_id>/",
+    "/contactos/<int:contacto_id>/fotos/<uuid:foto_id>/borrar/",
+    "/contactos/<int:contacto_id>/restaurar/",
+}
+DE_ADMINISTRADOR = {
+    "/contactos/eliminados/",
+    "/usuarios/",
+    "/usuarios/nuevo/",
+    "/usuarios/<int:cuenta_id>/",
+    "/usuarios/<int:cuenta_id>/editar/",
+    "/usuarios/<int:cuenta_id>/permisos/",
+    "/usuarios/<int:cuenta_id>/contrasena/",
+    "/usuarios/<int:cuenta_id>/bloquear/",
+    "/usuarios/<int:cuenta_id>/desbloquear/",
+    "/usuarios/<int:cuenta_id>/desactivar/",
+    "/usuarios/<int:cuenta_id>/reactivar/",
+    "/usuarios/<int:cuenta_id>/dar-admin/",
+    "/usuarios/<int:cuenta_id>/quitar-admin/",
+}
+PROPIAS = (
+    PARA_CUALQUIER_CUENTA | SEGUN_PERMISO | DE_ADMINISTRADOR_SOBRE_UN_CONTACTO | DE_ADMINISTRADOR
+)
 
 # Las rutas del admin escritas como expresión regular, con un ejemplo de cada una.
 EJEMPLOS_DE_REGEX = {
@@ -44,60 +73,88 @@ def rutas_registradas(patrones=None, prefijo="/"):
             yield prefijo + ruta
 
 
+def rutas_del_admin():
+    return {ruta for ruta in rutas_registradas() if ruta.startswith("/admin/")}
+
+
 @fotos_en_memoria
 class AccesoGlobalTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.usuario = crear_editor()
+        cls.sin_permisos = crear_usuario("nada@example.com")
+        cls.con_todos = crear_usuario("todo@example.com", permisos=CODIGOS)
         cls.admin = crear_admin()
 
     def setUp(self):
         contacto = services.crear_contacto(
-            **datos_de_contacto(), usuario=self.usuario, ip="198.51.100.9"
+            **datos_de_contacto(), usuario=self.admin, ip="198.51.100.9"
         )
         self.valores = {
             "contacto_id": contacto.pk,
             "tipo": contacto.tipo,
             "foto_id": PurePosixPath(contacto.foto.name).stem,
-            "object_id": self.usuario.pk,
-            "id": self.usuario.pk,
-            "cuenta_id": self.usuario.pk,
+            "object_id": self.con_todos.pk,
+            "id": self.con_todos.pk,
+            "cuenta_id": self.con_todos.pk,
             "content_type_id": 1,
         }
 
-    def peticiones(self, rutas):
-        """Cada ruta con valores reales, por GET y por POST."""
+    def direccion(self, ruta):
+        return re.sub(r"<(?:\w+:)?(\w+)>", lambda m: str(self.valores[m[1]]), ruta)
+
+    def estados(self, cuenta, ruta):
+        """Lo que responde la ruta a esa cuenta por GET y por POST, deshaciendo lo que cambie."""
+        estados = set()
+        for metodo in ("get", "post"):
+            with transaction.atomic():
+                self.client.force_login(cuenta)
+                respuesta = getattr(self.client, metodo)(self.direccion(ruta))
+                estados.add(respuesta.status_code)
+                transaction.set_rollback(True)
+        return estados
+
+    def assertResponde(self, cuenta, rutas, *permitidos):
         for ruta in sorted(rutas):
-            url = re.sub(r"<(?:\w+:)?(\w+)>", lambda m: str(self.valores[m[1]]), ruta)
-            yield url, "get"
-            yield url, "post"
+            with self.subTest(cuenta=cuenta.email, ruta=ruta):
+                # El método que una ruta no acepta puede responder 405. El que acepta, no.
+                estados = self.estados(cuenta, ruta)
+                self.assertNotEqual(estados, {405})
+                self.assertLessEqual(estados - {405}, set(permitidos))
+
+    def test_toda_ruta_esta_clasificada(self):
+        self.assertEqual(set(rutas_registradas()) - rutas_del_admin(), PROPIAS)
+        self.assertGreater(len(rutas_del_admin()), 10)
 
     def test_sin_sesion_toda_ruta_termina_en_el_inicio_de_sesion(self):
-        rutas = set(rutas_registradas()) - {"/entrar/"}
-        self.assertGreater(len(rutas), 30)
-        for url, metodo in self.peticiones(rutas):
-            with self.subTest(url=url, metodo=metodo):
-                respuesta = getattr(self.client, metodo)(url, follow=True)
-                self.assertTrue(respuesta.redirect_chain)
-                self.assertEqual(respuesta.redirect_chain[-1][0].split("?")[0], "/entrar/")
+        for ruta in sorted(set(rutas_registradas()) - {"/entrar/"}):
+            for metodo in ("get", "post"):
+                with self.subTest(ruta=ruta, metodo=metodo):
+                    pedir = getattr(self.client, metodo)
+                    respuesta = pedir(self.direccion(ruta), follow=True)
+                    self.assertTrue(respuesta.redirect_chain)
+                    self.assertEqual(respuesta.redirect_chain[-1][0].split("?")[0], "/entrar/")
 
-    def test_un_usuario_normal_recibe_403_en_toda_ruta_de_administrador(self):
-        rutas = set(rutas_registradas())
-        self.assertLessEqual(PARA_CUALQUIER_CUENTA, rutas)
-        self.client.force_login(self.usuario)
-        respuestas = {}
-        for url, metodo in self.peticiones(rutas - PARA_CUALQUIER_CUENTA):
-            respuestas.setdefault(url, set()).add(getattr(self.client, metodo)(url).status_code)
-        for url, estados in respuestas.items():
-            with self.subTest(url=url):
-                # El método que una ruta no acepta puede responder 405. El que acepta, siempre 403.
-                self.assertIn(403, estados)
-                self.assertLessEqual(estados, {403, 405})
+    def test_sin_permisos_no_hay_contactos(self):
+        self.assertResponde(self.sin_permisos, PARA_CUALQUIER_CUENTA, 200, 302)
+        # Como si no existieran: 403 revelaría que ese contacto está ahí.
+        self.assertResponde(
+            self.sin_permisos, SEGUN_PERMISO | DE_ADMINISTRADOR_SOBRE_UN_CONTACTO, 404
+        )
+        self.assertResponde(self.sin_permisos, DE_ADMINISTRADOR | rutas_del_admin(), 403)
 
-    def test_un_usuario_normal_puede_usar_las_demas(self):
-        for url, metodo in self.peticiones(PARA_CUALQUIER_CUENTA):
-            with self.subTest(url=url, metodo=metodo):
-                # En cada vuelta, porque una de las rutas cierra la sesión.
-                self.client.force_login(self.usuario)
-                respuesta = getattr(self.client, metodo)(url)
-                self.assertIn(respuesta.status_code, (200, 302, 405))
+    def test_con_todos_los_permisos_se_usa_todo_salvo_lo_de_administrador(self):
+        self.assertResponde(self.con_todos, PARA_CUALQUIER_CUENTA | SEGUN_PERMISO, 200, 302)
+        self.assertResponde(
+            self.con_todos,
+            DE_ADMINISTRADOR_SOBRE_UN_CONTACTO | DE_ADMINISTRADOR | rutas_del_admin(),
+            403,
+        )
+
+    def test_un_administrador_usa_todas(self):
+        # El contacto no está eliminado y su foto es la actual: no hay nada que restaurar ni borrar.
+        sin_objeto = {
+            "/contactos/<int:contacto_id>/restaurar/",
+            "/contactos/<int:contacto_id>/fotos/<uuid:foto_id>/borrar/",
+        }
+        self.assertResponde(self.admin, PROPIAS - sin_objeto, 200, 302)
+        self.assertResponde(self.admin, sin_objeto, 404, 302)
