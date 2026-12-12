@@ -1,5 +1,6 @@
+from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import TestCase
+from django.test import Client, TestCase
 
 from cuentas import services
 from cuentas.models import AuditoriaCuenta
@@ -33,9 +34,22 @@ class EditarCuentaTests(TestCase):
             {"correo": "rosa@example.com", "nombres": "Rosa María", "apellidos": "Quispe"},
         )
 
-    def test_sin_cambios_no_registra_nada(self):
+    def test_cierra_todas_las_sesiones_de_esa_cuenta_y_ninguna_ajena(self):
+        for cambios in ({"correo": "rosa@example.com"}, {"nombres": "Ana"}, {"apellidos": "Díaz"}):
+            with self.subTest(cambios=cambios):
+                Client().force_login(self.cuenta)
+                Client().force_login(self.cuenta)
+                ajena = Client()
+                ajena.force_login(self.admin)
+                self.editar(**cambios)
+                self.assertEqual(Session.objects.get().pk, ajena.session.session_key)
+                Session.objects.all().delete()
+
+    def test_sin_cambios_no_registra_nada_ni_cierra_sesiones(self):
+        Client().force_login(self.cuenta)
         self.editar()
         self.assertFalse(AuditoriaCuenta.objects.exists())
+        self.assertTrue(Session.objects.exists())
 
     def test_rechaza_un_correo_de_otra_cuenta_o_invalido(self):
         for correo in ("Admin@example.com", "sin-arroba", ""):

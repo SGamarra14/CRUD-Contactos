@@ -90,6 +90,11 @@ class AdminCuentasTests(TestCase):
         self.assertContains(pagina, "Cuentas desbloqueadas: 1.")
         self.assertContains(pagina, "No se cambió luis@example.com. La cuenta está en estado activo.")
 
+    def test_una_accion_conserva_los_filtros_del_listado(self):
+        datos = {"action": "bloquear", "_selected_action": [crear_usuario().pk]}
+        ruta = f"{LISTADO}?rol=usuario"
+        self.assertRedirects(self.client.post(ruta, datos), ruta)
+
     def test_el_ultimo_administrador_se_rechaza_con_el_motivo(self):
         for nombre in ("bloquear", "desactivar"):
             with self.subTest(accion=nombre):
@@ -118,6 +123,8 @@ class AdminCuentasTests(TestCase):
 
     def test_quien_se_quita_el_rol_vuelve_a_contactos(self):
         crear_admin("otra@example.com")
+        # Con el mismo nombre que envía el formulario, para que solo cambie el rol.
+        Usuario.objects.filter(pk=self.admin.pk).update(first_name="Rosa", last_name="Quispe")
         self.assertRedirects(self.cambiar_rol(self.admin, False), "/contactos/")
 
     # --- Correo y nombre ---
@@ -128,8 +135,8 @@ class AdminCuentasTests(TestCase):
         cliente.force_login(cuenta)
         pagina = self.editar(cuenta, email="Rosa.Quispe@Example.com", last_name="Quispe Díaz")
         self.assertContains(pagina, "Se guardó la cuenta rosa.quispe@example.com.")
-        # Su sesión sigue abierta, y desde ahora entra con el correo nuevo.
-        self.assertEqual(cliente.get("/contactos/").status_code, 200)
+        # Su sesión se cerró, y desde ahora entra con el correo nuevo.
+        self.assertRedirects(cliente.get("/contactos/"), "/entrar/?next=/contactos/")
         datos = {"username": "rosa.quispe@example.com", "password": CONTRASENA}
         self.assertEqual(Client().post("/entrar/", datos).url, "/contactos/")
         datos["username"] = "usuario@example.com"
@@ -138,6 +145,11 @@ class AdminCuentasTests(TestCase):
         auditoria = self.client.get("/admin/cuentas/auditoriacuenta/")
         self.assertContains(auditoria, "correo: usuario@example.com → rosa.quispe@example.com")
         self.assertContains(auditoria, "apellidos: Quispe → Quispe Díaz")
+
+    def test_quien_edita_sus_propios_datos_vuelve_al_inicio_de_sesion(self):
+        pagina = self.editar(self.admin, email="nuevo@example.com", is_staff="on")
+        self.assertRedirects(pagina, "/entrar/")
+        self.assertContains(pagina, "Se guardó la cuenta nuevo@example.com.")
 
     def test_editar_explica_los_errores_y_no_cambia_nada(self):
         cuenta = crear_usuario(first_name="Rosa", last_name="Quispe")

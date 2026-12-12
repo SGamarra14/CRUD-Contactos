@@ -189,4 +189,4 @@ teléfono o correo de una ficha sí se borra su fila, y el valor queda en la aud
 | Intento de inicio de sesión | Bloqueo de la fila de la cuenta y contador; al quinto fallo, también cambio de estado, cierre de sesiones y auditoría |
 | Bloquear o desactivar una cuenta | Bloqueo de las filas de administradores activos, comprobación, cambio, cierre de sesiones y auditoría |
 | Quitar el rol de administrador | Lo mismo, sin cerrar sesiones |
-| Otros cambios de cuenta | Cambio y auditoría; al cambiar la contraseña, también cierre de sesiones |
+| Otros cambios de cuenta | Cambio y auditoría; al cambiar la contraseña, el correo o el nombre, también cierre de sesiones |

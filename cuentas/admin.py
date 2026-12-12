@@ -142,10 +142,20 @@ class CuentaAdmin(UserAdmin):
         return redirect("admin:cuentas_usuario_changelist")
 
     def response_change(self, request, cuenta):
-        if cuenta == request.user and not cuenta.is_staff:
+        messages.success(request, f"Se guardó la cuenta {cuenta}.")
+        if cuenta == request.user and not cuenta.is_staff and not self._sesion_cerrada(request):
             messages.success(request, "Ya no eres administrador.")
             return redirect("contactos:listado")
-        messages.success(request, f"Se guardó la cuenta {cuenta}.")
+        return self._volver_al_listado(request)
+
+    def _sesion_cerrada(self, request):
+        """Indica si el cambio cerró la sesión actual, porque la cuenta era la propia."""
+        return not request.session.exists(request.session.session_key)
+
+    def _volver_al_listado(self, request):
+        if self._sesion_cerrada(request):
+            logout(request)
+            return redirect("entrar")
         return redirect("admin:cuentas_usuario_changelist")
 
     @method_decorator(sensitive_post_parameters())
@@ -165,10 +175,7 @@ class CuentaAdmin(UserAdmin):
                     ip=obtener_ip(request),
                 )
                 messages.success(request, f"Se cambió la contraseña de {cuenta}.")
-                if cuenta == request.user:
-                    logout(request)
-                    return redirect("entrar")
-                return redirect("admin:cuentas_usuario_changelist")
+                return self._volver_al_listado(request)
         return super().user_change_password(request, id, form_url)
 
     # El historial propio del admin no guarda la IP y se puede borrar: se usa AuditoriaCuenta.
@@ -196,12 +203,9 @@ class CuentaAdmin(UserAdmin):
                 hechas += 1
         if hechas:
             messages.success(request, f"Cuentas {participio}: {hechas}.")
-
-        request.user.refresh_from_db()
-        if not request.user.is_active:
-            # Se bloqueó o desactivó a sí mismo: su sesión ya no existe.
-            logout(request)
-            return redirect("entrar")
+        if self._sesion_cerrada(request):
+            return self._volver_al_listado(request)
+        # Sin respuesta propia, el admin vuelve al listado conservando los filtros.
 
     @admin.action(description="Bloquear")
     def bloquear(self, request, cuentas):

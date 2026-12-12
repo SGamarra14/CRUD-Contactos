@@ -179,7 +179,7 @@ def _datos_editables(cuenta):
 
 @transaction.atomic
 def editar_cuenta(cuenta_id, *, correo, nombres, apellidos, actor, ip):
-    """Corrige el correo y el nombre. No cierra las sesiones: la persona es la misma."""
+    """Corrige el correo y el nombre, y cierra las sesiones. Sin cambios, no hace nada."""
     _exigir_permiso(actor, Origen.WEB)
     cuenta, _ = _reservar(cuenta_id)
     antes = _datos_editables(cuenta)
@@ -191,6 +191,7 @@ def editar_cuenta(cuenta_id, *, correo, nombres, apellidos, actor, ip):
         return
     cuenta.full_clean()
     cuenta.save(update_fields=["email", "first_name", "last_name"])
+    cerrar_sesiones(cuenta)
     _registrar(
         cuenta,
         Accion.EDITAR,

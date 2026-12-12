@@ -30,6 +30,7 @@
 ### Session 2026-12-12
 
 - P: ¿Se pueden corregir el correo y el nombre de una cuenta ya creada? → R: sí, solo un administrador.
+- P: ¿Se cierran las sesiones al corregirlos? → R: sí, todas las de esa cuenta.
 
 ## Roles
 
@@ -49,7 +50,7 @@ No hay registro público: solo un administrador crea cuentas.
 
 Como persona registrada, inicio sesión con correo y contraseña. La sesión se mantiene al recargar la
 página o volver al día siguiente, hasta que la cierro. Termina antes si un administrador bloquea o
-desactiva mi cuenta, o cambia mi contraseña.
+desactiva mi cuenta, o cambia mi contraseña, mi correo o mi nombre.
 
 **Why this priority**: hoy cualquiera puede ver todos los datos. Sin control de acceso, ninguna otra
 función se puede usar de forma segura.
@@ -204,8 +205,8 @@ desactivarla y reactivarla. Repetir las acciones con un usuario sin ese rol y co
    rechaza y se explica el motivo.
 8. **Dado** un administrador bloqueado y nadie más que pueda desbloquearlo, **Cuando** el responsable
    del servidor sigue el procedimiento de recuperación por consola, **Entonces** recupera el acceso.
-9. **Dado** una cuenta con el correo mal escrito, **Cuando** lo corrijo, **Entonces** esa persona entra con el
-   correo nuevo y la auditoría muestra el anterior y el nuevo.
+9. **Dado** una cuenta con el correo mal escrito, **Cuando** lo corrijo, **Entonces** sus sesiones se cierran,
+   esa persona entra con el correo nuevo y la auditoría muestra el anterior y el nuevo.
 
 ---
 
@@ -398,8 +399,9 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **FR-040**: Los cambios de estado, rol, contraseña, correo y nombre, y la creación de cuentas, DEBEN quedar en un
   registro de solo inserción con quién, cuándo, desde qué IP, la acción y la cuenta afectada. *Por qué*:
   la constitución (principio II) exige registrar todo cambio.
-- **FR-041**: Bloquear, desactivar o cambiar la contraseña de una cuenta DEBE cerrar todas sus sesiones
-  abiertas. *Por qué*: si el acceso se retira, debe terminar de inmediato.
+- **FR-041**: Bloquear o desactivar una cuenta, o cambiar su contraseña, correo o nombre, DEBE cerrar
+  todas sus sesiones abiertas. *Por qué*: si el acceso se retira, debe terminar de inmediato; si cambian sus
+  datos, la persona vuelve a identificarse con los nuevos.
 - **FR-042**: El sistema DEBE impedir que un administrador bloquee, desactive o quite el rol al último
   administrador activo. El bloqueo automático de FR-006 sí se le aplica. *Por qué*: evita quedarse sin
   administración por error, sin dejar esa cuenta expuesta a intentos ilimitados.

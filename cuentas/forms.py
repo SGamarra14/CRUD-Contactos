@@ -69,7 +69,11 @@ class FormularioAlta(DatosDeCuenta, BaseUserCreationForm):
 
 
 class FormularioCuenta(DatosDeCuenta, forms.ModelForm):
-    pass
+    class Meta(DatosDeCuenta.Meta):
+        help_texts = {
+            **DatosDeCuenta.Meta.help_texts,
+            "email": "Al cambiar el correo o el nombre se cierran las sesiones de esta cuenta.",
+        }
 
 
 class FormularioContrasena(AdminPasswordChangeForm):
