@@ -145,3 +145,48 @@ class Correo(models.Model):
                 name="correo_en_minusculas", condition=Q(email=Lower("email"))
             ),
         ]
+
+
+class AuditoriaContacto(models.Model):
+    """Estado completo del contacto antes y después de cada cambio.
+
+    Un trigger de la base de datos impide modificar o borrar los registros.
+    """
+
+    class Accion(models.TextChoices):
+        CREAR = "crear", "Crear"
+        EDITAR = "editar", "Editar"
+        ELIMINAR = "eliminar", "Eliminar"
+        RESTAURAR = "restaurar", "Restaurar"
+
+    contacto = models.ForeignKey(Contacto, on_delete=models.PROTECT, related_name="auditoria")
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    accion = models.CharField("acción", max_length=10, choices=Accion)
+    datos_antes = models.JSONField(null=True, blank=True)
+    datos_despues = models.JSONField("datos después")
+    ip = models.GenericIPAddressField("IP")
+    created_at = models.DateTimeField("fecha", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "cambio de contacto"
+        verbose_name_plural = "auditoría de contactos"
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["contacto", "created_at"], name="auditoriacontacto_historial"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                name="auditoriacontacto_accion_valida",
+                condition=Q(accion__in=["crear", "editar", "eliminar", "restaurar"]),
+            ),
+            models.CheckConstraint(
+                name="auditoriacontacto_antes_salvo_al_crear",
+                condition=Q(accion="crear", datos_antes__isnull=True)
+                | (~Q(accion="crear") & Q(datos_antes__isnull=False)),
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_accion_display()} (contacto {self.contacto_id})"

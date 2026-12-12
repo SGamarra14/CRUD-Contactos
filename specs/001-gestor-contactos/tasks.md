@@ -94,7 +94,7 @@ con el mismo documento tras la advertencia; solo un administrador puede cambiar 
   - `Contacto.created_by`, `Contacto.updated_by`, `Contacto.created_at`, `Contacto.updated_at` y `Contacto.deleted_at`
   - `Telefono.contacto`, `Telefono.numero`, `Telefono.pais` y `Telefono.tipo`
   - `Correo.contacto` y `Correo.email`
-- [ ] T021 [US2] Crear `AuditoriaContacto` en `contactos/models.py` y su migración con el trigger de solo inserción; aplicar las reglas de data-model.md `AuditoriaContacto.contacto`, `AuditoriaContacto.usuario`, `AuditoriaContacto.accion`, `AuditoriaContacto.datos_antes`, `AuditoriaContacto.datos_despues`, `AuditoriaContacto.ip` y `AuditoriaContacto.created_at`; probar en `contactos/tests/test_auditoria.py` que `UPDATE` y `DELETE` fallan (FR-044, FR-046)
+- [X] T021 [US2] Crear `AuditoriaContacto` en `contactos/models.py` y su migración con el trigger de solo inserción; aplicar las reglas de data-model.md `AuditoriaContacto.contacto`, `AuditoriaContacto.usuario`, `AuditoriaContacto.accion`, `AuditoriaContacto.datos_antes`, `AuditoriaContacto.datos_despues`, `AuditoriaContacto.ip` y `AuditoriaContacto.created_at`; probar en `contactos/tests/test_auditoria.py` que `UPDATE` y `DELETE` fallan (FR-044, FR-046)
 
 ### Crear y ver
 
