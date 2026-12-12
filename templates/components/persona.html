@@ -1,0 +1,8 @@
+{# Quién es una fila: iniciales, nombre y un dato debajo. Lo largo se recorta; completo está en su ficha. #}
+{% load componentes %}<div class="persona">
+  {% avatar nombres apellidos correo %}
+  <div class="recortado">
+    <div class="recortado fw-bold" title="{{ nombre }}">{{ nombre }}</div>
+    <div class="recortado text-secondary small">{{ detalle }}</div>
+  </div>
+</div>

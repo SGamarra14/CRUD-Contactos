@@ -44,6 +44,15 @@ class RendimientoTests(TestCase):
         Telefono.objects.bulk_create(telefonos)
         Correo.objects.bulk_create(correos)
 
+    def test_abrir_el_tablero_tarda_menos_de_un_segundo(self):
+        self.client.force_login(self.usuario)
+        self.client.get("/contactos/cliente/")  # La primera visita también carga las plantillas.
+        inicio = perf_counter()
+        respuesta = self.client.get("/contactos/cliente/")
+        tiempo = perf_counter() - inicio
+        self.assertEqual(respuesta.context["pagina"].paginator.count, CANTIDAD)
+        self.assertLess(tiempo, SEGUNDOS_MAXIMOS)
+
     def test_buscar_por_cada_campo_tarda_menos_de_un_segundo(self):
         """Mide lo que espera la persona: enviar la búsqueda y recibir el listado (SC-006)."""
         self.client.force_login(self.usuario)

@@ -63,7 +63,8 @@ def tablero(request, tipo):
     )
     contexto = {
         "tipo": tipo,
-        "acciones": acciones_de(request.user, tipo),
+        "titulo_nuevo": f"Nuevo {tipo.label.lower()}",
+        "sin_contactos": f"Todavía no hay {tipo.plural.lower()}.",
         "pagina": Paginator(contactos, CONTACTOS_POR_PAGINA).get_page(request.GET.get("pagina")),
         "texto": texto,
         "buscador": BuscarForm(initial={"texto": texto}),

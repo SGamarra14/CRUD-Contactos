@@ -1,0 +1,2 @@
+{# Solo se muestra el primero de una lista: indica cuántos faltan. #}
+{% if cantidad > 1 %}<span class="etiqueta etiqueta-gris ms-2">+{{ cantidad|add:"-1" }}<span class="visually-hidden"> más</span></span>{% endif %}

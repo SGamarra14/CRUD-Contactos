@@ -145,7 +145,8 @@ class AccesoAContactosTests(TestCase):
     def test_los_eliminados_indican_su_tipo(self):
         self.eliminar()
         self.client.force_login(self.admin)
-        self.assertContains(self.client.get("/contactos/eliminados/"), "<td>Cliente</td>")
+        pagina = self.client.get("/contactos/eliminados/")
+        self.assertContains(pagina, '<span class="etiqueta etiqueta-azul">Cliente</span>')
 
     # --- Estructura ---
 

@@ -1,5 +1,8 @@
+import re
+
 from django.test import TestCase
 
+from contactos.models import Contacto
 from contactos.tests.utiles import guardar_contacto
 from cuentas.tests.utiles import crear_admin, crear_usuario
 
@@ -94,4 +97,43 @@ class TablerosTests(TestCase):
         self.entrar("ver_cliente", "ver_proveedor", "agregar_proveedor")
         self.assertNotContains(self.client.get("/contactos/cliente/"), "/nuevo/")
         pagina = self.client.get("/contactos/proveedor/")
-        self.assertContains(pagina, 'href="/contactos/proveedor/nuevo/">Nuevo proveedor<')
+        self.assertContains(pagina, 'href="/contactos/proveedor/nuevo/"')
+        self.assertContains(pagina, "Nuevo proveedor")
+
+    # --- Pestañas y tabla ---
+
+    def pestanas(self, pagina):
+        return re.findall(r'nav-link( active)?" href="([^"]+)"[^>]*><i', pagina.content.decode())
+
+    def test_hay_una_pestana_por_cada_tipo_visible(self):
+        self.entrar("ver_cliente")
+        pagina = self.client.get("/contactos/cliente/")
+        self.assertEqual(self.pestanas(pagina), [(" active", "/contactos/cliente/")])
+        self.client.force_login(self.admin)
+        pagina = self.client.get("/contactos/proveedor/")
+        esperadas = [("", "/contactos/cliente/"), (" active", "/contactos/proveedor/")]
+        self.assertEqual(self.pestanas(pagina), esperadas)
+
+    def test_una_fila_muestra_el_primer_telefono_y_correo_y_cuantos_faltan(self):
+        contacto = guardar_contacto(self.admin, apellidos="Zárate", dni="87654321", tipo="proveedor")
+        for numero in ("+51987654321", "+51987654322", "+51987654323"):
+            contacto.telefonos.create(numero=numero, pais="PE", tipo="movil")
+        contacto.correos.create(email="uno@example.com")
+        self.client.force_login(self.admin)
+        pagina = self.client.get("/contactos/proveedor/")
+        for texto in (">RZ<", "Zárate, Rosa", "DNI 87654321", "+51 987 654 321", "uno@example.com"):
+            with self.subTest(texto=texto):
+                self.assertContains(pagina, texto)
+        self.assertNotContains(pagina, "654 322")
+        self.assertContains(pagina, ">+2<", count=1)
+        self.assertNotContains(pagina, ">+0<")
+
+    def test_vacio_y_sin_coincidencias_se_explican_distinto(self):
+        Contacto.objects.filter(tipo="cliente").delete()
+        self.client.force_login(self.admin)
+        pagina = self.client.get("/contactos/cliente/")
+        self.assertContains(pagina, "Todavía no hay clientes.")
+        self.assertNotContains(pagina, "<table")
+        pagina = self.buscar("cliente", "nadie")
+        self.assertContains(pagina, "Ningún contacto coincide con «nadie».")
+        self.assertNotContains(pagina, "Todavía no hay")

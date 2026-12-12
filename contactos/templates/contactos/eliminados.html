@@ -1,43 +1,46 @@
 {% extends "base.html" %}
+{% load componentes %}
 {% block titulo %}Contactos eliminados{% endblock %}
 {% block encabezado %}Contactos eliminados{% endblock %}
 {% block subtitulo %}{{ pagina.paginator.count }} contacto{{ pagina.paginator.count|pluralize }}{% endblock %}
 {% block acciones %}
-  <a class="btn btn-outline-secondary" href="{% url 'contactos:inicio' %}">Volver a contactos</a>
+  <a class="btn btn-outline-secondary" href="{% url 'contactos:inicio' %}"><i class="ti ti-arrow-left" aria-hidden="true"></i>Volver a contactos</a>
 {% endblock %}
 {% block contenido %}
-  {% if pagina.object_list %}
-    <div class="table-responsive bg-white border rounded">
-      <table class="table table-hover align-middle mb-0">
+  <div class="card">
+    {% if pagina.object_list %}
+      <table class="table table-hover table-vcenter card-table table-mobile-md">
         <thead>
           <tr>
             <th scope="col">Contacto</th>
             <th scope="col">Tipo</th>
-            <th scope="col">DNI</th>
             <th scope="col">Eliminado</th>
             <th scope="col"><span class="visually-hidden">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
           {% for contacto in pagina %}
-            <tr>
-              <td>
-                {{ contacto.apellidos }}, {{ contacto.nombres }}
-              </td>
-              <td>{{ contacto.get_tipo_display }}</td>
-              <td>{{ contacto.dni }}</td>
-              <td>{{ contacto.deleted_at|date:"d/m/Y H:i" }}<div class="text-secondary small">{{ contacto.updated_by }}</div></td>
-              <td class="text-end">
-                <a class="btn btn-outline-secondary btn-sm" href="{% url 'contactos:historial' contacto.pk %}">Historial</a>
-                <a class="btn btn-outline-primary btn-sm" href="{% url 'contactos:restaurar' contacto.pk %}">Restaurar</a>
-              </td>
-            </tr>
+            {% with detalle="DNI "|add:contacto.dni %}
+              <tr>
+                <td class="celda-larga">{% include "components/persona.html" with nombres=contacto.nombres apellidos=contacto.apellidos nombre=contacto.apellidos|add:", "|add:contacto.nombres %}</td>
+                <td data-label="Tipo">{% badge_tipo contacto %}</td>
+                <td data-label="Eliminado">{{ contacto.deleted_at|date:"d/m/Y H:i" }}<div class="text-secondary small">por {{ contacto.updated_by }}</div></td>
+                <td>
+                  <div class="acciones">
+                    {% url 'contactos:historial' contacto.pk as ruta %}
+                    {% accion "administrar" contacto.tipo ruta "Historial" "history" solo_icono=True %}
+                    {% url 'contactos:restaurar' contacto.pk as ruta %}
+                    {% accion "administrar" contacto.tipo ruta "Restaurar" "restore" solo_icono=True %}
+                  </div>
+                </td>
+              </tr>
+            {% endwith %}
           {% endfor %}
         </tbody>
       </table>
-    </div>
-    {% include "components/paginacion.html" %}
-  {% else %}
-    <p>No hay contactos eliminados.</p>
-  {% endif %}
+    {% else %}
+      {% include "components/empty_state.html" with icono="trash-off" titulo="No hay contactos eliminados." %}
+    {% endif %}
+  </div>
+  {% include "components/paginacion.html" %}
 {% endblock %}

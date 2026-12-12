@@ -164,6 +164,12 @@
   box-shadow: none;
 }
 
+.persona {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
 .recortado {
   min-width: 0;
   overflow: hidden;
@@ -233,6 +239,35 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.card-header-tabs .nav-link {
+  gap: 0.5rem;
+}
+
+.buscador {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.buscador .input-icon {
+  min-width: 12rem;
+}
+
+/* --- Tablas -------------------------------------------------------------------------------- */
+
+/* En pantallas pequeñas, cada fila se muestra como una ficha y la celda ocupa todo el ancho. */
+@media (min-width: 768px) {
+  .celda-larga {
+    max-width: 18rem;
+  }
+}
+
+.acciones {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
 }
 
 .paginacion {

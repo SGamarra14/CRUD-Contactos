@@ -1,49 +1,81 @@
 {% extends "base.html" %}
+{% load componentes %}
 {% block titulo %}{{ tipo.plural }}{% endblock %}
 {% block encabezado %}{{ tipo.plural }}{% endblock %}
 {% block subtitulo %}{{ pagina.paginator.count }} contacto{{ pagina.paginator.count|pluralize }}{% endblock %}
 {% block acciones %}
-  {% if user.is_staff %}<a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}">Eliminados</a>{% endif %}
-  {% if "agregar" in acciones %}<a class="btn btn-primary" href="{% url 'contactos:crear' tipo %}">Nuevo {{ tipo.label|lower }}</a>{% endif %}
+  {% url 'contactos:eliminados' as ruta_eliminados %}
+  {% accion "administrar" tipo ruta_eliminados "Eliminados" "trash" %}
+  {% url 'contactos:crear' tipo as ruta_nuevo %}
+  {% accion "agregar" tipo ruta_nuevo titulo_nuevo "plus" "btn-primary" %}
 {% endblock %}
 {% block contenido %}
-  <form method="post" action="{% url 'contactos:buscar' tipo %}" role="search" class="input-group mb-3">
-    {% csrf_token %}
-    <label class="visually-hidden" for="{{ buscador.texto.id_for_label }}">{{ buscador.texto.label }}</label>
-    {{ buscador.texto }}
-    <button class="btn btn-outline-primary">Buscar</button>
-    {# Se envía después del campo, así que su valor vacío es el que cuenta. #}
-    {% if texto %}<button class="btn btn-outline-secondary" name="texto" value="">Limpiar</button>{% endif %}
-  </form>
-  {% if pagina.object_list %}
-    <div class="table-responsive bg-white border rounded">
-      <table class="table table-hover align-middle mb-0">
+  <div class="card">
+    <div class="card-header">
+      <ul class="nav nav-tabs card-header-tabs">
+        {% for seccion in secciones %}
+          {% if seccion.es_tablero %}
+            <li class="nav-item">
+              <a class="nav-link{% if seccion.clave == tipo %} active{% endif %}" href="{{ seccion.ruta }}"{% if seccion.clave == tipo %} aria-current="page"{% endif %}><i class="ti ti-{{ seccion.icono }}" aria-hidden="true"></i>{{ seccion.texto }}</a>
+            </li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{% url 'contactos:buscar' tipo %}" role="search" class="buscador">
+        {% csrf_token %}
+        <label class="visually-hidden" for="{{ buscador.texto.id_for_label }}">{{ buscador.texto.label }}</label>
+        <div class="input-icon flex-fill">
+          <span class="input-icon-addon"><i class="ti ti-search" aria-hidden="true"></i></span>
+          {{ buscador.texto }}
+        </div>
+        <button class="btn btn-outline-primary">Buscar</button>
+        {# Se envía después del campo, así que su valor vacío es el que cuenta. #}
+        {% if texto %}<button class="btn btn-outline-secondary" name="texto" value="">Limpiar</button>{% endif %}
+      </form>
+    </div>
+    {% if pagina.object_list %}
+      <table class="table table-hover table-vcenter card-table table-mobile-md">
         <thead>
           <tr>
             <th scope="col">Contacto</th>
-            <th scope="col">DNI</th>
-            <th scope="col">Teléfonos</th>
-            <th scope="col">Correos</th>
+            <th scope="col">Teléfono</th>
+            <th scope="col">Correo</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
           {% for contacto in pagina %}
-            <tr>
-              <td>
-                <a href="{% url 'contactos:ficha' contacto.pk %}">{{ contacto.apellidos }}, {{ contacto.nombres }}</a>
-              </td>
-              <td>{{ contacto.dni }}</td>
-              <td>{% for telefono in contacto.telefonos.all %}<div>{{ telefono.numero }}</div>{% endfor %}</td>
-              <td>{% for correo in contacto.correos.all %}<div>{{ correo.email }}</div>{% endfor %}</td>
-            </tr>
+            {% with telefonos=contacto.telefonos.all correos=contacto.correos.all detalle="DNI "|add:contacto.dni %}
+              <tr>
+                <td class="celda-larga">{% include "components/persona.html" with nombres=contacto.nombres apellidos=contacto.apellidos nombre=contacto.apellidos|add:", "|add:contacto.nombres %}</td>
+                <td data-label="Teléfono" class="text-nowrap">
+                  {% if telefonos %}{{ telefonos.0.numero|telefono }}{% include "components/y_mas.html" with cantidad=telefonos|length %}{% endif %}
+                </td>
+                <td data-label="Correo" class="celda-larga">
+                  {% if correos %}<div class="d-flex"><span class="recortado" title="{{ correos.0.email }}">{{ correos.0.email }}</span>{% include "components/y_mas.html" with cantidad=correos|length %}</div>{% endif %}
+                </td>
+                <td>
+                  <div class="acciones">
+                    {% url 'contactos:ficha' contacto.pk as ruta %}
+                    {% accion "ver" tipo ruta "Ver" "eye" solo_icono=True %}
+                    {% url 'contactos:editar' contacto.pk as ruta %}
+                    {% accion "editar" tipo ruta "Editar" "pencil" solo_icono=True %}
+                    {% url 'contactos:eliminar' contacto.pk as ruta %}
+                    {% accion "eliminar" tipo ruta "Eliminar" "trash" "btn-outline-danger" solo_icono=True %}
+                  </div>
+                </td>
+              </tr>
+            {% endwith %}
           {% endfor %}
         </tbody>
       </table>
-    </div>
-    {% include "components/paginacion.html" %}
-  {% elif texto %}
-    <p>Ningún contacto coincide con «{{ texto }}».</p>
-  {% else %}
-    <p>Todavía no hay {{ tipo.plural|lower }}.</p>
-  {% endif %}
+    {% elif texto %}
+      {% include "components/empty_state.html" with icono="search-off" titulo="Ningún contacto coincide con «"|add:texto|add:"»." texto="Prueba con otro dato o limpia la búsqueda." %}
+    {% else %}
+      {% include "components/empty_state.html" with icono="users" titulo=sin_contactos %}
+    {% endif %}
+  </div>
+  {% include "components/paginacion.html" %}
 {% endblock %}
