@@ -1,0 +1,88 @@
+"""Configuración del proyecto. Todo lo que cambia entre entornos se lee de variables de entorno."""
+from pathlib import Path
+
+import environ
+from django.core.exceptions import ImproperlyConfigured
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+env = environ.Env()
+# Las variables ya definidas en el sistema tienen prioridad sobre las del archivo .env.
+environ.Env.read_env(BASE_DIR / ".env")
+
+# --- Entorno ---------------------------------------------------------------------------------
+
+# Sin la variable, se asume producción: olvidar configurarla no debe exponer información.
+DEBUG = env.bool("DEBUG", default=False)
+
+SECRET_KEY = env("SECRET_KEY")
+SECRET_KEY_DE_EJEMPLO = "clave-de-ejemplo-solo-para-desarrollo"
+if not DEBUG and SECRET_KEY == SECRET_KEY_DE_EJEMPLO:
+    raise ImproperlyConfigured(
+        "SECRET_KEY tiene el valor de ejemplo. Define una clave propia para usar DEBUG=False."
+    )
+
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
+
+# --- Aplicaciones ----------------------------------------------------------------------------
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "cuentas",
+    "contactos",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+# --- Base de datos ---------------------------------------------------------------------------
+
+DATABASES = {"default": env.db("DATABASE_URL")}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Idioma y hora ---------------------------------------------------------------------------
+
+LANGUAGE_CODE = "es"
+USE_I18N = True
+# Las fechas se guardan con zona horaria y se muestran en hora de Lima.
+USE_TZ = True
+TIME_ZONE = "America/Lima"
+
+# --- Archivos --------------------------------------------------------------------------------
+
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Las fotos no tienen una URL pública (no se define MEDIA_URL): las sirve una vista con sesión.
+MEDIA_ROOT = BASE_DIR / "media"
