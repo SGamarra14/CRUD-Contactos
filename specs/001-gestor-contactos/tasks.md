@@ -64,7 +64,7 @@ tareas de prueba separadas, salvo las que cruzan varias partes.
 **Independent Test**: con el usuario de prueba, entrar, reabrir el navegador, cerrar sesión y abrir páginas internas
 sin sesión
 
-- [ ] T013 [US1] Implementar `cerrar_sesiones` en `cuentas/services.py` (research.md R9); probar en `cuentas/tests/test_cerrar_sesiones.py` que solo afecta a esa cuenta y que una sesión borrada no revive al reactivarla (FR-041)
+- [X] T013 [US1] Implementar `cerrar_sesiones` en `cuentas/services.py` (research.md R9); probar en `cuentas/tests/test_cerrar_sesiones.py` que solo afecta a esa cuenta y que una sesión borrada no revive al reactivarla (FR-041)
 - [ ] T014 [US1] Implementar `autenticar` en `cuentas/services.py`, con el contador, el bloqueo automático, el cierre de sesiones y la auditoría en una transacción (research.md R8); probar en `cuentas/tests/test_autenticar.py` el quinto intento, el reinicio del contador, la cuenta inactiva, la bloqueada, el correo inexistente, el último administrador y dos intentos simultáneos (FR-001, FR-004, FR-005, FR-006, FR-007)
 - [ ] T015 [US1] Crear el formulario y las vistas de entrar y salir en `cuentas/forms.py`, `cuentas/views.py`, `cuentas/urls.py` y `cuentas/templates/cuentas/entrar.html`, más un listado provisional vacío en `contactos/views.py` como destino; probar en `cuentas/tests/test_vistas.py` los mensajes de contracts/rutas.md, que `next` no lleve a otro sitio y que salir solo acepte POST (FR-001, FR-004, FR-005)
 - [ ] T016 [US1] Probar en `cuentas/tests/test_sesion.py` la duración y renovación de la sesión, el acceso sin sesión, y que bloquear, desactivar o cambiar la contraseña lleve al inicio de sesión en la siguiente petición (FR-002, FR-003, FR-041, SC-008)

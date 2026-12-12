@@ -1,7 +1,10 @@
 """Reglas de negocio de las cuentas. Ninguna función conoce la petición web ni las plantillas."""
+from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.utils import timezone
 
 from cuentas.models import AuditoriaCuenta, Usuario
 
@@ -42,3 +45,18 @@ def crear_cuenta(
     cuenta.save()
     _registrar(cuenta, Accion.CREAR, actor=actor, ip=ip, origen=origen)
     return cuenta
+
+
+def cerrar_sesiones(cuenta):
+    """Borra las sesiones abiertas de una cuenta en todos sus dispositivos.
+
+    Django ya rechaza la sesión de una cuenta que no está activa, pero si no se borrara, volvería a
+    servir al reactivar la cuenta. La tabla no indica de quién es cada sesión: hay que leerlas.
+    """
+    vigentes = Session.objects.filter(expire_date__gt=timezone.now())
+    propias = [
+        sesion.pk
+        for sesion in vigentes.iterator()
+        if sesion.get_decoded().get(SESSION_KEY) == str(cuenta.pk)
+    ]
+    Session.objects.filter(pk__in=propias).delete()
