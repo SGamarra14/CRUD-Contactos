@@ -1,28 +1,61 @@
 {% extends "base_minima.html" %}
+{% load componentes %}
 {% block pagina %}
-  {% if user.is_authenticated %}
-    <nav class="navbar bg-white border-bottom">
-      <div class="container">
-        <a class="navbar-brand" href="{% url 'contactos:inicio' %}">Gestor de contactos</a>
-        <div class="d-flex gap-3 me-auto">
-          {% for tipo in tableros %}<a href="{% url 'contactos:tablero' tipo %}">{{ tipo.plural }}</a>{% endfor %}
-          {% if user.is_staff %}
-            <a href="{% url 'usuarios' %}">Usuarios</a>
-            <a href="{% url 'admin:index' %}">Auditoría</a>
-          {% endif %}
+  <div class="page">
+    <a class="visually-hidden-focusable saltar" href="#contenido">Saltar al contenido</a>
+    {% if user.is_authenticated %}
+      <header class="navbar navbar-vertical navbar-expand-lg menu">
+        <div class="container-fluid">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Abrir o cerrar el menú">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          {% include "components/marca.html" %}
+          <div class="collapse navbar-collapse" id="menu">
+            <nav class="flex-fill" aria-label="Secciones">
+              <ul class="navbar-nav">
+                {% for seccion in secciones %}
+                  {# Las páginas de un contacto no llevan su tipo en la dirección, pero sí el contacto. #}
+                  <li class="nav-item{% if seccion.activa or seccion.clave == contacto.tipo %} active{% endif %}">
+                    <a class="nav-link" href="{{ seccion.ruta }}"{% if seccion.activa %} aria-current="page"{% endif %}>
+                      <span class="nav-link-icon"><i class="ti ti-{{ seccion.icono }}" aria-hidden="true"></i></span>
+                      <span class="nav-link-title">{{ seccion.texto }}</span>
+                    </a>
+                  </li>
+                {% endfor %}
+              </ul>
+            </nav>
+            <div class="menu-cuenta">
+              <div class="d-flex align-items-center gap-2">
+                {% avatar user.first_name user.last_name user.email %}
+                <div class="recortado">
+                  <div class="recortado">{{ user.get_full_name|default:user.email }}</div>
+                  <div class="menu-suave small">{{ user.rol }}</div>
+                </div>
+              </div>
+              {% if panel_tecnico %}
+                <a class="menu-enlace" href="{{ panel_tecnico }}"><i class="ti ti-tool" aria-hidden="true"></i>Panel técnico</a>
+              {% endif %}
+              <form method="post" action="{% url 'salir' %}">
+                {% csrf_token %}
+                <button class="menu-enlace"><i class="ti ti-logout" aria-hidden="true"></i>Cerrar sesión</button>
+              </form>
+            </div>
+          </div>
         </div>
-        <form class="d-flex align-items-center gap-3" method="post" action="{% url 'salir' %}">
-          {% csrf_token %}
-          <span class="text-secondary small">{{ user.get_full_name|default:user.email }}</span>
-          <button class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
-        </form>
-      </div>
-    </nav>
-  {% endif %}
-  <main class="container py-4">
-    {% for mensaje in messages %}
-      <div class="alert alert-{{ mensaje.level_tag }}" role="status">{{ mensaje }}</div>
-    {% endfor %}
-    {% block contenido %}{% endblock %}
-  </main>
+      </header>
+    {% endif %}
+    <div class="page-wrapper">
+      <main class="page-body" id="contenido" tabindex="-1">
+        <div class="container-xl">
+          {% for mensaje in messages %}
+            <div class="alert alert-{{ mensaje.level_tag }}" role="status">{{ mensaje }}</div>
+          {% endfor %}
+          {% block contenido %}{% endblock %}
+        </div>
+      </main>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.2/dist/js/tabler.min.js" integrity="sha384-QiYZ8+jNbrCKKnkZUbs2z99Gu4lSrflNgYo3PvG1naxQR3XwWFubqmwMyAnGmaVk" crossorigin="anonymous" defer></script>
 {% endblock %}

@@ -1,7 +1,41 @@
-"""Datos que el menú necesita en todas las páginas."""
-from contactos.permisos import tipos_visibles
+"""El menú lateral, que aparece en todas las páginas con sesión."""
+from django.urls import reverse
+
+from contactos.permisos import es_admin, tipos_visibles
+from contactos.validadores import Tipo
+
+ICONOS = {Tipo.CLIENTE: "users", Tipo.PROVEEDOR: "truck-delivery"}
 
 
-def tableros(request):
-    """Los tableros que la persona puede ver. Solo se consultan si la plantilla los usa."""
-    return {"tableros": lambda: tipos_visibles(request.user)}
+def _seccion(request, clave, texto, icono, ruta):
+    return {
+        "clave": clave,
+        "texto": texto,
+        "icono": icono,
+        "ruta": ruta,
+        "activa": request.path.startswith(ruta),
+    }
+
+
+def secciones_de(request):
+    """Las secciones que la persona puede usar. Lo no permitido no llega a la plantilla."""
+    secciones = [
+        _seccion(
+            request, tipo, tipo.plural, ICONOS[tipo], reverse("contactos:tablero", args=[tipo])
+        )
+        for tipo in tipos_visibles(request.user)
+    ]
+    if es_admin(request.user):
+        secciones += [
+            _seccion(request, "usuarios", "Usuarios", "user-cog", reverse("usuarios")),
+            _seccion(request, "auditoria", "Auditoría", "history", reverse("admin:index")),
+        ]
+    return secciones
+
+
+def menu(request):
+    """Solo se calcula si la plantilla lo usa: las páginas sin menú no consultan permisos."""
+    return {
+        "secciones": lambda: secciones_de(request),
+        "panel_tecnico": lambda: reverse("admin:index") if es_admin(request.user) else None,
+    }

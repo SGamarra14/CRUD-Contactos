@@ -43,5 +43,6 @@
   {% endif %}
 {% endblock %}
 {% block scripts %}
+  {{ block.super }}
   <script src="{% static 'js/permisos.js' %}" defer></script>
 {% endblock %}

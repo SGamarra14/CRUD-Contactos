@@ -38,5 +38,6 @@
   </form>
 {% endblock %}
 {% block scripts %}
+  {{ block.super }}
   <script src="{% static 'js/formsets.js' %}" defer></script>
 {% endblock %}

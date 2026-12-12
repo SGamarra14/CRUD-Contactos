@@ -64,3 +64,96 @@
   outline: 2px solid var(--gc-acento);
   outline-offset: 2px;
 }
+
+/* --- Menú lateral -------------------------------------------------------------------------- */
+
+.menu {
+  --tblr-navbar-bg: var(--gc-principal);
+  --tblr-navbar-border-color: var(--gc-principal);
+  --tblr-navbar-color: var(--gc-sobre-principal-suave);
+  --tblr-navbar-hover-color: var(--gc-sobre-principal);
+  --tblr-navbar-active-color: var(--gc-sobre-principal);
+  --tblr-navbar-active-bg: var(--gc-acento);
+  --tblr-navbar-toggler-border-color: var(--gc-sobre-principal-suave);
+  color: var(--gc-sobre-principal);
+  background: var(--gc-principal);
+}
+
+.menu :focus-visible {
+  outline-color: var(--gc-sobre-principal);
+}
+
+.menu .nav-link-icon {
+  color: inherit;
+  font-size: 1.25rem;
+}
+
+.marca {
+  justify-content: flex-start;
+  gap: 0.625rem;
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.menu-cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 0.75rem;
+  border-top: 1px solid var(--gc-sobre-principal-suave);
+}
+
+.menu-suave {
+  color: var(--gc-sobre-principal-suave);
+}
+
+.menu-enlace {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.375rem 0;
+  color: var(--gc-sobre-principal-suave);
+  background: none;
+  border: 0;
+}
+
+.menu-enlace:hover {
+  color: var(--gc-sobre-principal);
+}
+
+/* Sin JavaScript no hay botón que lo despliegue: se muestra siempre abierto. */
+@media (scripting: none) {
+  .menu .navbar-collapse {
+    display: block;
+  }
+
+  .menu .navbar-toggler {
+    display: none;
+  }
+}
+
+.saltar {
+  position: absolute;
+  z-index: 2000;
+  padding: 0.5rem 1rem;
+  background: var(--gc-superficie);
+}
+
+/* --- Piezas pequeñas ----------------------------------------------------------------------- */
+
+.avatar-iniciales {
+  flex-shrink: 0;
+  color: var(--gc-azul);
+  font-weight: 600;
+  background: var(--gc-azul-fondo);
+  box-shadow: none;
+}
+
+.recortado {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
