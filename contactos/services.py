@@ -214,7 +214,7 @@ def editar_contacto(contacto_id, *, datos, telefonos, correos, usuario, ip, foto
 
 
 def eliminar_contacto(contacto_id, *, usuario, ip):
-    """Oculta el contacto sin borrar sus datos."""
+    """Oculta el contacto sin borrar sus datos, y lo devuelve."""
     with transaction.atomic():
         contacto = _reservar(contacto_id, selectores.vigentes(usuario))
         _exigir(puede(usuario, Permiso.ELIMINAR, contacto.tipo))
@@ -223,6 +223,7 @@ def eliminar_contacto(contacto_id, *, usuario, ip):
         contacto.updated_by = usuario
         contacto.save()
         _registrar(contacto, Accion.ELIMINAR, antes=antes, usuario=usuario, ip=ip)
+    return contacto
 
 
 def restaurar_contacto(contacto_id, *, usuario, ip):

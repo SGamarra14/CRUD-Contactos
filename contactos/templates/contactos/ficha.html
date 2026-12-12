@@ -4,11 +4,9 @@
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">{{ contacto }}</h1>
     <div class="d-flex gap-2">
-      <a class="btn btn-primary" href="{% url 'contactos:editar' contacto.pk %}">Editar</a>
-      {% if user.is_staff %}
-        <a class="btn btn-outline-secondary" href="{% url 'contactos:historial' contacto.pk %}">Historial</a>
-        <a class="btn btn-outline-danger" href="{% url 'contactos:eliminar' contacto.pk %}">Eliminar</a>
-      {% endif %}
+      {% if "editar" in acciones %}<a class="btn btn-primary" href="{% url 'contactos:editar' contacto.pk %}">Editar</a>{% endif %}
+      {% if user.is_staff %}<a class="btn btn-outline-secondary" href="{% url 'contactos:historial' contacto.pk %}">Historial</a>{% endif %}
+      {% if "eliminar" in acciones %}<a class="btn btn-outline-danger" href="{% url 'contactos:eliminar' contacto.pk %}">Eliminar</a>{% endif %}
       <a class="btn btn-outline-secondary" href="{% url 'contactos:tablero' contacto.tipo %}">Volver al listado</a>
     </div>
   </div>

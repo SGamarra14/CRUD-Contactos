@@ -85,9 +85,14 @@ class AccesoGlobalTests(TestCase):
         rutas = set(rutas_registradas())
         self.assertLessEqual(PARA_CUALQUIER_CUENTA, rutas)
         self.client.force_login(self.usuario)
+        respuestas = {}
         for url, metodo in self.peticiones(rutas - PARA_CUALQUIER_CUENTA):
-            with self.subTest(url=url, metodo=metodo):
-                self.assertEqual(getattr(self.client, metodo)(url).status_code, 403)
+            respuestas.setdefault(url, set()).add(getattr(self.client, metodo)(url).status_code)
+        for url, estados in respuestas.items():
+            with self.subTest(url=url):
+                # El método que una ruta no acepta puede responder 405. El que acepta, siempre 403.
+                self.assertIn(403, estados)
+                self.assertLessEqual(estados, {403, 405})
 
     def test_un_usuario_normal_puede_usar_las_demas(self):
         for url, metodo in self.peticiones(PARA_CUALQUIER_CUENTA):

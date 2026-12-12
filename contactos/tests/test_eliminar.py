@@ -46,7 +46,7 @@ class EliminarTests(TestCase):
         self.assertTrue(Contacto.objects.filter(pk=self.contacto.pk).exists())
 
     def test_sale_del_listado_y_de_su_ficha_para_todos(self):
-        self.assertRedirects(self.eliminar(), "/contactos/", fetch_redirect_response=False)
+        self.assertRedirects(self.eliminar(), "/contactos/cliente/")
         for cuenta in (self.admin, self.usuario):
             with self.subTest(cuenta=cuenta.email):
                 self.client.force_login(cuenta)

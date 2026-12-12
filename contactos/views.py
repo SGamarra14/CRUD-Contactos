@@ -1,5 +1,5 @@
 """Vistas delgadas: reciben la petición, llaman al servicio y eligen la respuesta."""
-from functools import partial, wraps
+from functools import partial
 
 from django.contrib import messages
 from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
@@ -13,20 +13,9 @@ from config.ip import obtener_ip
 from contactos import selectores, services
 from contactos.forms import BuscarForm, ContactoForm, CorreoFormSet, TelefonoFormSet
 from contactos.historial import entradas_de, fotos_de
-from contactos.models import Contacto
-from contactos.permisos import Accion, acciones_de, puede, tipos_visibles
+from contactos.permisos import Accion, acciones_de, es_admin, puede, tipos_visibles
 
 CONTACTOS_POR_PAGINA = 20
-
-
-def solo_administradores(vista):
-    @wraps(vista)
-    def con_permiso(request, *args, **kwargs):
-        if not request.user.is_staff:
-            raise PermissionDenied
-        return vista(request, *args, **kwargs)
-
-    return con_permiso
 
 
 def _exigir(usuario, accion, tipo):
@@ -35,6 +24,21 @@ def _exigir(usuario, accion, tipo):
         raise Http404
     if not puede(usuario, accion, tipo):
         raise PermissionDenied
+
+
+def _contacto(request, contacto_id, accion=Accion.VER):
+    """El contacto, si la persona puede hacer eso con él. Uno que no puede ver es 404."""
+    contacto = get_object_or_404(selectores.vigentes(request.user), pk=contacto_id)
+    _exigir(request.user, accion, contacto.tipo)
+    return contacto
+
+
+def _contacto_para_admin(request, contacto_id):
+    """El contacto, vigente o eliminado. Quien no es administrador recibe 403 solo si puede verlo."""
+    contacto = get_object_or_404(selectores.accesibles(request.user), pk=contacto_id)
+    if not es_admin(request.user):
+        raise PermissionDenied
+    return contacto
 
 
 @require_GET
@@ -80,16 +84,15 @@ def buscar(request, tipo):
 
 @require_GET
 def ficha(request, contacto_id):
-    contacto = get_object_or_404(Contacto, pk=contacto_id)
-    return render(request, "contactos/ficha.html", {"contacto": contacto})
+    contacto = _contacto(request, contacto_id)
+    contexto = {"contacto": contacto, "acciones": acciones_de(request.user, contacto.tipo)}
+    return render(request, "contactos/ficha.html", contexto)
 
 
 @require_GET
 def foto(request, contacto_id):
     """Única forma de ver una foto: la carpeta donde se guardan no tiene dirección pública."""
-    contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
-    if contacto.deleted_at and not request.user.is_staff:
-        raise Http404
+    contacto = get_object_or_404(selectores.accesibles(request.user), pk=contacto_id)
     return _responder_foto(contacto.foto.name, contacto.foto_mime)
 
 
@@ -104,9 +107,13 @@ def _responder_foto(ruta, mime):
     return respuesta
 
 
-def _ya_no_disponible(request):
+def _ya_no_disponible(request, contacto_id):
+    """Explica por qué no se guardó. A quien no puede ver ese tipo le responde 404."""
+    contacto = selectores.recien_eliminado(request.user, contacto_id)
+    if contacto is None:
+        raise Http404
     messages.error(request, "Este contacto ya no está disponible. No se guardó ningún cambio.")
-    return redirect("contactos:inicio")
+    return redirect("contactos:tablero", contacto.tipo)
 
 
 def _atender_formulario(request, *, guardar, mensaje, contacto=None):
@@ -127,7 +134,7 @@ def _atender_formulario(request, *, guardar, mensaje, contacto=None):
         datos,
         archivos,
         instance=contacto,
-        puede_cambiar_dni=contacto is None or request.user.is_staff,
+        puede_cambiar_dni=contacto is None or es_admin(request.user),
     )
     telefonos = TelefonoFormSet(datos, prefix="telefonos", initial=telefonos_actuales)
     correos = CorreoFormSet(datos, prefix="correos", initial=correos_actuales)
@@ -147,7 +154,7 @@ def _atender_formulario(request, *, guardar, mensaje, contacto=None):
         except services.DniOcupado as error:
             formulario.add_error("dni", str(error))
         except services.ContactoNoDisponible:
-            return _ya_no_disponible(request)
+            return _ya_no_disponible(request, contacto.pk)
         except ValidationError as error:
             formulario.add_error(None, error)
         else:
@@ -165,11 +172,12 @@ def crear(request):
 
 @require_http_methods(["GET", "POST"])
 def editar(request, contacto_id):
-    contacto = Contacto.objects.filter(pk=contacto_id).first()
-    if contacto is None:
+    try:
+        contacto = _contacto(request, contacto_id, Accion.EDITAR)
+    except Http404:
         if request.method == "POST":
-            return _ya_no_disponible(request)
-        raise Http404
+            return _ya_no_disponible(request, contacto_id)
+        raise
     return _atender_formulario(
         request,
         guardar=partial(services.editar_contacto, contacto_id),
@@ -178,43 +186,41 @@ def editar(request, contacto_id):
     )
 
 
-@solo_administradores
 @require_http_methods(["GET", "POST"])
 def eliminar(request, contacto_id):
     if request.method == "GET":
-        contacto = get_object_or_404(Contacto, pk=contacto_id)
+        contacto = _contacto(request, contacto_id, Accion.ELIMINAR)
         return render(request, "contactos/eliminar.html", {"contacto": contacto})
     try:
-        services.eliminar_contacto(contacto_id, usuario=request.user, ip=obtener_ip(request))
+        contacto = services.eliminar_contacto(
+            contacto_id, usuario=request.user, ip=obtener_ip(request)
+        )
     except services.ContactoNoDisponible:
-        return _ya_no_disponible(request)
+        return _ya_no_disponible(request, contacto_id)
     messages.success(request, "Contacto eliminado.")
-    return redirect("contactos:inicio")
+    return redirect("contactos:tablero", contacto.tipo)
 
 
-@solo_administradores
 @require_GET
 def historial(request, contacto_id):
-    contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
+    contacto = _contacto_para_admin(request, contacto_id)
     contexto = {"contacto": contacto, "entradas": entradas_de(contacto)}
     return render(request, "contactos/historial.html", contexto)
 
 
-@solo_administradores
 @require_GET
 def foto_del_historial(request, contacto_id, foto_id):
     """Una foto que el contacto tiene o tuvo. Solo se busca entre las de su propio historial."""
-    contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
+    contacto = _contacto_para_admin(request, contacto_id)
     foto = fotos_de(contacto).get(str(foto_id))
     if foto is None:
         raise Http404
     return _responder_foto(foto.ruta, foto.mime)
 
 
-@solo_administradores
 @require_http_methods(["GET", "POST"])
 def borrar_foto(request, contacto_id, foto_id):
-    contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
+    contacto = _contacto_para_admin(request, contacto_id)
     if request.method == "GET":
         foto = fotos_de(contacto).get(str(foto_id))
         if foto is None or not foto.se_puede_borrar:
@@ -232,11 +238,12 @@ def borrar_foto(request, contacto_id, foto_id):
     return redirect("contactos:historial", contacto_id)
 
 
-@solo_administradores
 @require_GET
 def eliminados(request):
+    if not es_admin(request.user):
+        raise PermissionDenied
     contactos = (
-        Contacto.todos.filter(deleted_at__isnull=False)
+        selectores.eliminados(request.user)
         .select_related("updated_by")
         .order_by("-deleted_at", "-id")
     )
@@ -244,11 +251,12 @@ def eliminados(request):
     return render(request, "contactos/eliminados.html", {"pagina": pagina})
 
 
-@solo_administradores
 @require_http_methods(["GET", "POST"])
 def restaurar(request, contacto_id):
+    contacto = _contacto_para_admin(request, contacto_id)
     if request.method == "GET":
-        contacto = get_object_or_404(Contacto.todos, pk=contacto_id, deleted_at__isnull=False)
+        if not contacto.deleted_at:
+            raise Http404
         return render(request, "contactos/restaurar.html", {"contacto": contacto})
     try:
         services.restaurar_contacto(contacto_id, usuario=request.user, ip=obtener_ip(request))

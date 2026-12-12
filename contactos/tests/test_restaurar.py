@@ -107,8 +107,9 @@ class RestaurarTests(TestCase):
     def test_un_usuario_normal_no_puede(self):
         self.client.force_login(self.usuario)
         self.assertEqual(self.client.get("/contactos/eliminados/").status_code, 403)
-        self.assertEqual(self.client.get(self.ruta).status_code, 403)
-        self.assertEqual(self.client.post(self.ruta).status_code, 403)
+        # Para un usuario, un contacto eliminado no existe.
+        self.assertEqual(self.client.get(self.ruta).status_code, 404)
+        self.assertEqual(self.client.post(self.ruta).status_code, 404)
         with self.assertRaises(PermissionDenied):
             services.restaurar_contacto(self.contacto.pk, usuario=self.usuario, ip=IP)
         self.assertFalse(self.esta_vigente())

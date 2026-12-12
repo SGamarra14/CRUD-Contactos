@@ -11,6 +11,7 @@
         <thead>
           <tr>
             <th scope="col">Contacto</th>
+            <th scope="col">Tipo</th>
             <th scope="col">DNI</th>
             <th scope="col">Eliminado</th>
             <th scope="col"><span class="visually-hidden">Acciones</span></th>
@@ -22,6 +23,7 @@
               <td>
                 {{ contacto.apellidos }}, {{ contacto.nombres }}
               </td>
+              <td>{{ contacto.get_tipo_display }}</td>
               <td>{{ contacto.dni }}</td>
               <td>{{ contacto.deleted_at|date:"d/m/Y H:i" }}<div class="text-secondary small">{{ contacto.updated_by }}</div></td>
               <td class="text-end">

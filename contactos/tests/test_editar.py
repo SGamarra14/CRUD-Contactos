@@ -171,7 +171,7 @@ class EditarTests(TestCase):
         Contacto.objects.update(deleted_at=timezone.now())
         self.antes = self.estado()
         respuesta = self.enviar(nombres="Otra")
-        self.assertRedirects(respuesta, "/contactos/", fetch_redirect_response=False)
+        self.assertRedirects(respuesta, "/contactos/cliente/", fetch_redirect_response=False)
         self.assertContains(self.client.get("/contactos/cliente/"), "ya no está disponible")
         self.assertEqual(self.client.get(self.ruta).status_code, 404)
         self.assertNadaCambio()
