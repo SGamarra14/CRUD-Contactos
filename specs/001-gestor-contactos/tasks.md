@@ -51,7 +51,7 @@ tareas de prueba separadas, salvo las que cruzan varias partes.
 - [X] T009 Crear `AuditoriaCuenta` en `cuentas/models.py` y su migración con el trigger que rechaza `UPDATE` y `DELETE` (research.md R11); aplicar las reglas de data-model.md `AuditoriaCuenta.cuenta`, `AuditoriaCuenta.actor`, `AuditoriaCuenta.origen`, `AuditoriaCuenta.accion`, `AuditoriaCuenta.ip` y `AuditoriaCuenta.created_at`; pruebas en `cuentas/tests/test_auditoria.py` (FR-040, FR-046)
 - [X] T010 Configurar Argon2 y los validadores de contraseña en `config/settings.py`, e implementar `crear_cuenta` con su registro de auditoría en `cuentas/services.py`; pruebas en `cuentas/tests/test_crear_cuenta.py` (FR-037, FR-038, FR-039)
 - [X] T011 Crear el comando `crear_usuario_prueba` en `cuentas/management/commands/crear_usuario_prueba.py` según contracts/comandos.md; pruebas en `cuentas/tests/test_comandos.py` (SC-005)
-- [ ] T012 Configurar en `config/settings.py` `LoginRequiredMiddleware`, sesiones (research.md R9), cookies seguras fuera de desarrollo y cabeceras de seguridad, y crear en `config/ip.py` la función que obtiene la IP (research.md R14); pruebas en `config/tests/test_seguridad.py` (FR-002, FR-003)
+- [X] T012 Configurar en `config/settings.py` `LoginRequiredMiddleware`, sesiones (research.md R9), cookies seguras fuera de desarrollo y cabeceras de seguridad, y crear en `config/ip.py` la función que obtiene la IP (research.md R14); pruebas en `config/tests/test_seguridad.py` (FR-002, FR-003)
 
 **Checkpoint**: `migrate` y `crear_usuario_prueba` funcionan contra PostgreSQL. Revisión humana y push.
 
