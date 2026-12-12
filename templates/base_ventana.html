@@ -1,0 +1,5 @@
+{# Marco de la misma pantalla cuando se abre por su dirección o sin JavaScript. El otro es components/modal.html. #}
+{% extends "base.html" %}
+{% block contenido %}
+  <div class="card ventana-en-pagina">{% block cuerpo %}{% endblock %}</div>
+{% endblock %}

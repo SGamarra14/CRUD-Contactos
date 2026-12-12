@@ -37,7 +37,12 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
 ## R27. Una dirección, dos marcos
 
 - **Decisión**: cada pantalla tiene una sola plantilla, que empieza con `{% extends marco %}`. `marco` es la página
-  completa o, si la petición trae `HX-Request`, solo la ventana o el listado. Lo decide `config/ventanas.py`.
+  completa (`base_ventana.html`) o, si la petición trae `HX-Request`, solo la ventana (`components/modal.html`). Lo decide
+  `config/ventanas.py`.
+- **Los enlaces y formularios son normales**: `hx-boost` en la ventana hace que lo de dentro se envíe con HTMX. La misma
+  plantilla sirve sin JavaScript, y Ctrl+clic abre la dirección en otra pestaña.
+- **Refrescar el listado** pide otra vez la misma página y, con `hx-select`, se toma solo `#vista`. Así no hay una versión
+  parcial de cada listado que mantener; a cambio, el servidor vuelve a generar el menú.
 - **Por qué**: una plantilla para la página y otra para la ventana acabarían siendo distintas. Así, abrir la dirección
   directamente o sin JavaScript muestra lo mismo (FR-099).
 - **Datos inválidos**: 422 con el formulario completo. HTMX no muestra por defecto las respuestas de error; se configura
@@ -67,7 +72,7 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
 ## R29. Foco y cambios sin guardar
 
 - **Foco**: la ventana de Bootstrap ya lo atrapa, responde a Escape y lo devuelve. Al refrescar el listado, el botón que
-  la abrió se reemplaza, así que `app.js` lo busca por su `id`. Probado en Edge. Si ya no existe, por ejemplo tras
+  la abrió se reemplaza, así que `app.js` lo busca por su dirección. Probado en Edge. Si ya no existe, por ejemplo tras
   eliminar, el foco va al título de la página.
 - **Cambios sin guardar** (FR-098): si el formulario cambió, cerrar la ventana pide confirmación con el diálogo del
   navegador, que ya es accesible.
@@ -97,12 +102,13 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
 
 ## R31. Componentes
 
-- **Decisión**: en `templates/components/`: `badge`, `avatar`, `marca`, `campo`, `boton_accion`, `modal`,
-  `vista`, `empty_state`, `toast`, `paginacion` y `confirmacion`.
+- **Decisión**: en `templates/components/`: `badge`, `avatar`, `marca`, `campo`, `boton_accion`, `cancelar`,
+  `persona`, `y_mas`, `empty_state`, `toast`, `paginacion`, `ventana`, `modal` y `confirmacion`.
 - **Una sola plantilla para las etiquetas**: `badge_tipo`, `badge_estado`, `badge_rol` y `badge_accion` son etiquetas de
   plantilla que eligen el color, pero comparten el HTML. Con un archivo por cada una, el mismo marcado se repetiría.
 - **Se añaden** a los que pidió el solicitante, porque se usan en varias pantallas: las etiquetas de rol y de acción, la
-  marca (logo y nombre), el campo, el botón de acción y `vista`, que junto con `modal` son los marcos de R27.
+  marca (logo y nombre), el campo, los botones de acción y de cancelar, la persona de una fila (avatar, nombre y dato), el
+  "+N" y la ventana vacía, donde se carga `modal`.
 - **La cabecera de cada vista** no es un archivo aparte: está en `base.html`, y cada plantilla llena sus bloques (título,
   subtítulo y acciones). Con un `{% include %}`, los botones habrían tenido que pasarse como texto.
 - **Los avisos** salen abajo a la derecha: arriba, uno de error, que no se cierra solo, taparía la acción principal. En el

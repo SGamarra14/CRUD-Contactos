@@ -41,7 +41,7 @@ Documentos relacionados:
 **Constraints**: contraste mínimo de 4.5:1; ningún color ni comprobación de permisos en las plantillas; todo funciona
 sin JavaScript; ningún dato personal en URLs, logs ni almacenamiento del navegador
 
-**Scale/Scope**: unas 20 pantallas, 11 componentes y 5 rutas nuevas
+**Scale/Scope**: unas 20 pantallas, 15 componentes y 5 rutas nuevas
 
 ## Constitution Check
 
@@ -158,6 +158,7 @@ cuentas/
 templates/
 ├── base_minima.html                 + cabecera HTML y recursos, sin menú ni sesión
 ├── base_centrada.html               + tarjeta sin menú: inicio de sesión y errores sin sesión
+├── base_ventana.html                + una ventana abierta como página
 ├── base.html                        ~ extiende la anterior: menú, avisos y ventana
 ├── 400, 403, 403_csrf, 404, 500     ~ mismo diseño
 ├── admin/base_site.html             ~ nombre, logo y colores

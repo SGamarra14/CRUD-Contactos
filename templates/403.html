@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Sin permiso{% endblock %}
 {% block cabecera %}{% endblock %}
+{% block ventana %}{% endblock %}
 {% block contenido %}
   <div class="card">
     {% include "components/empty_state.html" with es_pagina=True volver="/" icono="lock" titulo="No tienes permiso para hacer esto" texto="Si crees que deberías tenerlo, pídeselo a un administrador." %}

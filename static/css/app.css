@@ -350,3 +350,54 @@
   color: var(--gc-acento);
   font-size: 3rem;
 }
+
+/* --- Ventanas ------------------------------------------------------------------------------- */
+
+/* Como página, el cuerpo y el pie de una ventana necesitan las medidas que definía .modal. */
+.ventana-en-pagina {
+  --tblr-modal-padding: 1.5rem;
+  --tblr-modal-footer-gap: 0.5rem;
+  --tblr-modal-footer-padding-y: 0.75rem;
+  --tblr-modal-footer-border-width: 1px;
+  --tblr-modal-footer-border-color: var(--gc-borde);
+  max-width: 50rem;
+}
+
+.ficha {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 576px) {
+  .ficha {
+    grid-template-columns: 12rem 1fr;
+  }
+}
+
+.ficha .datagrid {
+  --tblr-datagrid-item-width: 12rem;
+  --tblr-datagrid-padding: 1.25rem;
+}
+
+.foto-grande {
+  position: relative;
+  width: 12rem;
+  height: 12rem;
+  overflow: hidden;
+  border-radius: var(--gc-radio);
+}
+
+.foto-grande .avatar {
+  width: 100%;
+  height: 100%;
+  font-size: 3rem;
+  border-radius: 0;
+}
+
+.foto-grande img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

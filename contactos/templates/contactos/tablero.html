@@ -59,7 +59,7 @@
                 <td>
                   <div class="acciones">
                     {% url 'contactos:ficha' contacto.pk as ruta %}
-                    {% accion "ver" tipo ruta "Ver" "eye" solo_icono=True %}
+                    {% accion "ver" tipo ruta "Ver" "eye" solo_icono=True destino="ventana" %}
                     {% url 'contactos:editar' contacto.pk as ruta %}
                     {% accion "editar" tipo ruta "Editar" "pencil" solo_icono=True %}
                     {% url 'contactos:eliminar' contacto.pk as ruta %}

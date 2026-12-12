@@ -46,6 +46,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "config.middleware.HtmxMiddleware",
     # Toda vista exige sesión, salvo las marcadas con @login_not_required.
     "config.middleware.SesionObligatoriaMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",

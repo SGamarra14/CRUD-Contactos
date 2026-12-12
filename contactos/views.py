@@ -10,10 +10,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.ip import obtener_ip
+from config.ventanas import mostrar
 from contactos import selectores, services
 from contactos.forms import BuscarForm, ContactoForm, CorreoFormSet, TelefonoFormSet
 from contactos.historial import entradas_de, fotos_de
-from contactos.permisos import Accion, acciones_de, es_admin, puede, tipos_visibles
+from contactos.permisos import Accion, es_admin, puede, tipos_visibles
 from contactos.validadores import Tipo
 
 CONTACTOS_POR_PAGINA = 20
@@ -87,8 +88,7 @@ def buscar(request, tipo):
 @require_GET
 def ficha(request, contacto_id):
     contacto = _contacto(request, contacto_id)
-    contexto = {"contacto": contacto, "acciones": acciones_de(request.user, contacto.tipo)}
-    return render(request, "contactos/ficha.html", contexto)
+    return mostrar(request, "contactos/ficha.html", {"contacto": contacto})
 
 
 @require_GET

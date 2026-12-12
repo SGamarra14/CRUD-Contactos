@@ -6,8 +6,8 @@ Cómo se comunican el navegador y las vistas cuando una pantalla se abre en una 
 
 | Elemento | Valor |
 |----------|-------|
-| Abrir | Enlace normal con `href` y `hx-get` a la misma dirección; destino `#ventana-contenido` |
-| Enviar | `<form method="post" action="…" hx-post="…">`; con foto, `hx-encoding="multipart/form-data"` y `enctype` |
+| Abrir | Enlace normal con `href`, `hx-boost="true"` y destino `#ventana-contenido` |
+| Enviar | `<form method="post">` normal; con foto, su `enctype`. La ventana aplica `hx-boost` a todo lo que contiene |
 | `HX-Request: true` | Lo envía HTMX. Es lo único que distingue una ventana de una página |
 | `X-CSRFToken` | En `hx-headers` de la ventana. El formulario lleva además su campo oculto |
 
@@ -32,11 +32,18 @@ Toda respuesta lleva `Vary: HX-Request`.
 | Evento | Datos | Efecto |
 |--------|-------|--------|
 | `ventana-cerrar` | — | Cierra sin preguntar por cambios sin guardar |
-| `ventana-abrir` | `ruta` | Carga otra ventana en el mismo lugar |
-| `vista-cambiada` | — | `#vista` se vuelve a pedir a su dirección actual, con su página y sus filtros |
-| `aviso` | `texto`, `nivel` (`exito` o `error`) | Muestra un aviso. El texto se inserta como texto, nunca como HTML |
+| `vista-cambiada` | — | Se vuelve a pedir la dirección actual, con su página y sus filtros, y se reemplaza `#vista` |
+| `aviso` | `texto`, `nivel` (`success` o `danger`) | Muestra un aviso. El texto se inserta como texto, nunca como HTML |
 
 El JSON se envía en ASCII, con las tildes escapadas, para que ningún servidor intermedio altere la cabecera.
+
+## Enlaces dentro de una ventana
+
+| Enlace | Efecto |
+|--------|--------|
+| Sin marcar, como "Editar" en la ficha | Abre en la misma ventana |
+| `hx-boost="false"`, como "Historial" | Cambia de página |
+| `data-cancelar` | Cierra la ventana. Como página, vuelve a su `href` |
 
 ## Configuración de HTMX
 

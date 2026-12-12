@@ -1,0 +1,6 @@
+{# Marco de una pantalla abierta en la ventana. El otro es base_ventana.html: ambos tienen los mismos bloques. #}
+<div class="modal-header">
+  <h2 class="modal-title" id="ventana-titulo" tabindex="-1">{% block encabezado %}{% endblock %}</h2>
+  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+</div>
+{% block cuerpo %}{% endblock %}

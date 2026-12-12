@@ -1,31 +1,40 @@
-{% extends "base.html" %}
+{% extends marco %}
+{% load componentes %}
 {% block titulo %}{{ contacto }}{% endblock %}
-{% block cabecera %}{% endblock %}
-{% block contenido %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">{{ contacto }}</h1>
-    <div class="d-flex gap-2">
-      {% if "editar" in acciones %}<a class="btn btn-primary" href="{% url 'contactos:editar' contacto.pk %}">Editar</a>{% endif %}
-      {% if user.is_staff %}<a class="btn btn-outline-secondary" href="{% url 'contactos:historial' contacto.pk %}">Historial</a>{% endif %}
-      {% if "eliminar" in acciones %}<a class="btn btn-outline-danger" href="{% url 'contactos:eliminar' contacto.pk %}">Eliminar</a>{% endif %}
-      <a class="btn btn-outline-secondary" href="{% url 'contactos:tablero' contacto.tipo %}">Volver al listado</a>
+{% block encabezado %}{{ contacto }}{% endblock %}
+{% block acciones %}
+  <a class="btn btn-outline-secondary" href="{% url 'contactos:tablero' contacto.tipo %}"><i class="ti ti-arrow-left" aria-hidden="true"></i>Volver al listado</a>
+{% endblock %}
+{% block cuerpo %}
+  <div class="modal-body ficha">
+    {# Si la foto no carga, app.js la quita y quedan las iniciales que hay detrás. #}
+    <div class="foto-grande">
+      {% avatar contacto.nombres contacto.apellidos %}
+      <img src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}" data-foto>
     </div>
+    <dl class="datagrid mb-0">
+      <div><dt class="datagrid-title">Tipo</dt><dd class="datagrid-content">{% badge_tipo contacto %}</dd></div>
+      <div><dt class="datagrid-title">DNI</dt><dd class="datagrid-content">{{ contacto.dni }}</dd></div>
+      <div>
+        <dt class="datagrid-title">Teléfonos</dt>
+        {% for telefono in contacto.telefonos.all %}
+          <dd class="datagrid-content"><a href="tel:{{ telefono.numero }}">{{ telefono.numero|telefono }}</a> <span class="text-secondary small">{{ telefono.get_tipo_display }}, {{ telefono.pais }}</span></dd>
+        {% endfor %}
+      </div>
+      <div>
+        <dt class="datagrid-title">Correos</dt>
+        {% for correo in contacto.correos.all %}<dd class="datagrid-content text-break"><a href="mailto:{{ correo.email }}">{{ correo.email }}</a></dd>{% endfor %}
+      </div>
+      <div><dt class="datagrid-title">Creado</dt><dd class="datagrid-content">{{ contacto.created_at|date:"d/m/Y H:i" }}</dd></div>
+      <div><dt class="datagrid-title">Última modificación</dt><dd class="datagrid-content">{{ contacto.updated_at|date:"d/m/Y H:i" }}</dd></div>
+    </dl>
   </div>
-  <img class="rounded border mb-3" style="max-width: 12rem; max-height: 12rem"
-       src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}">
-  <dl class="row bg-white border rounded p-3 mx-0">
-    <dt class="col-sm-3">Tipo</dt><dd class="col-sm-9">{{ contacto.get_tipo_display }}</dd>
-    <dt class="col-sm-3">DNI</dt><dd class="col-sm-9">{{ contacto.dni }}</dd>
-    <dt class="col-sm-3">Teléfonos</dt>
-    <dd class="col-sm-9">
-      {% for telefono in contacto.telefonos.all %}
-        <div>{{ telefono.numero }} <span class="text-secondary small">{{ telefono.get_tipo_display }}, {{ telefono.pais }}</span></div>
-      {% endfor %}
-    </dd>
-    <dt class="col-sm-3">Correos</dt>
-    <dd class="col-sm-9">{% for correo in contacto.correos.all %}<div>{{ correo.email }}</div>{% endfor %}</dd>
-  </dl>
-  <p class="text-secondary small">
-    Creado el {{ contacto.created_at|date:"d/m/Y H:i" }}. Última modificación: {{ contacto.updated_at|date:"d/m/Y H:i" }}.
-  </p>
+  <div class="modal-footer">
+    {% url 'contactos:historial' contacto.pk as ruta %}
+    {% accion "administrar" contacto.tipo ruta "Historial" "history" destino="pagina" %}
+    {% url 'contactos:eliminar' contacto.pk as ruta %}
+    {% accion "eliminar" contacto.tipo ruta "Eliminar" "trash" "btn-outline-danger" destino="pagina" %}
+    {% url 'contactos:editar' contacto.pk as ruta %}
+    {% accion "editar" contacto.tipo ruta "Editar" "pencil" "btn-primary" destino="pagina" %}
+  </div>
 {% endblock %}

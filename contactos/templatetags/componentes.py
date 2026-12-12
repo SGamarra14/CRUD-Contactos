@@ -47,10 +47,21 @@ def avatar(nombres, apellidos="", correo="", clase=""):
 
 
 @register.inclusion_tag("components/boton_accion.html", takes_context=True)
-def accion(context, nombre, tipo, ruta, texto, icono, clase="btn-outline-secondary", solo_icono=False):
+def accion(
+    context,
+    nombre,
+    tipo,
+    ruta,
+    texto,
+    icono,
+    clase="btn-outline-secondary",
+    solo_icono=False,
+    destino="",
+):
     """Un botón que solo se escribe si la persona puede hacer esa acción con ese tipo de contacto.
 
     `nombre` es una acción de contactos.permisos, o "administrar" para lo exclusivo del administrador.
+    `destino` es "ventana" o "pagina". Sin él, abre donde ya está: en la ventana o en la página.
     """
     usuario = context["user"]
     if nombre == "administrar":
@@ -64,6 +75,7 @@ def accion(context, nombre, tipo, ruta, texto, icono, clase="btn-outline-seconda
         "icono": icono,
         "clase": clase,
         "solo_icono": solo_icono,
+        "destino": destino,
     }
 
 

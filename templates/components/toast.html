@@ -2,7 +2,7 @@
 <div class="toast show aviso{% if nivel == 'danger' %} aviso-error{% endif %}" role="{% if nivel == 'danger' %}alert{% else %}status{% endif %}" aria-atomic="true" data-bs-autohide="{% if nivel == 'danger' %}false{% else %}true{% endif %}" data-bs-delay="5000">
   <div class="toast-body">
     <i class="ti ti-{% if nivel == 'danger' %}alert-circle{% else %}circle-check{% endif %}" aria-hidden="true"></i>
-    <span class="flex-fill">{{ texto }}</span>
+    <span class="flex-fill" data-texto>{{ texto }}</span>
     <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar aviso"></button>
   </div>
 </div>

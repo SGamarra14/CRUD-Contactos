@@ -1,5 +1,9 @@
 {% extends "base_minima.html" %}
 {% load componentes static %}
+{% block recursos %}
+  {# Sin historial, que guardaría copias de las páginas en el navegador, ni código dentro de atributos. #}
+  <meta name="htmx-config" content='{"historyEnabled": false, "allowEval": false, "includeIndicatorStyles": false, "scrollIntoViewOnBoost": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "2..", "swap": true}, {"code": "422", "swap": true}, {"code": "...", "swap": false, "error": true}]}'>
+{% endblock %}
 {% block pagina %}
   <div class="page">
     <a class="visually-hidden-focusable saltar" href="#contenido">Saltar al contenido</a>
@@ -48,8 +52,12 @@
       <div class="avisos" id="avisos">
         {% for mensaje in messages %}{% include "components/toast.html" with texto=mensaje nivel=mensaje.level_tag %}{% endfor %}
       </div>
+      {# Modelos para los avisos que pone app.js. #}
+      <template data-aviso="success">{% include "components/toast.html" with texto="" nivel="success" %}</template>
+      <template data-aviso="danger">{% include "components/toast.html" with texto="" nivel="danger" %}</template>
       <main class="page-body" id="contenido" tabindex="-1">
-        <div class="container-xl">
+        {# Después de guardar en una ventana, se pide otra vez la misma página y se reemplaza solo esto. #}
+        <div class="container-xl" id="vista" hx-get="" hx-trigger="vista-cambiada from:body" hx-select="#vista" hx-swap="outerHTML" hx-disinherit="*">
           {% block cabecera %}
             <div class="cabecera">
               <div>
@@ -64,8 +72,10 @@
       </main>
     </div>
   </div>
+  {% block ventana %}{% include "components/ventana.html" %}{% endblock %}
 {% endblock %}
 {% block scripts %}
   <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.2/dist/js/tabler.min.js" integrity="sha384-QiYZ8+jNbrCKKnkZUbs2z99Gu4lSrflNgYo3PvG1naxQR3XwWFubqmwMyAnGmaVk" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous" defer></script>
   <script src="{% static 'js/app.js' %}" defer></script>
 {% endblock %}
