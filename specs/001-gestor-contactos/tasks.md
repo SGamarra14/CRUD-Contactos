@@ -84,7 +84,7 @@ con el mismo documento tras la advertencia; solo un administrador puede cambiar 
 
 - [X] T017 [US2] Implementar en `contactos/validadores.py` la validación de nombres y de documentos: formatos, dígito verificador del RUC, documento permitido por tipo de contacto, razón social y equivalencia entre DNI y RUC que empieza con 10 (research.md R2, R3); pruebas en `contactos/tests/test_validar_documentos.py` (FR-010, FR-011, FR-013, FR-050, FR-052, FR-053)
 - [X] T018 [US2] Implementar en `contactos/validadores.py` la normalización de teléfonos y correos, con el rechazo de anexos y de números sin país (research.md R5); pruebas en `contactos/tests/test_validar_medios.py` (FR-014, FR-015, FR-016, FR-018)
-- [ ] T019 [US2] Implementar en `contactos/validadores.py` la validación de fotos por contenido (research.md R12); probar en `contactos/tests/test_validar_foto.py` la extensión falsa, la imagen dañada, 2 MB exactos y un byte más (FR-021)
+- [X] T019 [US2] Implementar en `contactos/validadores.py` la validación de fotos por contenido (research.md R12); probar en `contactos/tests/test_validar_foto.py` la extensión falsa, la imagen dañada, 2 MB exactos y un byte más (FR-021)
 
 ### Modelos
 

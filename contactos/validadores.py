@@ -11,6 +11,7 @@ import phonenumbers
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import models
+from PIL import Image
 
 
 class Tipo(models.TextChoices):
@@ -143,3 +144,37 @@ def limpiar_correo(texto):
     correo = texto.strip().lower()
     validate_email(correo)
     return correo
+
+
+# --- Foto ------------------------------------------------------------------------------------
+
+BYTES_MAXIMOS_FOTO = 2 * 1024 * 1024
+
+# Pillow llama MPO al JPEG con varias imágenes que producen algunos teléfonos.
+MIME_POR_FORMATO = {
+    "JPEG": "image/jpeg",
+    "MPO": "image/jpeg",
+    "PNG": "image/png",
+    "WEBP": "image/webp",
+}
+
+
+def validar_foto(archivo):
+    """Comprueba la foto por su contenido y devuelve su tipo MIME. Ignora nombre y extensión."""
+    if archivo.size > BYTES_MAXIMOS_FOTO:
+        raise ValidationError("La foto pesa más de 2 MB.")
+    try:
+        archivo.seek(0)
+        Image.open(archivo, formats=["JPEG", "PNG", "WEBP"]).verify()
+        # verify() no detecta archivos cortados y obliga a abrir la imagen otra vez.
+        archivo.seek(0)
+        imagen = Image.open(archivo, formats=["JPEG", "PNG", "WEBP"])
+        if imagen.width * imagen.height > Image.MAX_IMAGE_PIXELS:
+            # Pesa poco, pero al abrirla podría agotar la memoria.
+            raise ValueError("Imagen desproporcionada")
+        imagen.load()
+    except Exception as error:
+        # Un archivo dañado puede provocar casi cualquier error dentro de Pillow.
+        raise ValidationError("El archivo no es una foto JPG, PNG o WebP válida.") from error
+    archivo.seek(0)
+    return MIME_POR_FORMATO[imagen.format]
