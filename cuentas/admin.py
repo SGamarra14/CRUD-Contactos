@@ -38,7 +38,7 @@ class FiltroRol(admin.SimpleListFilter):
 
 @admin.register(Usuario)
 class CuentaAdmin(UserAdmin):
-    list_display = ["email", "get_full_name", "rol", "estado", "intentos_fallidos", "last_login"]
+    list_display = ["email", "nombre", "rol", "estado", "intentos_fallidos", "last_login"]
     list_filter = ["estado", FiltroRol]
     # Sin buscador: el de Django pone el texto buscado en la dirección.
     search_fields = []
@@ -61,7 +61,7 @@ class CuentaAdmin(UserAdmin):
     # Después del alta, aquí solo se cambia el rol.
     form = FormularioRol
     fieldsets = [
-        (None, {"fields": ["email", "get_full_name", "is_staff"]}),
+        (None, {"fields": ["email", "nombre", "is_staff"]}),
         ("Estado", {"fields": ["estado", "intentos_fallidos", "bloqueado_at", "last_login"]}),
         ("Contraseña", {"fields": ["contrasena", "password_cambiado_at", "password_cambiado_por"]}),
     ]
@@ -85,6 +85,10 @@ class CuentaAdmin(UserAdmin):
         return False
 
     # --- Columnas y campos ---
+
+    @admin.display(description="nombre", ordering="first_name")
+    def nombre(self, cuenta):
+        return cuenta.get_full_name()
 
     @admin.display(description="rol", ordering="is_staff")
     def rol(self, cuenta):

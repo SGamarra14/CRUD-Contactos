@@ -139,6 +139,7 @@ class AdminCuentasTests(TestCase):
         pagina = self.client.get(LISTADO)
         self.assertNotContains(pagina, 'id="searchbar"')
         self.assertContains(pagina, "luis@example.com")
+        self.assertNotContains(pagina, "full name")
         filtrada = self.client.get(f"{LISTADO}?estado__exact=inactivo")
         self.assertContains(filtrada, "rosa@example.com")
         self.assertNotContains(filtrada, "luis@example.com")
