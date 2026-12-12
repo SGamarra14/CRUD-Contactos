@@ -91,12 +91,13 @@ config/
 ├── wsgi.py
 ├── apps.py                 # Activa el SitioAdmin
 ├── ip.py                   # IP de la petición
+├── middleware.py           # Sesión obligatoria en toda página
 ├── registro.py             # Formateador de logs sin datos personales
 └── tests/                  # Configuración, seguridad, privacidad y acceso global
 cuentas/
 ├── models.py               # Usuario, AuditoriaCuenta
-├── forms.py                # Inicio de sesión; alta, rol y contraseña en el admin
-├── services.py             # Autenticación, bloqueo, estados, rol, contraseñas y sesiones
+├── forms.py                # Inicio de sesión; alta, edición y contraseña en el admin
+├── services.py             # Autenticación, bloqueo, estados, datos, rol, contraseñas y sesiones
 ├── views.py                # Entrar y salir
 ├── sitio_admin.py          # Admin sin inicio de sesión ni cambio de contraseña propios
 ├── admin.py                # Cuentas y su auditoría
@@ -108,7 +109,8 @@ contactos/
 ├── models.py               # Contacto, Telefono, Correo, AuditoriaContacto
 ├── validadores.py          # Nombres, documentos, teléfonos y fotos: funciones puras
 ├── forms.py                # ContactoForm y formsets de teléfonos y correos
-├── services.py             # Crear, editar, eliminar, restaurar, buscar y auditar
+├── services.py             # Crear, editar, eliminar, restaurar, buscar, auditar y borrar fotos anteriores
+├── historial.py            # Convierte la auditoría en datos legibles para la pantalla
 ├── views.py
 ├── admin.py                # AuditoriaContacto, solo lectura
 ├── migrations/
