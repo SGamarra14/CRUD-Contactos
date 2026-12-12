@@ -117,8 +117,8 @@ cuentas/
 ├── views.py, urls.py                ~ pantallas de usuarios
 ├── admin.py                         ~ solo las auditorías; − CuentaAdmin
 ├── migrations/0005, 0006            + AuditoriaPermisos y su trigger
-├── templates/cuentas/               + usuarios, usuario, usuario_formulario, permisos
-│                                    ~ cambiar_contrasena (diseño propio)
+├── templates/cuentas/               + usuarios, usuario, usuario_formulario, permisos, contrasena
+│                                    − cambiar_contrasena (era del admin)
 └── tests/                           ~ las del admin pasan a las pantallas nuevas
 static/js/permisos.js                + marcar una acción marca ver; desmarcar ver desmarca las acciones
 templates/base.html                  ~ menú con los tableros y Usuarios
