@@ -34,10 +34,29 @@ class ContactoTests(PruebaDeRestricciones):
             razon_social="Servicios S.A.C.",
         )
 
-    def test_permite_repetir_el_documento(self):
-        guardar_contacto(self.usuario)
-        guardar_contacto(self.usuario)
+    def test_un_cliente_y_un_proveedor_pueden_compartir_el_documento(self):
+        guardar_contacto(self.usuario, tipo="cliente")
+        guardar_contacto(self.usuario, tipo="proveedor")
         self.assertEqual(Contacto.objects.filter(numero_documento="12345678").count(), 2)
+
+    def test_dos_contactos_del_mismo_tipo_no_pueden_compartir_el_documento(self):
+        existente = guardar_contacto(self.usuario)
+        casos = [
+            ("cliente", "cliente", "contacto_documento_unico_cliente"),
+            ("cliente", "ambos", "contacto_documento_unico_cliente"),
+            ("ambos", "cliente", "contacto_documento_unico_cliente"),
+            ("ambos", "proveedor", "contacto_documento_unico_proveedor"),
+            ("proveedor", "ambos", "contacto_documento_unico_proveedor"),
+            ("proveedor", "proveedor", "contacto_documento_unico_proveedor"),
+        ]
+        for tipo_existente, tipo, restriccion in casos:
+            Contacto.objects.filter(pk=existente.pk).update(tipo=tipo_existente)
+            self.assertContactoRechazado(restriccion, tipo=tipo)
+
+    def test_los_eliminados_no_ocupan_su_documento(self):
+        for _ in range(2):
+            guardar_contacto(self.usuario, deleted_at=timezone.now())
+        guardar_contacto(self.usuario)
 
     def test_exige_nombres_apellidos_y_foto(self):
         for campo in ("nombres", "apellidos", "foto"):
@@ -129,7 +148,7 @@ class TelefonoYCorreoTests(PruebaDeRestricciones):
 
     def test_pueden_repetirse_en_contactos_distintos(self):
         self.guardar_telefono()
-        self.guardar_telefono(contacto=guardar_contacto(self.usuario))
+        self.guardar_telefono(contacto=guardar_contacto(self.usuario, numero_documento="87654321"))
 
     def test_rechaza_telefonos_con_formato_incorrecto(self):
         for numero in ("987654321", "+0987654321", "+51 987654321"):

@@ -33,21 +33,23 @@ Dependencias, todas aprobadas en el plan:
 
 ## R3. Documento repetido
 
-- **Decisión**: sin restricción única. El servicio busca coincidencias y exige confirmación. La casilla de
-  confirmación lleva como valor el documento confirmado (por ejemplo, `dni:12345678`), y el servidor comprueba
-  que coincida con el enviado.
-- **Por qué**: FR-012 permite repetir. Así, confirmar un documento y luego cambiarlo no vale como confirmación
-  del nuevo.
+- **Decisión**: dos restricciones únicas parciales, una para clientes y otra para proveedores, que incluyen a los
+  contactos de tipo ambos (FR-057). El servicio comprueba antes lo mismo para explicar quién tiene el documento.
+- **Entre un cliente y un proveedor** (FR-012), el servicio exige confirmación. La casilla lleva como valor el
+  documento confirmado (por ejemplo, `dni:12345678`), y el servidor comprueba que coincida con el enviado. Así,
+  confirmar un documento y luego cambiarlo no vale como confirmación del nuevo.
 - **DNI y RUC 10 (FR-053)**: de un DNI se calcula su único RUC posible (`10` + DNI + verificador), y de un RUC
   10 se extrae el DNI. La búsqueda compara valores exactos y puede usar el índice.
-- **Concurrencia**: dos guardados en el mismo instante pueden crear ambos sin advertencia. La especificación lo
-  acepta.
-- **Descartado**: `UniqueConstraint` condicional (contradice FR-012); bloquear la tabla para cubrir el caso
-  simultáneo (costo mayor que el beneficio).
+- **Concurrencia**: la comprobación toma primero un turno con `pg_advisory_xact_lock`, que PostgreSQL libera al
+  terminar la transacción. Quien guarda a la vez espera unos milisegundos y ya ve el contacto del otro.
+- **Descartado**: una sola restricción que incluya `tipo` (permitiría un cliente y un "ambos" con el mismo
+  documento); depender solo de las restricciones (el segundo guardado simultáneo mostraría un error, y no cubren
+  la advertencia entre tipos).
+- **Historia**: hasta el 2026-12-12 el documento podía repetirse siempre tras confirmar, sin restricción única.
 
 ## R4. Advertencia al llenar el formulario
 
-- **Decisión**: `documento.js`, sin librerías, envía tipo y número por POST con CSRF cuando cambian. La vista
+- **Decisión**: `documento.js`, sin librerías, envía el tipo de contacto y el tipo y número de documento por POST con CSRF cuando cambian. La vista
   devuelve un fragmento de HTML que se inserta bajo el campo.
 - **Por qué**: avisa antes de guardar, sin poner el documento en la URL. Si el script falla, el servidor
   muestra la advertencia al guardar.

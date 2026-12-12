@@ -1,16 +1,14 @@
-{# Vacío si no hay repetidos. La casilla lleva el documento confirmado para que no sirva con otro. #}
-{% if repetidos %}
+{# Vacío si el documento está libre. La casilla lleva el documento confirmado para que no sirva con otro. #}
+{% if ocupados %}
+  <div class="alert alert-danger mb-0">
+    <p class="mb-2">No se puede repetir este documento: ya lo tiene otro contacto del mismo tipo.</p>
+    {% include "contactos/_con_el_documento.html" with contactos=ocupados %}
+  </div>
+{% elif repetidos %}
   <div class="alert alert-warning mb-0">
     <p class="mb-2">Este documento ya está registrado a nombre de:</p>
-    <ul class="mb-2">
-      {% for repetido in repetidos %}
-        <li>
-          {{ repetido }}{% if repetido.razon_social %} ({{ repetido.razon_social }}){% endif %}
-          <a href="{% url 'contactos:ficha' repetido.pk %}" target="_blank" rel="noopener">Ver ficha</a>
-        </li>
-      {% endfor %}
-    </ul>
-    <div class="form-check">
+    {% include "contactos/_con_el_documento.html" with contactos=repetidos %}
+    <div class="form-check mt-2">
       <input class="form-check-input" type="checkbox" id="confirmar_repetido" name="confirmar_repetido" value="{{ documento }}" required>
       <label class="form-check-label" for="confirmar_repetido">Confirmo que quiero {{ accion|default:"registrarlo" }} de todos modos</label>
     </div>

@@ -34,6 +34,8 @@
 - P: ¿Se ven las fotos anteriores en el historial? → R: sí, solo las ve un administrador.
 - P: ¿Se pueden borrar fotos de forma definitiva? → R: sí, un administrador, y solo las ya reemplazadas.
 - P: ¿Se acepta el pasaporte como documento de identidad? → R: sí, para cualquier tipo de contacto.
+- P: ¿Cuándo puede repetirse un documento? → R: solo si el otro contacto es de otro tipo, es decir, uno es
+  cliente y el otro proveedor. Reemplaza la regla anterior, que permitía repetirlo siempre tras confirmar.
 
 ## Roles
 
@@ -96,15 +98,15 @@ social.
 duplicados.
 
 **Independent Test**: como usuario, crear un contacto con foto y varios teléfonos y correos, editarlo e
-registrar otro con el mismo documento tras ver la advertencia. Comprobar que solo un administrador puede cambiar el documento o eliminar
+registrar otro de distinto tipo con el mismo documento tras ver la advertencia. Comprobar que solo un administrador puede cambiar el documento o eliminar
 el contacto.
 
 **Acceptance Scenarios**:
 
 1. **Dado** un formulario con datos válidos, una foto, dos teléfonos y dos correos, **Cuando** guardo,
    **Entonces** el contacto aparece en el listado y su detalle muestra todo lo ingresado.
-2. **Dado** un contacto no eliminado con DNI 12345678, **Cuando** escribo ese DNI en el formulario de otro
-   contacto, **Entonces** veo, antes de guardar, una advertencia que indica quién lo tiene registrado.
+2. **Dado** un cliente no eliminado con DNI 12345678, **Cuando** escribo ese DNI en el formulario de un
+   proveedor, **Entonces** veo, antes de guardar, una advertencia que indica quién lo tiene registrado.
 3. **Dado** esa advertencia, **Cuando** confirmo que quiero continuar y guardo, **Entonces** el contacto se
    guarda; **Cuando** guardo sin confirmar, **Entonces** no se guarda y la advertencia sigue visible.
 4. **Dado** un formulario con varios errores, **Cuando** guardo, **Entonces** no se guarda nada, cada
@@ -143,10 +145,14 @@ el contacto.
     documento, **Entonces** se rechaza y se explica el motivo.
 21. **Dado** un proveedor con RUC, **Cuando** lo guardo sin razón social, **Entonces** se rechaza;
     **Cuando** ingreso "Servicios 3 Hermanos S.A.C.", **Entonces** se acepta.
-22. **Dado** que soy administrador, **Cuando** cambio el documento de un contacto por el de otro no
+22. **Dado** que soy administrador, **Cuando** cambio el documento de un cliente por el de un proveedor no
     eliminado, **Entonces** veo la misma advertencia y debo confirmar para guardar.
 23. **Dado** un contacto con DNI 12345678, **Cuando** escribo el RUC `10123456781` para un proveedor,
     **Entonces** veo la advertencia, porque ese RUC contiene el mismo DNI.
+24. **Dado** un cliente no eliminado con DNI 12345678, **Cuando** registro otro contacto de tipo cliente o
+    ambos con ese DNI, **Entonces** veo quién lo tiene y no puedo guardarlo, tampoco confirmando.
+25. **Dado** un cliente y un proveedor con el mismo documento, **Cuando** intento cambiar el tipo de uno de
+    ellos al del otro o a ambos, **Entonces** se rechaza y nada cambia.
 
 ---
 
@@ -231,7 +237,8 @@ restaurarlo y comprobar que un usuario sin ese rol no puede hacer ninguna de las
 2. **Dado** un contacto eliminado cuyo documento no tiene otro contacto, **Cuando** lo restauro, **Entonces** vuelve al
    listado con todos sus datos y la restauración queda en el historial.
 3. **Dado** un contacto eliminado cuyo documento ya usa otro contacto no eliminado, **Cuando** intento
-   restaurarlo, **Entonces** veo la advertencia de documento repetido y se restaura solo si confirmo.
+   restaurarlo, **Entonces** veo quién lo tiene. Si es del mismo tipo, no se puede restaurar; si es de otro
+   tipo, se restaura solo si confirmo.
 4. **Dado** que el registro de auditoría no puede guardarse, **Cuando** alguien modifica un contacto,
    **Entonces** el cambio no se aplica y se informa que no se pudo guardar.
 5. **Dado** un usuario sin rol de administrador, **Cuando** intenta ver la auditoría o restaurar un
@@ -241,9 +248,8 @@ restaurarlo y comprobar que un usuario sin ese rol no puede hacer ninguna de las
 
 ### Edge Cases
 
-- **Duplicado simultáneo**: dos personas crean a la vez un contacto con el mismo documento. Si la segunda
-  guarda cuando la primera ya terminó, el servidor le muestra la advertencia. Si guardan en el mismo
-  instante, pueden crearse ambos sin ella; se acepta, porque los repetidos están permitidos.
+- **Duplicado simultáneo**: dos personas crean a la vez un contacto con el mismo documento. Se
+  guarda uno; la otra persona ve el impedimento o la advertencia, según el tipo de contacto.
 - **No se puede consultar el documento** mientras se llena el formulario, por ejemplo, por un corte de
   conexión: el servidor hace la misma comprobación al guardar.
 - **Edición simultánea**: dos personas editan el mismo contacto. Prevalece el último guardado y el
@@ -256,8 +262,10 @@ restaurarlo y comprobar que un usuario sin ese rol no puede hacer ninguna de las
 - **Archivo dañado** con apariencia de imagen: se rechaza como foto no válida.
 - **Espacios sobrantes** en nombres, documento, teléfonos o correos: se quitan al inicio y al final antes de
   validar. Un nombre formado solo por espacios, guiones o apóstrofos se rechaza.
-- **Varios contactos eliminados con el mismo documento**: pueden coexistir y restaurarse; desde
-  el segundo, con la advertencia.
+- **Varios contactos eliminados con el mismo documento**: pueden coexistir. Al restaurar uno, los demás del
+  mismo tipo no pueden restaurarse mientras ese siga vigente.
+- **Cliente registrado que empieza a vender, o al revés**: basta cambiar su tipo a ambos. Si se prefieren dos
+  fichas, una de cliente y otra de proveedor, pueden compartir el documento.
 - **Error al escribir el documento al crear**: un usuario sin rol de administrador no puede corregirlo
   después; debe pedirlo a un administrador.
 - **Proveedor con RUC que pasa a ser también cliente**: un administrador debe cambiar antes, o en la misma
@@ -328,11 +336,16 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   apellidos de la persona de contacto. La razón social admite letras, números y signos, y NO DEBE existir si
   el documento no es RUC. *Por qué*: indica qué empresa es y con quién hablar; nombres reales como "Servicios
   3 Hermanos S.A.C." llevan números y signos.
-- **FR-012**: El sistema DEBE permitir que cualquier usuario cree un contacto con un documento repetido. Si el documento ingresado ya
-  pertenece a otro contacto no eliminado, DEBE mostrar una advertencia mientras se llena el formulario, con el
-  nombre de ese contacto y acceso a su ficha. El servidor DEBE repetir la comprobación al guardar y no guardar
-  sin la confirmación expresa de la persona. *Por qué*: varias personas pueden ser contacto de una misma
-  empresa y compartir su RUC; advertir y confirmar evita duplicar por descuido.
+- **FR-057**: Dos contactos no eliminados del mismo tipo NO DEBEN tener el mismo documento. "Ambos" cuenta como
+  cliente y como proveedor, así que su documento no se repite en ningún otro contacto. La regla se aplica al
+  crear, al cambiar el documento o el tipo y al restaurar, y ninguna confirmación la omite. El formulario DEBE
+  indicar, mientras se llena, quién tiene el documento, con acceso a su ficha. *Por qué*: serían dos fichas de
+  la misma persona o empresa en el mismo papel, justo los duplicados que se quieren evitar.
+- **FR-012**: Cualquier usuario DEBE poder registrar el documento de un contacto no eliminado de otro tipo: un
+  cliente y un proveedor. En ese caso, el sistema DEBE mostrar una advertencia mientras se llena el
+  formulario, con el nombre de ese contacto y acceso a su ficha. El servidor DEBE repetir la comprobación al
+  guardar y no guardar sin la confirmación expresa de la persona. *Por qué*: quien compra y vende puede
+  tener una ficha por cada papel; advertir y confirmar evita hacerlo por descuido.
 - **FR-053**: Un DNI y un RUC que empieza con 10 y contiene ese DNI DEBEN tratarse como el mismo documento
   para la advertencia de FR-012. *Por qué*: pertenecen a la misma persona.
 - **FR-013**: El tipo DEBE ser obligatorio: cliente, proveedor o ambos. *Por qué*: una misma persona
@@ -456,9 +469,9 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 ### Measurable Outcomes
 
-- **SC-001**: El 100 % de los intentos de guardar un documento que ya tiene otro contacto no eliminado
-  muestra la advertencia y exige confirmación, aunque la petición se envíe sin pasar por la pantalla. La
-  única excepción son dos guardados en el mismo instante.
+- **SC-001**: El 100 % de los intentos de guardar un documento que ya tiene otro contacto no eliminado se
+  rechaza si es del mismo tipo, y exige confirmación si es de otro, aunque la petición se envíe sin pasar por
+  la pantalla o dos personas guarden en el mismo instante.
 - **SC-002**: El 100 % de las páginas, salvo el inicio de sesión, y el 100 % de las fotos son
   inaccesibles sin sesión.
 - **SC-003**: El 100 % de las acciones de administración se rechazan cuando las solicita un usuario sin
@@ -479,7 +492,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - Fuera de alcance: registro público, recuperación de contraseña por correo, importación desde hojas de
   cálculo, API pública y varias empresas en un mismo sistema.
 - Los únicos documentos aceptados son DNI, carné de extranjería, pasaporte y RUC.
-- No se registra el país que emitió el pasaporte.
+- No se registra el país que emitió el pasaporte, así que dos pasaportes de países distintos con el mismo número
+  cuentan como el mismo documento.
 - El primer administrador se crea durante la instalación, según el README.
 
 **Sesión y cuentas**
@@ -498,7 +512,7 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   Esos casos no generan advertencia.
 - "Ambos" significa cliente y proveedor a la vez, así que cumple la regla más estricta: no admite RUC.
 - El sistema valida el formato de los documentos, pero no consulta a RENIEC, Migraciones ni SUNAT.
-- Editar un contacto sin cambiar su documento no vuelve a mostrar la advertencia.
+- Editar un contacto sin cambiar su documento ni su tipo no vuelve a mostrar la advertencia.
 - Cualquier usuario puede corregir la razón social; solo el tipo y el número de documento están reservados al
   administrador.
 - La persona que registra el teléfono indica si es móvil o fijo; el sistema no lo deduce.

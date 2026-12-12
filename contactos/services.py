@@ -5,7 +5,7 @@ from contextlib import contextmanager, nullcontext, suppress
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.storage import default_storage
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import CharField, Exists, OuterRef, Q, Value
 from django.db.models.functions import Concat
 from django.utils import timezone
@@ -15,6 +15,7 @@ from contactos.historial import fotos_de
 from contactos.models import AuditoriaContacto, Contacto, Correo, Telefono, ruta_de_foto
 
 Accion = AuditoriaContacto.Accion
+TURNO_PARA_DOCUMENTOS = 1
 
 
 class ContactoNoDisponible(Exception):
@@ -23,6 +24,14 @@ class ContactoNoDisponible(Exception):
 
 class FotoNoDisponible(Exception):
     """La foto no es de este contacto, es la actual o ya se borró."""
+
+
+class DocumentoOcupado(Exception):
+    """Otro contacto vigente del mismo tipo ya tiene el documento. No se puede confirmar."""
+
+    def __init__(self, contactos):
+        super().__init__("Documento ocupado")
+        self.contactos = contactos
 
 
 class DocumentoRepetido(Exception):
@@ -83,30 +92,48 @@ def _limpiar_correos(correos):
 # --- Documento repetido ----------------------------------------------------------------------
 
 
-def buscar_repetidos(tipo_documento, numero, *, contacto=None):
+def buscar_ocupados(tipo, tipo_documento, numero, *, contacto=None):
+    """Contactos vigentes del mismo tipo con ese documento: impiden guardarlo otra vez.
+
+    `contacto` es el que se está editando.
+    """
+    ocupados = Contacto.objects.filter(
+        tipo__in=validadores.tipos_que_coinciden(tipo),
+        tipo_documento=tipo_documento,
+        numero_documento=numero,
+    )
+    return ocupados.exclude(pk=contacto.pk) if contacto else ocupados
+
+
+def buscar_repetidos(tipo, tipo_documento, numero, *, contacto=None):
     """Contactos vigentes con ese documento o uno equivalente (DNI y RUC que lo contiene).
 
-    `contacto` es el que se está editando: si conserva su documento, no hay nada que advertir.
+    Con ellos basta confirmar, si antes se comprobó que `buscar_ocupados` no encuentra ninguno.
+    `contacto` es el que se está editando: si conserva documento y tipo, no hay nada que advertir.
     """
-    if contacto and (contacto.tipo_documento, contacto.numero_documento) == (
+    if contacto and (contacto.tipo, contacto.tipo_documento, contacto.numero_documento) == (
+        tipo,
         tipo_documento,
         numero,
     ):
         return Contacto.objects.none()
     mismo_documento = Q()
-    for tipo, equivalente in validadores.documentos_equivalentes(tipo_documento, numero):
-        mismo_documento |= Q(tipo_documento=tipo, numero_documento=equivalente)
+    for equivalente in validadores.documentos_equivalentes(tipo_documento, numero):
+        mismo_documento |= Q(tipo_documento=equivalente[0], numero_documento=equivalente[1])
     repetidos = Contacto.objects.filter(mismo_documento)
     return repetidos.exclude(pk=contacto.pk) if contacto else repetidos
 
 
-def _exigir_confirmacion(datos, confirmado, *, contacto=None):
-    if confirmado:
-        return
-    repetidos = buscar_repetidos(
-        datos["tipo_documento"], datos["numero_documento"], contacto=contacto
-    )
-    if repetidos:
+def _comprobar_documento(datos, confirmado, *, contacto=None):
+    """Debe llamarse dentro de la transacción que guarda el contacto."""
+    # Quien guarde a la vez espera aquí hasta que esta transacción termine, y entonces ya ve su
+    # resultado. El número solo identifica este turno de espera.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [TURNO_PARA_DOCUMENTOS])
+    documento = datos["tipo"], datos["tipo_documento"], datos["numero_documento"]
+    if ocupados := buscar_ocupados(*documento, contacto=contacto):
+        raise DocumentoOcupado(ocupados)
+    if not confirmado and (repetidos := buscar_repetidos(*documento, contacto=contacto)):
         raise DocumentoRepetido(repetidos)
 
 
@@ -190,7 +217,8 @@ def crear_contacto(
 ):
     """Crea el contacto con sus teléfonos, correos y foto: se guarda todo o nada.
 
-    Lanza DocumentoRepetido si el documento ya existe y no se confirmó.
+    Lanza DocumentoOcupado si otro contacto del mismo tipo tiene el documento, y DocumentoRepetido
+    si lo tiene uno de otro tipo y no se confirmó.
     """
     _exigir_cuenta_activa(usuario)
     datos = _limpiar_datos(datos)
@@ -198,9 +226,9 @@ def crear_contacto(
     correos = _limpiar_correos(correos)
     if foto is None:
         raise ValidationError("Selecciona una foto.")
-    _exigir_confirmacion(datos, confirmar_repetido)
 
     with _foto_guardada(foto) as datos_foto, transaction.atomic():
+        _comprobar_documento(datos, confirmar_repetido)
         contacto = Contacto.objects.create(
             **datos, **datos_foto, created_by=usuario, updated_by=usuario
         )
@@ -230,7 +258,7 @@ def editar_contacto(
         )
         if cambia_el_documento and not usuario.is_staff:
             raise PermissionDenied
-        _exigir_confirmacion(datos, confirmar_repetido, contacto=contacto)
+        _comprobar_documento(datos, confirmar_repetido, contacto=contacto)
 
         antes = estado_completo(contacto)
         for campo, valor in {**datos, **datos_foto, "updated_by": usuario}.items():
@@ -259,7 +287,7 @@ def eliminar_contacto(contacto_id, *, usuario, ip):
 def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
     """Devuelve un contacto eliminado al listado con todos sus datos. Solo para administradores.
 
-    Lanza DocumentoRepetido si otro contacto vigente ya tiene su documento y no se confirmó.
+    Como al crear, lanza DocumentoOcupado o DocumentoRepetido si otro contacto tiene su documento.
     """
     _exigir_cuenta_activa(usuario)
     if not usuario.is_staff:
@@ -268,10 +296,11 @@ def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
     with transaction.atomic():
         contacto = _reservar(contacto_id, Contacto.todos.filter(deleted_at__isnull=False))
         documento = {
+            "tipo": contacto.tipo,
             "tipo_documento": contacto.tipo_documento,
             "numero_documento": contacto.numero_documento,
         }
-        _exigir_confirmacion(documento, confirmar_repetido)
+        _comprobar_documento(documento, confirmar_repetido)
         antes = estado_completo(contacto)
         contacto.deleted_at = None
         contacto.updated_by = usuario

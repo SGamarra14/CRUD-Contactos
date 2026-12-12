@@ -27,6 +27,11 @@ class TipoDocumento(models.TextChoices):
     RUC = "ruc", "RUC"
 
 
+def tipos_que_coinciden(tipo):
+    """Tipos de contacto que comparten papel con este: "ambos" es cliente y también proveedor."""
+    return Tipo.values if tipo == Tipo.AMBOS else [tipo, Tipo.AMBOS]
+
+
 # --- Nombres ---------------------------------------------------------------------------------
 
 LARGO_NOMBRE = 100

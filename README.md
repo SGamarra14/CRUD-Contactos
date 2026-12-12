@@ -106,7 +106,8 @@ Las principales, con su motivo. La lista completa está en la [especificación](
 | Nombres, apellidos, documento, foto, un teléfono y un correo son obligatorios | Un contacto sin forma de identificarlo o de comunicarse con él no sirve |
 | Un cliente se registra con DNI, carné de extranjería o pasaporte; un proveedor, también con RUC. "Cliente y proveedor" no admite RUC | Un proveedor puede facturar como empresa; a los clientes se los registra como personas. "Ambos" cumple la regla más estricta |
 | Con RUC, la razón social es obligatoria | Indica qué empresa es, y los nombres, con quién hablar |
-| Un documento repetido muestra una advertencia y pide confirmar, pero se permite | Evita duplicar por descuido, sin impedir que varias personas de una misma empresa compartan su RUC |
+| Dos contactos del mismo tipo no pueden tener el mismo documento. "Cliente y proveedor" cuenta como los dos tipos | Serían dos fichas de la misma persona o empresa |
+| Un cliente y un proveedor sí pueden compartirlo, tras ver una advertencia y confirmar | Quien compra y vende puede tener una ficha por cada papel; confirmar evita hacerlo por descuido |
 | Un RUC que empieza con 10 cuenta como repetido si contiene el DNI de otro contacto | Es la misma persona |
 | Solo un administrador cambia el documento de un contacto ya creado | El documento identifica al contacto; cambiarlo sin control permitiría suplantarlo |
 | Solo un administrador elimina, y el contacto se puede restaurar | Eliminar afecta a todo el equipo, y un error no debe perder datos |

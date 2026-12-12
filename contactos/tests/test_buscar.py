@@ -72,7 +72,9 @@ class BuscarContactosTests(TestCase):
         self.assertEncuentra(self.nunez, "jose", "josé", "nunez", "núñez", "NUÑEZ")
         # La misma tilde, pero separada de la letra.
         self.assertEncuentra(self.nunez, "josé")
-        otro = guardar_contacto(self.usuario, nombres="Ana", apellidos="Perez")
+        otro = guardar_contacto(
+            self.usuario, nombres="Ana", apellidos="Perez", numero_documento="87654321"
+        )
         self.assertEncuentra(otro, "pérez")
 
     def test_los_comodines_de_la_base_de_datos_se_buscan_tal_cual(self):

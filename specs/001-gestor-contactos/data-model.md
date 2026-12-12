@@ -101,13 +101,21 @@ Nunca contiene contraseñas, ni siquiera cifradas.
 
 - `CHECK`: `ruc` solo si `tipo` es `proveedor`.
 - `CHECK`: `razon_social` tiene texto si y solo si `tipo_documento` es `ruc`.
-- Índice `(tipo_documento, numero_documento)` para la advertencia. **No es único** (FR-012).
+- Dos `UNIQUE (tipo_documento, numero_documento)` parciales, solo entre contactos no eliminados (FR-057):
+
+  | Restricción | Se aplica a |
+  |-------------|-------------|
+  | `contacto_documento_unico_cliente` | `cliente` y `ambos` |
+  | `contacto_documento_unico_proveedor` | `proveedor` y `ambos` |
+
+  La migración que las crea falla si ya hay repetidos del mismo tipo: hay que corregirlos antes.
+- Índice `(tipo_documento, numero_documento)` para buscar el documento en cualquier tipo de contacto.
 - Índice `(apellidos, nombres, id)` para el orden del listado.
 
 **Servidor**
 
 - Dígito verificador del RUC.
-- Documento repetido: exige confirmación al crear, al cambiar el documento y al restaurar.
+- Documento repetido en otro tipo: exige confirmación al crear, al cambiar el documento o el tipo y al restaurar.
 - Solo un administrador cambia `tipo_documento` o `numero_documento`, elimina y restaura.
 - Al menos un teléfono y un correo. Un `CHECK` no puede mirar otras tablas, así que lo garantiza el servicio
   dentro de la transacción.

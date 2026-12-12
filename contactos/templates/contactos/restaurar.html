@@ -8,7 +8,11 @@
     <img class="rounded border mb-3" style="max-width: 12rem; max-height: 12rem"
          src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}">
     <div class="mb-3">{% include "contactos/_repetidos.html" %}</div>
-    <button class="btn btn-primary">Restaurar</button>
+    {% if ocupados %}
+      <p>Para restaurarlo, antes elimina el otro contacto o corrige su documento o su tipo.</p>
+    {% else %}
+      <button class="btn btn-primary">Restaurar</button>
+    {% endif %}
     <a class="btn btn-link" href="{% url 'contactos:eliminados' %}">Cancelar</a>
   </form>
 {% endblock %}

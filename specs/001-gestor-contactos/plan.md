@@ -47,7 +47,7 @@ hasta 2 MB (2 097 152 bytes)
 
 | Principio | Cómo lo cumple el plan |
 |-----------|------------------------|
-| I. Reglas en el servidor | Los servicios aplican todas las reglas. El JavaScript solo adelanta la advertencia de documento repetido; el servidor la comprueba otra vez al guardar. |
+| I. Reglas en el servidor | Los servicios aplican todas las reglas. El JavaScript solo adelanta el aviso de documento repetido; el servidor la comprueba otra vez al guardar. |
 | II. Integridad en dos niveles | `CHECK`, `UNIQUE`, `NOT NULL` y claves foráneas en [data-model.md](data-model.md). Cada servicio usa `transaction.atomic()`. Un trigger impide modificar o borrar la auditoría, que existe desde el primer commit que guarda contactos. |
 | III. Seguro por defecto | `LoginRequiredMiddleware`, Argon2, CSRF, fotos validadas por contenido y servidas con sesión, búsqueda por POST y logs sin datos personales (R7, R8, R12, R13). |
 | IV. Monolito ordenado | Un proyecto con dos apps. Las vistas y el admin llaman a servicios; las plantillas solo presentan. |
@@ -147,7 +147,8 @@ permitido por tipo de contacto, confirmación de repetidos y mínimo de un telé
 **`contactos/services.py`**
 
 - `crear_contacto`, `editar_contacto`, `eliminar_contacto`, `restaurar_contacto`.
-- `buscar_repetidos`: lo usan la advertencia del formulario y el guardado.
+- `buscar_ocupados`, `buscar_repetidos`: documento en el mismo tipo o en otro; los usan el aviso del formulario y
+  el guardado.
 - `buscar_contactos`: listado y búsqueda.
 - `estado_completo`: diccionario que se guarda en la auditoría.
 
@@ -183,7 +184,7 @@ Dos cambios respecto al orden propuesto al inicio:
 
 | Regla o control | Qué se comprueba |
 |-----------------|------------------|
-| Documento repetido | Sin confirmación no guarda y con ella sí, también con una petición directa; equivalencia entre DNI y RUC que empieza con 10 |
+| Documento repetido | En el mismo tipo no guarda nunca; en otro, solo con confirmación. También con una petición directa y con dos a la vez; equivalencia entre DNI y RUC que empieza con 10 |
 | Documento por tipo | Formatos, dígito verificador, RUC solo para proveedor y razón social solo con RUC; también en la base de datos |
 | Cambio de documento | Un usuario normal que lo envía a mano recibe 403 y nada cambia |
 | Nombres | Tildes, ñ, apóstrofo y guion aceptados; números, solo signos y más de 100 caracteres rechazados |
@@ -199,7 +200,7 @@ Dos cambios respecto al orden propuesto al inicio:
 | Último administrador | No se puede bloquear, desactivar ni quitarle el rol, tampoco con dos peticiones a la vez |
 | Recuperación | `desbloquear_admin` recupera el acceso y deja registro |
 | Auditoría | Una fila por operación con antes y después; `UPDATE` y `DELETE` fallan en la base de datos |
-| Restauración | Documento sin otro contacto; repetido, con y sin confirmación |
+| Restauración | Documento sin otro contacto; en el mismo tipo, rechazada; en otro, con y sin confirmación |
 | Búsqueda | Cada campo, parcial, tildes, sin repetidos, sin eliminados, sin texto en la URL y con 5 000 contactos |
 | Privacidad | Un error de base de datos no escribe documentos, teléfonos ni correos en el log |
 | Configuración | No arranca con `DEBUG=False` y la `SECRET_KEY` de ejemplo |

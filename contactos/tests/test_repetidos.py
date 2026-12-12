@@ -1,4 +1,7 @@
-from django.test import TestCase
+from concurrent.futures import ThreadPoolExecutor
+
+from django.db import connection
+from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from contactos import services
@@ -28,21 +31,47 @@ class ServicioTests(TestCase):
             confirmar_repetido=confirmar_repetido,
         )
 
-    def test_sin_confirmar_no_guarda_e_indica_quien_lo_tiene(self):
+    def test_en_el_mismo_tipo_no_se_puede_repetir_ni_confirmando(self):
+        existente = guardar_contacto(self.usuario)
+        casos = [
+            ("cliente", "cliente"),
+            ("cliente", "ambos"),
+            ("ambos", "cliente"),
+            ("ambos", "proveedor"),
+            ("ambos", "ambos"),
+            ("proveedor", "ambos"),
+            ("proveedor", "proveedor"),
+        ]
+        antes = fotos_guardadas()
+        for tipo_existente, tipo in casos:
+            Contacto.objects.update(tipo=tipo_existente)
+            with self.subTest(existente=tipo_existente, nuevo=tipo):
+                with self.assertRaises(services.DocumentoOcupado) as contexto:
+                    self.crear(tipo=tipo, confirmar_repetido=True)
+                self.assertEqual(list(contexto.exception.contactos), [existente])
+        self.assertEqual(Contacto.objects.count(), 1)
+        self.assertEqual(fotos_guardadas(), antes)
+
+    def test_dos_proveedores_no_pueden_compartir_un_ruc(self):
+        self.crear(**PROVEEDOR, numero_documento="20123456786")
+        with self.assertRaises(services.DocumentoOcupado):
+            self.crear(**PROVEEDOR, numero_documento="20123456786", confirmar_repetido=True)
+
+    def test_en_otro_tipo_sin_confirmar_no_guarda_e_indica_quien_lo_tiene(self):
         existente = guardar_contacto(self.usuario)
         antes = fotos_guardadas()
         with self.assertRaises(services.DocumentoRepetido) as contexto:
-            self.crear()
+            self.crear(tipo="proveedor")
         self.assertEqual(list(contexto.exception.contactos), [existente])
         self.assertEqual(Contacto.objects.count(), 1)
         self.assertEqual(fotos_guardadas(), antes)
 
     def test_cualquier_usuario_puede_confirmar_y_guardar(self):
         guardar_contacto(self.usuario)
-        self.crear(confirmar_repetido=True)
+        self.crear(tipo="proveedor", confirmar_repetido=True)
         self.assertEqual(Contacto.objects.filter(numero_documento="12345678").count(), 2)
 
-    def test_un_contacto_eliminado_no_genera_advertencia(self):
+    def test_un_contacto_eliminado_no_impide_usar_su_documento(self):
         guardar_contacto(self.usuario, deleted_at=timezone.now())
         self.crear()
 
@@ -71,7 +100,17 @@ class PeticionDirectaTests(TestCase):
         self.existente = guardar_contacto(self.usuario, nombres="Luis", apellidos="Paredes")
 
     def enviar(self, **cambios):
-        return self.client.post("/contactos/nuevo/", formulario_enviado(**cambios))
+        datos = {"tipo": "proveedor", **cambios}
+        return self.client.post("/contactos/nuevo/", formulario_enviado(**datos))
+
+    def test_en_el_mismo_tipo_explica_el_impedimento_sin_permitir_confirmar(self):
+        respuesta = self.enviar(tipo="cliente", confirmar_repetido="dni:12345678")
+        self.assertContains(respuesta, "ya lo tiene otro contacto del mismo tipo")
+        self.assertContains(respuesta, "Luis Paredes")
+        self.assertContains(respuesta, f'href="/contactos/{self.existente.pk}/"')
+        self.assertNotContains(respuesta, 'name="confirmar_repetido"')
+        self.assertContains(respuesta, 'value="Quispe"')
+        self.assertEqual(Contacto.objects.count(), 1)
 
     def test_sin_confirmar_muestra_la_advertencia_y_no_guarda(self):
         respuesta = self.enviar()
@@ -91,3 +130,31 @@ class PeticionDirectaTests(TestCase):
             with self.subTest(valor=valor):
                 self.assertContains(self.enviar(confirmar_repetido=valor), "ya está registrado")
         self.assertEqual(Contacto.objects.count(), 1)
+
+
+@fotos_en_memoria
+class GuardadosSimultaneosTests(TransactionTestCase):
+    def crear_a_la_vez(self, *tipos):
+        usuario = crear_usuario()
+
+        def crear(tipo):
+            try:
+                services.crear_contacto(
+                    **datos_de_contacto(tipo=tipo), usuario=usuario, ip="203.0.113.5"
+                )
+                return "guardado"
+            except (services.DocumentoOcupado, services.DocumentoRepetido) as error:
+                return type(error).__name__
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=len(tipos)) as hilos:
+            return sorted(hilos.map(crear, tipos))
+
+    def test_en_el_mismo_tipo_solo_se_guarda_uno(self):
+        resultados = self.crear_a_la_vez("cliente", "cliente", "cliente")
+        self.assertEqual(resultados, ["DocumentoOcupado", "DocumentoOcupado", "guardado"])
+
+    def test_en_otro_tipo_el_segundo_recibe_la_advertencia(self):
+        resultados = self.crear_a_la_vez("cliente", "proveedor")
+        self.assertEqual(resultados, ["DocumentoRepetido", "guardado"])

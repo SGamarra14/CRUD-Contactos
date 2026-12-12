@@ -92,7 +92,9 @@ class EditarTests(TestCase):
         self.assertEqual(registro.datos_despues["numero_documento"], "001234567")
 
     def test_un_administrador_debe_confirmar_si_lo_cambia_por_uno_repetido(self):
-        guardar_contacto(self.usuario, apellidos="Paredes", numero_documento="87654321")
+        guardar_contacto(
+            self.usuario, apellidos="Paredes", tipo="proveedor", numero_documento="87654321"
+        )
         self.client.force_login(self.admin)
         cambio = {"tipo_documento": "dni", "numero_documento": "87654321"}
         self.assertContains(self.enviar(**cambio), "Paredes")
@@ -100,8 +102,27 @@ class EditarTests(TestCase):
         self.enviar(**cambio, confirmar_repetido="dni:87654321")
         self.assertEqual(self.estado()["numero_documento"], "87654321")
 
+    def test_un_administrador_no_puede_cambiarlo_por_el_de_otro_del_mismo_tipo(self):
+        guardar_contacto(self.usuario, apellidos="Paredes", numero_documento="87654321")
+        self.client.force_login(self.admin)
+        respuesta = self.enviar(
+            tipo_documento="dni",
+            numero_documento="87654321",
+            confirmar_repetido="dni:87654321",
+        )
+        self.assertContains(respuesta, "ya lo tiene otro contacto del mismo tipo")
+        self.assertContains(respuesta, "Paredes")
+        self.assertNadaCambio()
+
+    def test_no_se_puede_cambiar_el_tipo_si_otro_de_ese_tipo_tiene_el_documento(self):
+        guardar_contacto(self.usuario, apellidos="Paredes", tipo="proveedor")
+        for tipo in ("proveedor", "ambos"):
+            with self.subTest(tipo=tipo):
+                self.assertContains(self.enviar(tipo=tipo), "Paredes")
+                self.assertNadaCambio()
+
     def test_editar_sin_cambiar_un_documento_repetido_no_pide_confirmar(self):
-        guardar_contacto(self.usuario)
+        guardar_contacto(self.usuario, tipo="proveedor")
         self.assertEqual(self.enviar(nombres="Ana").status_code, 302)
 
     # --- RUC y tipo de contacto ---

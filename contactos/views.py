@@ -91,6 +91,14 @@ def _advertencia(repetidos, datos):
     return {"repetidos": repetidos, "documento": documento}
 
 
+def _aviso_de_documento(datos, contacto=None):
+    """Contexto con el impedimento o la advertencia que corresponde a un documento, si los hay."""
+    documento = datos["tipo"], datos["tipo_documento"], datos["numero_documento"]
+    if ocupados := services.buscar_ocupados(*documento, contacto=contacto):
+        return {"ocupados": ocupados}
+    return _advertencia(services.buscar_repetidos(*documento, contacto=contacto), datos)
+
+
 def _ya_no_disponible(request):
     messages.error(request, "Este contacto ya no está disponible. No se guardó ningún cambio.")
     return redirect("contactos:listado")
@@ -135,6 +143,8 @@ def _atender_formulario(request, *, guardar, mensaje, contacto=None):
                 ip=obtener_ip(request),
                 confirmar_repetido=formulario.repetido_confirmado,
             )
+        except services.DocumentoOcupado as error:
+            contexto["ocupados"] = error.contactos
         except services.DocumentoRepetido as error:
             contexto.update(_advertencia(error.contactos, formulario.cleaned_data))
         except services.ContactoNoDisponible:
@@ -255,35 +265,34 @@ def restaurar(request, contacto_id):
         except services.ContactoNoDisponible:
             messages.error(request, "Este contacto ya no está entre los eliminados.")
             return redirect("contactos:eliminados")
-        except services.DocumentoRepetido:
-            # Se vuelve a mostrar la página, que incluye la advertencia.
+        except (services.DocumentoOcupado, services.DocumentoRepetido):
+            # Se vuelve a mostrar la página, que incluye el impedimento o la advertencia.
             pass
         else:
             messages.success(request, "Contacto restaurado.")
             return redirect("contactos:ficha", contacto_id)
 
-    repetidos = services.buscar_repetidos(contacto.tipo_documento, contacto.numero_documento)
     documento = {
+        "tipo": contacto.tipo,
         "tipo_documento": contacto.tipo_documento,
         "numero_documento": contacto.numero_documento,
     }
     contexto = {
         "contacto": contacto,
         "accion": "restaurarlo",
-        **_advertencia(repetidos, documento),
+        **_aviso_de_documento(documento),
     }
     return render(request, "contactos/restaurar.html", contexto)
 
 
 @require_POST
 def comprobar_documento(request):
-    """Fragmento HTML con la advertencia, o vacío si no hay nada que advertir."""
+    """Fragmento HTML con el impedimento o la advertencia, o vacío si el documento está libre."""
     formulario = ComprobarDocumentoForm(request.POST)
     if not formulario.is_valid():
         # Un documento incompleto no es un error todavía: se está escribiendo.
         return HttpResponse()
     datos = formulario.cleaned_data
-    repetidos = services.buscar_repetidos(
-        datos["tipo_documento"], datos["numero_documento"], contacto=datos["contacto"]
+    return render(
+        request, "contactos/_repetidos.html", _aviso_de_documento(datos, datos["contacto"])
     )
-    return render(request, "contactos/_repetidos.html", _advertencia(repetidos, datos))

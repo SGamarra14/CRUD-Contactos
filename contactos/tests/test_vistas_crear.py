@@ -107,7 +107,11 @@ class ListadoTests(TestCase):
 
     def test_pagina_de_20_en_20_por_apellidos_sin_repetir_ni_omitir(self):
         for i in range(45):
-            guardar_contacto(self.usuario, apellidos="Igual" if i % 2 else "Otro")
+            guardar_contacto(
+                self.usuario,
+                apellidos="Igual" if i % 2 else "Otro",
+                numero_documento=f"400000{i:02}",
+            )
         vistos = []
         for numero in (1, 2, 3):
             pagina = self.client.get(f"/contactos/?pagina={numero}").context["pagina"]

@@ -138,6 +138,7 @@ class BuscarForm(forms.Form):
 class ComprobarDocumentoForm(forms.Form):
     """Lo que envía la pantalla mientras se llena el formulario."""
 
+    tipo = forms.ChoiceField(choices=validadores.Tipo.choices)
     tipo_documento = forms.ChoiceField(choices=validadores.TipoDocumento.choices)
     numero_documento = forms.CharField()
     # El contacto que se está editando, si lo hay.
@@ -145,6 +146,8 @@ class ComprobarDocumentoForm(forms.Form):
 
     def clean(self):
         datos = super().clean()
+        if "tipo" in datos and "tipo_documento" in datos:
+            validadores.validar_documento_para_tipo(datos["tipo"], datos["tipo_documento"])
         if "tipo_documento" in datos and "numero_documento" in datos:
             datos["numero_documento"] = validadores.limpiar_documento(
                 datos["tipo_documento"], datos["numero_documento"]

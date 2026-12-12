@@ -88,6 +88,17 @@ class Contacto(models.Model):
                 name="contacto_ruc_solo_proveedor",
                 condition=~Q(tipo_documento="ruc") | Q(tipo="proveedor"),
             ),
+            # Un contacto vigente de tipo "ambos" cuenta en las dos: no puede compartir su documento.
+            models.UniqueConstraint(
+                name="contacto_documento_unico_cliente",
+                fields=["tipo_documento", "numero_documento"],
+                condition=Q(deleted_at__isnull=True, tipo__in=["cliente", "ambos"]),
+            ),
+            models.UniqueConstraint(
+                name="contacto_documento_unico_proveedor",
+                fields=["tipo_documento", "numero_documento"],
+                condition=Q(deleted_at__isnull=True, tipo__in=["proveedor", "ambos"]),
+            ),
             models.CheckConstraint(
                 name="contacto_razon_social_solo_con_ruc",
                 condition=(Q(tipo_documento="ruc") & ~Q(razon_social=""))

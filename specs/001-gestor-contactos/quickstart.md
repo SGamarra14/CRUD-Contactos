@@ -20,7 +20,7 @@ Las rutas y los mensajes exactos están en [contracts/rutas.md](contracts/rutas.
 | 1 | Entrar, cerrar el navegador y volver a abrir el sitio | La sesión sigue abierta |
 | 2 | En una ventana privada, abrir `/contactos/` y la dirección de una foto | Ambas llevan al inicio de sesión |
 | 3 | Crear un cliente con DNI `12345678`, foto, teléfono `987 654 321` y un correo | Se crea; el teléfono aparece como `+51987654321` |
-| 4 | En otro contacto, escribir el mismo DNI | Aparece la advertencia con el nombre del primero; solo guarda si se confirma |
+| 4 | Crear otro contacto con el mismo DNI, primero de tipo cliente y luego de tipo proveedor | Como cliente, se rechaza e indica quién lo tiene; como proveedor, aparece la advertencia y solo guarda si se confirma |
 | 5 | Crear un proveedor con RUC `10123456781` | Aparece la advertencia, porque contiene ese DNI |
 | 6 | Registrar un cliente con RUC | Se rechaza |
 | 7 | Subir un archivo de texto renombrado a `foto.jpg` | Se rechaza |
