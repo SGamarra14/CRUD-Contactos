@@ -1,8 +1,20 @@
 {% extends "admin/base.html" %}
-{# Como la plantilla de Django, sin el enlace para cambiar la propia contraseña. #}
+{% comment %}
+El panel técnico de Django con el nombre, el logo, la fuente y los colores del sistema, y sin el enlace
+para cambiar la propia contraseña. Sus pantallas no se rediseñan.
+{% endcomment %}
+{% load static %}
 {% block title %}{{ title }} | {{ site_title }}{% endblock %}
+{# Sin modo oscuro: el resto del sistema no lo tiene. #}
+{% block dark-mode-vars %}{% endblock %}
+{% block extrastyle %}
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;display=swap">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
 {% block branding %}
-  <div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header }}</a></div>
+  <div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'img/logo.svg' %}" alt="" width="32" height="32">{{ site_header }}</a></div>
 {% endblock %}
 {% block userlinks %}
   <a href="{% url 'contactos:inicio' %}">Ir a contactos</a> /
@@ -10,5 +22,4 @@
     {% csrf_token %}
     <button type="submit">Cerrar sesión</button>
   </form>
-  {% include "admin/color_theme_toggle.html" %}
 {% endblock %}

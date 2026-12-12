@@ -9,6 +9,8 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.views.defaults import server_error
 
+from cuentas.tests.utiles import crear_admin
+
 PLANTILLAS = sorted(
     ruta
     for carpeta in ("templates", "contactos/templates", "cuentas/templates")
@@ -93,3 +95,27 @@ class PaginasDeErrorTests(SimpleTestCase):
         respuesta = server_error(RequestFactory().get("/"))
         self.assertEqual(respuesta.status_code, 500)
         self.assertIn("Ocurrió un error", respuesta.content.decode())
+
+
+class PanelTecnicoTests(TestCase):
+    """El panel de Django se reconoce como parte del sistema, sin repetir sus colores."""
+
+    def test_todas_sus_pantallas_llevan_el_nombre_el_logo_y_los_estilos(self):
+        self.client.force_login(crear_admin())
+        for ruta in ("/admin/", "/admin/cuentas/", "/admin/cuentas/auditoriacuenta/"):
+            pagina = self.client.get(ruta)
+            for texto in ("Gestor de contactos", "img/logo.svg", "css/app.css", "css/admin.css"):
+                with self.subTest(ruta=ruta, texto=texto):
+                    self.assertContains(pagina, texto)
+            # Django activaría el modo oscuro según el equipo.
+            for texto in ("dark_mode", "theme-toggle"):
+                with self.subTest(ruta=ruta, texto=texto):
+                    self.assertNotContains(pagina, texto)
+
+    def test_su_hoja_solo_usa_colores_de_app_css(self):
+        carpeta = Path(settings.BASE_DIR) / "static/css"
+        admin, comun = ((carpeta / f).read_text("utf-8") for f in ("admin.css", "app.css"))
+        self.assertNotRegex(admin, r"#[0-9a-fA-F]{3,8}\b(?=\s*;)|rgb|hsl")
+        usadas = set(re.findall(r"var\((--[\w-]+)\)", admin))
+        self.assertGreater(len(usadas), 10)
+        self.assertLessEqual(usadas, set(re.findall(r"^\s*(--gc-[\w-]+):", comun, re.MULTILINE)))

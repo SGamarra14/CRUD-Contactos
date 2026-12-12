@@ -1,0 +1,50 @@
+/* El panel técnico, que es el de Django, con los colores de app.css. Solo asigna sus variables: aquí no
+   se escribe ningún color ni se cambian sus pantallas. */
+
+:root {
+  --primary: var(--gc-acento);
+  --secondary: var(--gc-principal);
+  --accent: var(--gc-sobre-principal);
+  --primary-fg: var(--gc-sobre-principal);
+
+  --body-fg: var(--gc-texto);
+  --body-bg: var(--gc-superficie);
+  --body-quiet-color: var(--gc-texto-suave);
+  --body-medium-color: var(--gc-texto-suave);
+  --body-loud-color: var(--gc-texto);
+
+  --header-color: var(--gc-sobre-principal-suave);
+
+  --breadcrumbs-fg: var(--gc-sobre-principal-suave);
+  --breadcrumbs-bg: var(--gc-principal-oscuro);
+
+  --link-fg: var(--gc-acento);
+  --link-hover-color: var(--gc-principal);
+
+  --hairline-color: var(--gc-borde);
+  --border-color: var(--gc-borde);
+
+  --error-fg: var(--gc-peligro);
+  --message-success-bg: var(--gc-verde-fondo);
+  --message-error-bg: var(--gc-rojo-fondo);
+
+  --darkened-bg: var(--gc-fondo);
+  --selected-bg: var(--gc-azul-fondo);
+  --selected-row: var(--gc-azul-fondo);
+
+  --button-fg: var(--gc-sobre-principal);
+  --button-bg: var(--gc-acento);
+  --button-hover-bg: var(--gc-principal);
+  --default-button-bg: var(--gc-principal);
+  --default-button-hover-bg: var(--gc-acento);
+  --close-button-bg: var(--gc-texto-suave);
+  --close-button-hover-bg: var(--gc-texto);
+
+  --font-family-primary: var(--gc-fuente);
+}
+
+#site-name a {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+}

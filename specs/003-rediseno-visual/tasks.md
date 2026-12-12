@@ -123,7 +123,7 @@ abrir su detalle
 
 **Independent Test**: entrar al panel con una cuenta de administrador y con una que no lo es
 
-- [ ] T100 [US5] Ajustar `templates/admin/base_site.html` con el nombre, el logo, la fuente y sin modo oscuro, y crear `static/css/admin.css`, que asigna las variables de `app.css` a las del admin de Django (research.md R36); probar en `config/tests/test_identidad.py` que el panel carga ambos archivos y que `admin.css` no define colores propios; `cuentas/tests/test_sitio_admin.py` pasa sin ajustes (FR-117, FR-118)
+- [X] T100 [US5] Ajustar `templates/admin/base_site.html` con el nombre, el logo, la fuente y sin modo oscuro, y crear `static/css/admin.css`, que asigna las variables de `app.css` a las del admin de Django (research.md R36); probar en `config/tests/test_identidad.py` que el panel carga ambos archivos y que `admin.css` no define colores propios; `cuentas/tests/test_sitio_admin.py` pasa sin ajustes (FR-117, FR-118)
 
 **Checkpoint**: todas las historias completas. Revisión humana y push.
 
