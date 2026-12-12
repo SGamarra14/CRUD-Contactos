@@ -1,0 +1,20 @@
+{# Lo común a todas las páginas. No usa la sesión ni la base de datos: sirve también para los errores. #}
+{% load static %}<!doctype html>
+<html lang="es-PE" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Gestor de contactos{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
+  {# integrity: el navegador rechaza el archivo si alguien lo altera. Google Fonts no lo permite. #}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.2/dist/css/tabler.min.css" integrity="sha384-+TS7OjqSlhcgzIIcweirDqFhRQGHKsiqpF30Bfmn7jOGD9YCklOK6/4sJVMvs0TS" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.57.0/dist/tabler-icons.min.css" integrity="sha384-uKzxHpRKDh4FRm1nORNNGd+L9RGvk2SWCLijjOGgWfKZtoUFUqWcP1zpiQ0l6ss9" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&amp;display=swap">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block recursos %}{% endblock %}
+</head>
+<body>
+  {% block pagina %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>
