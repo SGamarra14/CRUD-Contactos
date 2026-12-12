@@ -79,3 +79,73 @@ class Usuario(AbstractUser):
         if update_fields is not None and "estado" in update_fields:
             update_fields = {*update_fields, "is_active"}
         super().save(*args, update_fields=update_fields, **kwargs)
+
+
+class AuditoriaCuenta(models.Model):
+    """Registro de cambios de cuentas. Un trigger de la base de datos impide modificarlo o borrarlo."""
+
+    class Accion(models.TextChoices):
+        CREAR = "crear", "Crear"
+        BLOQUEAR = "bloquear", "Bloquear"
+        DESBLOQUEAR = "desbloquear", "Desbloquear"
+        DESACTIVAR = "desactivar", "Desactivar"
+        REACTIVAR = "reactivar", "Reactivar"
+        DAR_ADMIN = "dar_admin", "Dar rol de administrador"
+        QUITAR_ADMIN = "quitar_admin", "Quitar rol de administrador"
+        CAMBIAR_CONTRASENA = "cambiar_contrasena", "Cambiar contraseña"
+
+    class Origen(models.TextChoices):
+        WEB = "web", "Web"
+        CONSOLA = "consola", "Consola del servidor"
+        SISTEMA = "sistema", "Automático"
+
+    cuenta = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name="auditoria")
+    actor = models.ForeignKey(
+        Usuario,
+        verbose_name="hecho por",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    origen = models.CharField(max_length=10, choices=Origen)
+    accion = models.CharField("acción", max_length=20, choices=Accion)
+    ip = models.GenericIPAddressField("IP", null=True, blank=True)
+    created_at = models.DateTimeField("fecha", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "cambio de cuenta"
+        verbose_name_plural = "auditoría de cuentas"
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                name="auditoriacuenta_origen_valido",
+                condition=Q(origen__in=["web", "consola", "sistema"]),
+            ),
+            models.CheckConstraint(
+                name="auditoriacuenta_accion_valida",
+                condition=Q(
+                    accion__in=[
+                        "crear",
+                        "bloquear",
+                        "desbloquear",
+                        "desactivar",
+                        "reactivar",
+                        "dar_admin",
+                        "quitar_admin",
+                        "cambiar_contrasena",
+                    ]
+                ),
+            ),
+            models.CheckConstraint(
+                name="auditoriacuenta_web_tiene_actor",
+                condition=~Q(origen="web") | Q(actor__isnull=False),
+            ),
+            models.CheckConstraint(
+                name="auditoriacuenta_ip_salvo_consola",
+                condition=Q(origen="consola") | Q(ip__isnull=False),
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_accion_display()} (cuenta {self.cuenta_id})"
