@@ -36,6 +36,7 @@
 - P: ¿Se acepta el pasaporte como documento de identidad? → R: sí, para cualquier tipo de contacto.
 - P: ¿Cuándo puede repetirse un documento? → R: solo si el otro contacto es de otro tipo, es decir, uno es
   cliente y el otro proveedor. Reemplaza la regla anterior, que permitía repetirlo siempre tras confirmar.
+- P: ¿Cuándo advierte un RUC que contiene un DNI? → R: solo si los dos contactos son proveedores.
 
 ## Roles
 
@@ -147,8 +148,9 @@ el contacto.
     **Cuando** ingreso "Servicios 3 Hermanos S.A.C.", **Entonces** se acepta.
 22. **Dado** que soy administrador, **Cuando** cambio el documento de un cliente por el de un proveedor no
     eliminado, **Entonces** veo la misma advertencia y debo confirmar para guardar.
-23. **Dado** un contacto con DNI 12345678, **Cuando** escribo el RUC `10123456781` para un proveedor,
-    **Entonces** veo la advertencia, porque ese RUC contiene el mismo DNI.
+23. **Dado** un proveedor con DNI 12345678, **Cuando** escribo el RUC `10123456781` para otro proveedor,
+    **Entonces** veo la advertencia, porque ese RUC contiene el mismo DNI. Si quien tiene el DNI es solo
+    cliente, no hay advertencia.
 24. **Dado** un cliente no eliminado con DNI 12345678, **Cuando** registro otro contacto de tipo cliente o
     ambos con ese DNI, **Entonces** veo quién lo tiene y no puedo guardarlo, tampoco confirmando.
 25. **Dado** un cliente y un proveedor con el mismo documento, **Cuando** intento cambiar el tipo de uno de
@@ -346,8 +348,10 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   formulario, con el nombre de ese contacto y acceso a su ficha. El servidor DEBE repetir la comprobación al
   guardar y no guardar sin la confirmación expresa de la persona. *Por qué*: quien compra y vende puede
   tener una ficha por cada papel; advertir y confirmar evita hacerlo por descuido.
-- **FR-053**: Un DNI y un RUC que empieza con 10 y contiene ese DNI DEBEN tratarse como el mismo documento
-  para la advertencia de FR-012. *Por qué*: pertenecen a la misma persona.
+- **FR-053**: Si un proveedor tiene un DNI y otro un RUC que empieza con 10 y contiene ese DNI, el sistema DEBE
+  mostrar la advertencia de FR-012 y pedir la misma confirmación. "Ambos" cuenta como proveedor. Si el DNI es
+  de alguien que solo es cliente, NO DEBE advertir. *Por qué*: pertenecen a la misma persona, que quedaría dos
+  veces como proveedor; que un proveedor sea además cliente es normal.
 - **FR-013**: El tipo DEBE ser obligatorio: cliente, proveedor o ambos. *Por qué*: una misma persona
   puede comprar y vender, y duplicarla para reflejarlo crearía dos fichas.
 - **FR-014**: El sistema DEBE aceptar teléfonos de cualquier país. Si el número no empieza con "+", DEBE
@@ -438,8 +442,7 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **FR-047**: Solo los administradores DEBEN ver la auditoría y los contactos eliminados. *Por qué*:
   contiene datos personales, incluso los ya corregidos o eliminados.
 - **FR-048**: Un administrador DEBE poder restaurar un contacto eliminado con todos sus datos. Si su
-  documento ya pertenece a otro contacto no eliminado, DEBE mostrar la advertencia de FR-012 y pedir
-  confirmación. *Por qué*: recupera errores y aplica la misma regla que al crear.
+  documento ya pertenece a otro contacto no eliminado, DEBE aplicar FR-057, FR-012 y FR-053. *Por qué*: recupera errores y aplica la misma regla que al crear.
 - **FR-055**: El historial DEBE mostrar la foto anterior y la nueva de cada cambio de foto. *Por qué*: conservar
   una foto que nadie puede ver desde el sistema no permite recuperarla.
 - **FR-056**: Un administrador DEBE poder borrar de forma definitiva una foto ya reemplazada, previa confirmación.

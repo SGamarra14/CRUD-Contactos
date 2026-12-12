@@ -91,7 +91,8 @@ class RestaurarTests(TestCase):
         self.client.post(self.ruta, {"confirmar_repetido": "dni:12345678"})
         self.assertTrue(self.esta_vigente())
 
-    def test_tambien_advierte_si_un_ruc_contiene_su_dni(self):
+    def test_entre_proveedores_advierte_si_un_ruc_contiene_su_dni(self):
+        Contacto.todos.update(tipo="proveedor")
         guardar_contacto(
             self.usuario,
             tipo="proveedor",

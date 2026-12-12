@@ -108,7 +108,7 @@ Las principales, con su motivo. La lista completa está en la [especificación](
 | Con RUC, la razón social es obligatoria | Indica qué empresa es, y los nombres, con quién hablar |
 | Dos contactos del mismo tipo no pueden tener el mismo documento. "Cliente y proveedor" cuenta como los dos tipos | Serían dos fichas de la misma persona o empresa |
 | Un cliente y un proveedor sí pueden compartirlo, tras ver una advertencia y confirmar | Quien compra y vende puede tener una ficha por cada papel; confirmar evita hacerlo por descuido |
-| Un RUC que empieza con 10 cuenta como repetido si contiene el DNI de otro contacto | Es la misma persona |
+| Entre proveedores, también hay advertencia si el RUC de uno contiene el DNI del otro | Es la misma persona, registrada dos veces como proveedor |
 | Solo un administrador cambia el documento de un contacto ya creado | El documento identifica al contacto; cambiarlo sin control permitiría suplantarlo |
 | Solo un administrador elimina, y el contacto se puede restaurar | Eliminar afecta a todo el equipo, y un error no debe perder datos |
 | Los teléfonos se validan con el plan de numeración de su país | Un número que no existe no sirve para llamar |

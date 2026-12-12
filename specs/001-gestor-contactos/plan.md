@@ -184,7 +184,7 @@ Dos cambios respecto al orden propuesto al inicio:
 
 | Regla o control | Qué se comprueba |
 |-----------------|------------------|
-| Documento repetido | En el mismo tipo no guarda nunca; en otro, solo con confirmación. También con una petición directa y con dos a la vez; equivalencia entre DNI y RUC que empieza con 10 |
+| Documento repetido | En el mismo tipo no guarda nunca; en otro, solo con confirmación. También con una petición directa y con dos a la vez; equivalencia entre DNI y RUC que empieza con 10, solo entre proveedores |
 | Documento por tipo | Formatos, dígito verificador, RUC solo para proveedor y razón social solo con RUC; también en la base de datos |
 | Cambio de documento | Un usuario normal que lo envía a mano recibe 403 y nada cambia |
 | Nombres | Tildes, ñ, apóstrofo y guion aceptados; números, solo signos y más de 100 caracteres rechazados |

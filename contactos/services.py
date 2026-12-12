@@ -106,7 +106,7 @@ def buscar_ocupados(tipo, tipo_documento, numero, *, contacto=None):
 
 
 def buscar_repetidos(tipo, tipo_documento, numero, *, contacto=None):
-    """Contactos vigentes con ese documento o uno equivalente (DNI y RUC que lo contiene).
+    """Contactos vigentes con ese documento o, entre proveedores, uno equivalente (DNI y RUC).
 
     Con ellos basta confirmar, si antes se comprobó que `buscar_ocupados` no encuentra ninguno.
     `contacto` es el que se está editando: si conserva documento y tipo, no hay nada que advertir.
@@ -117,9 +117,15 @@ def buscar_repetidos(tipo, tipo_documento, numero, *, contacto=None):
         numero,
     ):
         return Contacto.objects.none()
-    mismo_documento = Q()
-    for equivalente in validadores.documentos_equivalentes(tipo_documento, numero):
-        mismo_documento |= Q(tipo_documento=equivalente[0], numero_documento=equivalente[1])
+    mismo_documento = Q(tipo_documento=tipo_documento, numero_documento=numero)
+    proveedores = validadores.tipos_que_coinciden(validadores.Tipo.PROVEEDOR)
+    if tipo in proveedores:
+        for equivalente in validadores.documentos_equivalentes(tipo_documento, numero):
+            mismo_documento |= Q(
+                tipo__in=proveedores,
+                tipo_documento=equivalente[0],
+                numero_documento=equivalente[1],
+            )
     repetidos = Contacto.objects.filter(mismo_documento)
     return repetidos.exclude(pk=contacto.pk) if contacto else repetidos
 

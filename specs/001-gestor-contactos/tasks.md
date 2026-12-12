@@ -188,7 +188,7 @@ comprobar que un usuario normal no puede
 
 - [X] T051 [US2] Aceptar el pasaporte en `contactos/validadores.py`, `contactos/models.py` (data-model.md, `Contacto.tipo_documento` y `Contacto.numero_documento`) y la búsqueda; pruebas en `contactos/tests/test_validar_documentos.py`, `test_modelos.py`, `test_buscar.py` y `test_vistas_crear.py` (FR-011, FR-050)
 - [X] T052 [US2] Rechazar un documento que ya tiene otro contacto del mismo tipo, en `contactos/services.py` y con dos restricciones únicas en `contactos/models.py` (data-model.md, `Contacto`), también al editar, restaurar y llenar el formulario; pruebas en `contactos/tests/test_repetidos.py`, `test_modelos.py`, `test_editar.py`, `test_restaurar.py` y `test_comprobar_documento.py` (FR-012, FR-057, SC-001)
-- [ ] T053 [US2] Limitar a proveedores la advertencia entre un DNI y el RUC que lo contiene, en `contactos/services.py`; pruebas en `contactos/tests/test_repetidos.py`, `test_editar.py` y `test_comprobar_documento.py` (FR-053)
+- [X] T053 [US2] Limitar a proveedores la advertencia entre un DNI y el RUC que lo contiene, en `contactos/services.py`; pruebas en `contactos/tests/test_repetidos.py`, `test_editar.py` y `test_comprobar_documento.py` (FR-053)
 
 **Checkpoint**: los cambios funcionan y la documentación los refleja. Revisión humana y push.
 

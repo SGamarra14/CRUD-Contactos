@@ -75,14 +75,24 @@ class ServicioTests(TestCase):
         guardar_contacto(self.usuario, deleted_at=timezone.now())
         self.crear()
 
-    def test_un_dni_y_el_ruc_que_lo_contiene_cuentan_como_repetidos(self):
-        guardar_contacto(self.usuario, numero_documento="12345678")
-        with self.assertRaises(services.DocumentoRepetido):
-            self.crear(**PROVEEDOR, numero_documento="10123456781")
+    def test_entre_proveedores_advierte_de_un_dni_y_el_ruc_que_lo_contiene(self):
+        guardar_contacto(self.usuario, tipo="proveedor")
+        for tipo in ("proveedor", "ambos"):
+            Contacto.objects.update(tipo=tipo)
+            with self.subTest(existente=tipo), self.assertRaises(services.DocumentoRepetido):
+                self.crear(**PROVEEDOR, numero_documento="10123456781")
 
         Contacto.objects.update(**PROVEEDOR, numero_documento="10123456781")
-        with self.assertRaises(services.DocumentoRepetido):
-            self.crear(numero_documento="12345678")
+        for tipo in ("proveedor", "ambos"):
+            with self.subTest(nuevo=tipo), self.assertRaises(services.DocumentoRepetido):
+                self.crear(tipo=tipo)
+        self.crear(tipo="proveedor", confirmar_repetido=True)
+
+    def test_el_dni_de_un_cliente_y_un_ruc_que_lo_contiene_no_generan_advertencia(self):
+        cliente = guardar_contacto(self.usuario)
+        self.crear(**PROVEEDOR, numero_documento="10123456781")
+        cliente.delete()
+        self.crear()
 
     def test_documentos_distintos_no_generan_advertencia(self):
         guardar_contacto(self.usuario)

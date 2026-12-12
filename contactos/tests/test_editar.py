@@ -127,6 +127,19 @@ class EditarTests(TestCase):
 
     # --- RUC y tipo de contacto ---
 
+    def test_al_pasar_a_proveedor_advierte_si_el_ruc_de_otro_contiene_su_dni(self):
+        guardar_contacto(
+            self.usuario,
+            tipo="proveedor",
+            tipo_documento="ruc",
+            numero_documento="10123456781",
+            razon_social="Servicios S.A.C.",
+        )
+        self.assertContains(self.enviar(tipo="proveedor"), 'value="dni:12345678"')
+        self.assertNadaCambio()
+        self.enviar(tipo="proveedor", confirmar_repetido="dni:12345678")
+        self.assertEqual(self.estado()["tipo"], "proveedor")
+
     def volver_proveedor_con_ruc(self):
         Contacto.objects.filter(pk=self.contacto.pk).update(
             tipo="proveedor",

@@ -38,7 +38,7 @@ Dependencias, todas aprobadas en el plan:
 - **Entre un cliente y un proveedor** (FR-012), el servicio exige confirmación. La casilla lleva como valor el
   documento confirmado (por ejemplo, `dni:12345678`), y el servidor comprueba que coincida con el enviado. Así,
   confirmar un documento y luego cambiarlo no vale como confirmación del nuevo.
-- **DNI y RUC 10 (FR-053)**: de un DNI se calcula su único RUC posible (`10` + DNI + verificador), y de un RUC
+- **DNI y RUC 10 (FR-053)**, solo entre proveedores: de un DNI se calcula su único RUC posible (`10` + DNI + verificador), y de un RUC
   10 se extrae el DNI. La búsqueda compara valores exactos y puede usar el índice.
 - **Concurrencia**: la comprobación toma primero un turno con `pg_advisory_xact_lock`, que PostgreSQL libera al
   terminar la transacción. Quien guarda a la vez espera unos milisegundos y ya ve el contacto del otro.

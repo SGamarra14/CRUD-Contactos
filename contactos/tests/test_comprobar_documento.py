@@ -35,7 +35,10 @@ class ComprobarDocumentoTests(TestCase):
                 self.assertIn(f'href="/contactos/{self.contacto.pk}/"', html)
                 self.assertNotIn("confirmar_repetido", html)
 
-    def test_avisa_si_un_ruc_contiene_el_dni(self):
+    def test_avisa_si_un_ruc_contiene_el_dni_solo_entre_proveedores(self):
+        self.assertEqual(self.comprobar("10123456781", "ruc"), "")
+        self.contacto.tipo = "proveedor"
+        self.contacto.save()
         html = self.comprobar("10123456781", "ruc")
         self.assertIn("Luis Paredes", html)
         self.assertIn('value="ruc:10123456781"', html)
