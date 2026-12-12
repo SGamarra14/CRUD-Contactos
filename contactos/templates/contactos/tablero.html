@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load componentes %}
+{% load componentes static %}
 {% block titulo %}{{ tipo.plural }}{% endblock %}
 {% block encabezado %}{{ tipo.plural }}{% endblock %}
 {% block subtitulo %}{{ pagina.paginator.count }} contacto{{ pagina.paginator.count|pluralize }}{% endblock %}
@@ -7,7 +7,7 @@
   {% url 'contactos:eliminados' as ruta_eliminados %}
   {% accion "administrar" tipo ruta_eliminados "Eliminados" "trash" %}
   {% url 'contactos:crear' tipo as ruta_nuevo %}
-  {% accion "agregar" tipo ruta_nuevo titulo_nuevo "plus" "btn-primary" %}
+  {% accion "agregar" tipo ruta_nuevo titulo_nuevo "plus" "btn-primary" destino="ventana" %}
 {% endblock %}
 {% block contenido %}
   <div class="card">
@@ -61,7 +61,7 @@
                     {% url 'contactos:ficha' contacto.pk as ruta %}
                     {% accion "ver" tipo ruta "Ver" "eye" solo_icono=True destino="ventana" %}
                     {% url 'contactos:editar' contacto.pk as ruta %}
-                    {% accion "editar" tipo ruta "Editar" "pencil" solo_icono=True %}
+                    {% accion "editar" tipo ruta "Editar" "pencil" solo_icono=True destino="ventana" %}
                     {% url 'contactos:eliminar' contacto.pk as ruta %}
                     {% accion "eliminar" tipo ruta "Eliminar" "trash" "btn-outline-danger" solo_icono=True %}
                   </div>
@@ -78,4 +78,8 @@
     {% endif %}
   </div>
   {% include "components/paginacion.html" %}
+{% endblock %}
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/formsets.js' %}" defer></script>
 {% endblock %}

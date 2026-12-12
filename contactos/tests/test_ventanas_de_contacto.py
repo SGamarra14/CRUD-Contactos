@@ -1,8 +1,16 @@
 """Las pantallas de un contacto abiertas en una ventana. Como páginas las prueban los demás archivos."""
+import json
+
 from django.test import TestCase
 
 from contactos import services
-from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria
+from contactos.models import Contacto
+from contactos.tests.utiles import (
+    datos_de_contacto,
+    filas,
+    formulario_enviado,
+    fotos_en_memoria,
+)
 from cuentas.tests.utiles import crear_admin, crear_usuario
 
 IP = "203.0.113.5"
@@ -19,6 +27,16 @@ class VentanasTests(TestCase):
     def entrar(self, *acciones):
         permisos = [f"{accion}_cliente" for accion in ("ver", *acciones)]
         self.client.force_login(crear_usuario("persona@example.com", permisos=permisos))
+
+    def enviar(self, ruta, **cambios):
+        return self.client.post(ruta, formulario_enviado(**cambios), headers=HTMX)
+
+    def assertAviso(self, respuesta, texto, nivel="success"):
+        self.assertEqual(respuesta.status_code, 204)
+        eventos = json.loads(respuesta["HX-Trigger"])
+        self.assertEqual(eventos["aviso"], {"texto": texto, "nivel": nivel})
+        self.assertIn("ventana-cerrar", eventos)
+        self.assertIn("vista-cambiada", eventos)
 
     # --- Ver ---
 
@@ -38,3 +56,60 @@ class VentanasTests(TestCase):
             for texto in textos:
                 with self.subTest(cabeceras=cabeceras, texto=texto):
                     self.assertContains(pagina, texto)
+
+    # --- Crear y editar ---
+
+    def test_crear_y_editar_guardan_cierran_y_avisan(self):
+        self.entrar("agregar", "editar")
+        respuesta = self.enviar("/contactos/cliente/nuevo/", nombres="Ana", dni="87654321")
+        self.assertAviso(respuesta, "Cliente guardado.")
+        self.assertTrue(Contacto.objects.filter(nombres="Ana").exists())
+        # Sin ser administrador, el DNI está solo a la vista.
+        pagina = self.client.get(f"{self.ruta}editar/", headers=HTMX)
+        self.assertNotContains(pagina, 'name="dni"')
+        respuesta = self.enviar(f"{self.ruta}editar/", nombres="Luz", dni=None, foto=None)
+        self.assertAviso(respuesta, "Cliente guardado.")
+        self.contacto.refresh_from_db()
+        self.assertEqual(self.contacto.nombres, "Luz")
+        # El aviso ya se entregó: no debe repetirse en la siguiente página.
+        self.assertNotContains(self.client.get("/contactos/cliente/"), "Cliente guardado.")
+
+    def test_con_errores_vuelve_el_formulario_con_todos_y_lo_escrito(self):
+        self.entrar("agregar")
+        malo = {"numero": "987 654", "tipo": "movil"}
+        bueno = {"numero": "01 4567890", "tipo": "fijo"}
+        cambios = {
+            "nombres": "R2",
+            "dni": "12",
+            **filas("telefonos", malo, bueno),
+            **filas("correos", {"email": "sin arroba"}),
+        }
+        esperados = (
+            "Usa solo letras",
+            "El DNI tiene 8 dígitos.",
+            "El número no existe",
+            "Introduzca una dirección de correo",
+            'value="R2"',
+            'value="987 654"',
+            'value="01 4567890"',
+            'value="sin arroba"',
+        )
+        respuesta = self.enviar("/contactos/cliente/nuevo/", **cambios)
+        self.assertEqual(respuesta.status_code, 422)
+        self.assertNotContains(respuesta, "<html", status_code=422)
+        # La ventana conserva la foto elegida; una página no puede, y lo dice.
+        self.assertNotContains(respuesta, "Vuelve a elegir la foto", status_code=422)
+        pagina = self.client.post("/contactos/cliente/nuevo/", formulario_enviado(**cambios))
+        self.assertContains(pagina, "Vuelve a elegir la foto")
+        for texto in esperados:
+            with self.subTest(texto=texto):
+                self.assertContains(respuesta, texto, status_code=422)
+                self.assertContains(pagina, texto)
+        self.assertEqual(Contacto.objects.count(), 1)
+
+    def test_si_lo_eliminaron_mientras_se_editaba_la_ventana_se_cierra_y_lo_explica(self):
+        services.eliminar_contacto(self.contacto.pk, usuario=self.admin, ip=IP)
+        self.entrar("editar")
+        respuesta = self.enviar(f"{self.ruta}editar/", dni=None, foto=None)
+        texto = "Este contacto ya no está disponible. No se guardó ningún cambio."
+        self.assertAviso(respuesta, texto, nivel="danger")

@@ -35,6 +35,6 @@
     {% url 'contactos:eliminar' contacto.pk as ruta %}
     {% accion "eliminar" contacto.tipo ruta "Eliminar" "trash" "btn-outline-danger" destino="pagina" %}
     {% url 'contactos:editar' contacto.pk as ruta %}
-    {% accion "editar" contacto.tipo ruta "Editar" "pencil" "btn-primary" destino="pagina" %}
+    {% accion "editar" contacto.tipo ruta "Editar" "pencil" "btn-primary" %}
   </div>
 {% endblock %}

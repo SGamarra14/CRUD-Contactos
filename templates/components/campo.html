@@ -1,5 +1,5 @@
 {# Etiqueta, control, ayuda y errores de un campo. Django ya enlaza el control con esos dos id. #}
-<label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+<label class="form-label{% if etiqueta_oculta %} visually-hidden{% endif %}" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
 {{ campo }}
 {% if campo.help_text %}<div class="form-text" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</div>{% endif %}
 {% if campo.errors %}<div class="error" id="{{ campo.auto_id }}_error">{% for error in campo.errors %}<div>{{ error }}</div>{% endfor %}</div>{% endif %}

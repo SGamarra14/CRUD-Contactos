@@ -93,7 +93,7 @@ class FormularioTests(TestCase):
 
     def test_en_otro_tipo_lo_guarda_sin_avisar(self):
         respuesta = self.enviar("proveedor")
-        self.assertContains(respuesta, "Contacto creado.")
+        self.assertContains(respuesta, "Proveedor guardado.")
         self.assertNotContains(respuesta, "Paredes")
         self.assertEqual(Contacto.objects.count(), 2)
 

@@ -1,8 +1,8 @@
-<fieldset class="mb-3" data-filas="{{ filas.prefix }}">
-  <legend class="fs-6">{{ titulo }}</legend>
+<fieldset class="seccion" data-filas="{{ filas.prefix }}">
+  <legend>{{ titulo }}</legend>
   {{ filas.management_form }}
-  {% for error in filas.non_form_errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+  {% for error in filas.non_form_errors %}<div class="error mb-2">{{ error }}</div>{% endfor %}
   <div data-lista>{% for fila in filas %}{% include "contactos/_fila.html" %}{% endfor %}</div>
   <template>{% include "contactos/_fila.html" with fila=filas.empty_form %}</template>
-  <button type="button" class="btn btn-outline-secondary btn-sm" data-agregar>Agregar</button>
+  <button type="button" class="btn btn-outline-secondary btn-sm" data-agregar><i class="ti ti-plus" aria-hidden="true"></i>{{ agregar }}</button>
 </fieldset>

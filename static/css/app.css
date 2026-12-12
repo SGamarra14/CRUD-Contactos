@@ -292,6 +292,57 @@
   border-color: var(--gc-peligro);
 }
 
+/* --- Formularios por secciones --------------------------------------------------------------- */
+
+.seccion + .seccion {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--gc-borde);
+}
+
+.seccion legend {
+  float: none;
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.fila:has(input[name$="-DELETE"]:checked) {
+  display: none;
+}
+
+.fila-numero,
+.fila-email {
+  flex: 1 1 10rem;
+}
+
+.foto-elegida {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.foto-elegida img {
+  width: 7rem;
+  height: 7rem;
+  object-fit: cover;
+  border: 1px solid var(--gc-borde);
+  border-radius: var(--gc-radio);
+}
+
+.foto-elegida .flex-fill {
+  min-width: 12rem;
+}
+
 /* --- Avisos: abajo, donde no tapan las acciones de la cabecera ----------------------------- */
 
 .avisos {
@@ -305,7 +356,17 @@
   max-width: calc(100vw - 2rem);
 }
 
+/* En el celular, abajo quedan los botones de las ventanas. */
+@media (max-width: 575px) {
+  .avisos {
+    top: 1rem;
+    bottom: auto;
+  }
+}
+
+/* Lo que queda debajo se puede pulsar; del aviso, solo su botón de cerrar. */
 .aviso {
+  pointer-events: none;
   border-left: 4px solid var(--gc-verde);
 }
 
@@ -318,6 +379,10 @@
 .aviso .ti {
   color: var(--gc-verde);
   font-size: 1.25rem;
+}
+
+.aviso .btn-close {
+  pointer-events: auto;
 }
 
 .aviso-error {

@@ -1,17 +1,11 @@
-{# Una fila de teléfono o correo. formsets.js la oculta y marca DELETE al quitarla. #}
-<div class="row g-2 mb-2 align-items-start" data-fila>
+{# Una fila de teléfono o correo. Al quitarla, formsets.js marca DELETE y app.css la oculta. #}
+<div class="fila" data-fila>
   {% for campo in fila.visible_fields %}
     {% if campo.name == "DELETE" %}
-      <div class="col-auto">
-        <span hidden>{{ campo }}</span>
-        <button type="button" class="btn btn-outline-danger" data-quitar>Quitar</button>
-      </div>
+      <span hidden>{{ campo }}</span>
+      <button type="button" class="btn btn-icon btn-outline-danger" data-quitar aria-label="Quitar" title="Quitar" data-bs-toggle="tooltip"><i class="ti ti-trash" aria-hidden="true"></i></button>
     {% else %}
-      <div class="col">
-        <label class="visually-hidden" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-        {{ campo }}
-        {% for error in campo.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-      </div>
+      <div class="fila-{{ campo.name }}">{% include "components/campo.html" with etiqueta_oculta=True %}</div>
     {% endif %}
   {% endfor %}
 </div>

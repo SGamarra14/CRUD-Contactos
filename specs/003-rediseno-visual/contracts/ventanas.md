@@ -7,7 +7,7 @@ Cómo se comunican el navegador y las vistas cuando una pantalla se abre en una 
 | Elemento | Valor |
 |----------|-------|
 | Abrir | Enlace normal con `href`, `hx-boost="true"` y destino `#ventana-contenido` |
-| Enviar | `<form method="post">` normal; con foto, su `enctype`. La ventana aplica `hx-boost` a todo lo que contiene |
+| Enviar | `<form method="post" action="{{ request.path }}">`; sin `action` se enviaría a la página de atrás. Con foto, su `enctype`. La ventana aplica `hx-boost` a todo lo que contiene |
 | `HX-Request: true` | Lo envía HTMX. Es lo único que distingue una ventana de una página |
 | `X-CSRFToken` | En `hx-headers` de la ventana. El formulario lleva además su campo oculto |
 

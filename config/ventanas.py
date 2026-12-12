@@ -23,7 +23,7 @@ def mostrar(request, plantilla, contexto, *, con_errores=False):
     ventana = es_ventana(request)
     marco = "components/modal.html" if ventana else "base_ventana.html"
     estado = 422 if ventana and con_errores else 200
-    return render(request, plantilla, {**contexto, "marco": marco}, status=estado)
+    return render(request, plantilla, {**contexto, "marco": marco, "en_ventana": ventana}, status=estado)
 
 
 def terminar(request, texto, destino, *argumentos, nivel=messages.SUCCESS):

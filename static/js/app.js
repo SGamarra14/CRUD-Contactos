@@ -58,6 +58,15 @@ for (const foto of document.querySelectorAll("img[data-foto]")) {
   if (foto.complete && !foto.naturalWidth) foto.remove();
 }
 
+// La foto elegida se muestra antes de guardarla.
+document.addEventListener("change", ({ target }) => {
+  if (!target.matches('input[type="file"]') || !target.files.length) return;
+  const vista = target.closest("form").querySelector("[data-vista-previa]");
+  vista.src = URL.createObjectURL(target.files[0]);
+  vista.alt = "Foto elegida";
+  vista.hidden = false;
+});
+
 // --- Ventana ------------------------------------------------------------------------------------
 // Tabler atrapa el foco y la cierra con Escape. Aquí: abrirla, proteger lo escrito y devolver el foco.
 
@@ -69,7 +78,10 @@ function prepararVentana(ventana) {
   let hayCambios = false;
 
   function enfocar() {
-    contenido.querySelector('[aria-invalid="true"], #ventana-titulo')?.focus();
+    const conError = [...contenido.querySelectorAll('[aria-invalid="true"]')];
+    // Una fila quitada sigue en el formulario, oculta.
+    const primero = conError.find((campo) => campo.checkVisibility());
+    (primero ?? document.getElementById("ventana-titulo"))?.focus();
   }
 
   // Por su dirección y no por el elemento, porque al refrescar la vista se reemplaza por otro igual.

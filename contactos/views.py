@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.ip import obtener_ip
-from config.ventanas import mostrar
+from config.ventanas import mostrar, terminar
 from contactos import selectores, services
 from contactos.forms import BuscarForm, ContactoForm, CorreoFormSet, TelefonoFormSet
 from contactos.historial import entradas_de, fotos_de
@@ -114,15 +114,15 @@ def _ya_no_disponible(request, contacto_id):
     contacto = selectores.recien_eliminado(request.user, contacto_id)
     if contacto is None:
         raise Http404
-    messages.error(request, "Este contacto ya no está disponible. No se guardó ningún cambio.")
-    return redirect("contactos:tablero", contacto.tipo)
+    texto = "Este contacto ya no está disponible. No se guardó ningún cambio."
+    return terminar(request, texto, "contactos:tablero", contacto.tipo, nivel=messages.ERROR)
 
 
-def _atender_formulario(request, *, tipo, guardar, mensaje, contacto=None):
+def _atender_formulario(request, *, tipo, guardar, titulo, contacto=None):
     """Muestra o procesa el formulario, el mismo para crear y para editar."""
     enviado = request.method == "POST"
     datos, archivos = (request.POST, request.FILES) if enviado else (None, None)
-    contexto = {"tipo": tipo, "contacto": contacto}
+    contexto = {"tipo": tipo, "titulo": titulo, "contacto": contacto}
     telefonos_actuales = correos_actuales = None
     if contacto:
         # Antes de llenar el formulario, que modifica el objeto en memoria.
@@ -161,9 +161,8 @@ def _atender_formulario(request, *, tipo, guardar, mensaje, contacto=None):
         except ValidationError as error:
             formulario.add_error(None, error)
         else:
-            messages.success(request, mensaje)
-            return redirect("contactos:ficha", guardado.pk)
-    return render(request, "contactos/formulario.html", contexto)
+            return terminar(request, f"{tipo.label} guardado.", "contactos:ficha", guardado.pk)
+    return mostrar(request, "contactos/formulario.html", contexto, con_errores=enviado)
 
 
 @require_http_methods(["GET", "POST"])
@@ -174,7 +173,7 @@ def crear(request, tipo):
         request,
         tipo=tipo,
         guardar=partial(services.crear_contacto, tipo=tipo),
-        mensaje="Contacto creado.",
+        titulo=f"Nuevo {tipo.label.lower()}",
     )
 
 
@@ -186,11 +185,12 @@ def editar(request, contacto_id):
         if request.method == "POST":
             return _ya_no_disponible(request, contacto_id)
         raise
+    tipo = Tipo(contacto.tipo)
     return _atender_formulario(
         request,
-        tipo=Tipo(contacto.tipo),
+        tipo=tipo,
         guardar=partial(services.editar_contacto, contacto_id),
-        mensaje="Cambios guardados.",
+        titulo=f"Editar {tipo.label.lower()}",
         contacto=contacto,
     )
 
