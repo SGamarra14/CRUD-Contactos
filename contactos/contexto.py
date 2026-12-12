@@ -35,7 +35,7 @@ def secciones_de(request):
     if es_admin(request.user):
         secciones += [
             _seccion(request, "usuarios", "Usuarios", "user-cog", reverse("usuarios")),
-            _seccion(request, "auditoria", "Auditoría", "history", reverse("admin:index")),
+            _seccion(request, "auditoria", "Auditoría", "history", reverse("auditoria_inicio")),
         ]
     return secciones
 

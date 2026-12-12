@@ -10,7 +10,7 @@ from config.ip import obtener_ip
 from contactos.forms import BuscarForm, ConEstilo
 from contactos.permisos import CODIGOS, Accion, codigo
 from contactos.validadores import Tipo
-from cuentas import services
+from cuentas import auditoria, services
 from cuentas.models import Usuario
 
 
@@ -122,3 +122,35 @@ class FormularioPermisos(forms.Form):
                 for accion in Accion
             ]
             yield {"tipo": tipo, "casillas": casillas}
+
+
+class ElegirPersona(forms.ModelChoiceField):
+    """En la dirección va el número de la cuenta, y no su correo, que es un dato personal."""
+
+    def label_from_instance(self, cuenta):
+        nombre = cuenta.get_full_name()
+        return f"{nombre} ({cuenta.email})" if nombre else cuenta.email
+
+
+class FiltrosAuditoria(ConEstilo, forms.Form):
+    desde = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    hasta = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    usuario = ElegirPersona(
+        queryset=None, label="Hecho por", required=False, empty_label="Cualquier persona"
+    )
+    accion = forms.ChoiceField(label="Acción", required=False)
+
+    def __init__(self, *args, pestana, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["usuario"].queryset = auditoria.autores(pestana)
+        if acciones := auditoria.acciones(pestana):
+            self.fields["accion"].choices = [("", "Cualquier acción"), *acciones]
+        else:
+            del self.fields["accion"]
+
+    def clean(self):
+        datos = super().clean()
+        desde, hasta = datos.get("desde"), datos.get("hasta")
+        if desde and hasta and desde > hasta:
+            self.add_error("hasta", "Debe ser igual o posterior a la fecha de inicio.")
+        return datos

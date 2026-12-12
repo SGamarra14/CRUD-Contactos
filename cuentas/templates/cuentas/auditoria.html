@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load componentes %}
+{% block titulo %}Auditoría: {{ pestana.label }}{% endblock %}
+{% block encabezado %}Auditoría{% endblock %}
+{% block subtitulo %}{{ pagina.paginator.count }} cambio{{ pagina.paginator.count|pluralize }}{% endblock %}
+{% block contenido %}
+  <div class="card">
+    <div class="card-header">
+      <ul class="nav nav-tabs card-header-tabs">
+        {% for opcion in pestanas %}
+          <li class="nav-item">
+            <a class="nav-link{% if opcion == pestana %} active{% endif %}" href="{% url 'auditoria' opcion %}"{% if opcion == pestana %} aria-current="page"{% endif %}>{{ opcion.label }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card-body">
+      <form method="get" action="{% url 'auditoria' pestana %}" novalidate>
+        <div class="row g-3">
+          {% for campo in filtros %}<div class="col-sm-6 col-lg-3">{% include "components/campo.html" %}</div>{% endfor %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button class="btn btn-outline-primary"><i class="ti ti-filter" aria-hidden="true"></i>Filtrar</button>
+          {% if hay_filtros %}<a class="btn btn-outline-secondary" href="{% url 'auditoria' pestana %}">Limpiar</a>{% endif %}
+        </div>
+      </form>
+    </div>
+    {% if registros %}
+      <table class="table table-hover table-vcenter card-table table-mobile-md">
+        <thead>
+          <tr>
+            <th scope="col">Fecha (hora de Lima)</th>
+            <th scope="col">Hecho por</th>
+            <th scope="col">Acción</th>
+            <th scope="col">Afectado</th>
+            <th scope="col">IP</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for registro in registros %}
+            <tr>
+              <td data-label="Fecha (hora de Lima)" class="text-nowrap">{{ registro.fecha|date:"d/m/Y H:i:s" }}</td>
+              <td data-label="Hecho por" class="celda-larga">{% include "cuentas/_quien.html" with nombre=registro.autor detalle=registro.autor_detalle %}</td>
+              <td data-label="Acción">{% badge_accion registro.accion registro.accion_texto %}</td>
+              <td data-label="Afectado" class="celda-larga">{% include "cuentas/_quien.html" with nombre=registro.afectado detalle=registro.afectado_detalle %}</td>
+              <td data-label="IP" class="text-nowrap">{{ registro.ip }}</td>
+              <td></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% elif hay_filtros %}
+      {% include "components/empty_state.html" with icono="search-off" titulo="Ningún cambio cumple todos los filtros." texto="Amplía las fechas o quita algún filtro." %}
+    {% else %}
+      {% include "components/empty_state.html" with icono="history" titulo="Todavía no hay cambios registrados." %}
+    {% endif %}
+  </div>
+  {% include "components/paginacion.html" %}
+{% endblock %}

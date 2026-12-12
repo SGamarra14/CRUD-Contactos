@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from cuentas import views
+from cuentas import views, views_auditoria
 
 urlpatterns = [
     path("entrar/", views.Entrar.as_view(), name="entrar"),
@@ -28,4 +28,6 @@ urlpatterns = [
         )
         for nombre in views.OPERACIONES
     ],
+    path("auditoria/", views_auditoria.inicio, name="auditoria_inicio"),
+    path("auditoria/<str:pestana>/", views_auditoria.listado, name="auditoria"),
 ]

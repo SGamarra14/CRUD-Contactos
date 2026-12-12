@@ -1,0 +1,3 @@
+{# Una persona o un contacto de la auditoría: nombre y, debajo, lo que lo distingue. #}
+<div class="recortado" title="{{ nombre }}">{{ nombre }}</div>
+{% if detalle and detalle != nombre %}<div class="recortado text-secondary small">{{ detalle }}</div>{% endif %}
