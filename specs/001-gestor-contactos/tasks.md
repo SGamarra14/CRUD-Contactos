@@ -172,7 +172,7 @@ comprobar que un usuario normal no puede
 
 **Purpose**: comprobar lo que cruza todo el sistema y cerrar la documentación
 
-- [ ] T043 Probar en `config/tests/test_acceso_global.py` que toda ruta registrada, salvo `/entrar/`, exige sesión, y que las de administrador responden 403 a un usuario normal; la prueba recorre las rutas del proyecto para detectar las que se agreguen después (FR-003, FR-008, SC-002, SC-003)
+- [X] T043 Probar en `config/tests/test_acceso_global.py` que toda ruta registrada, salvo `/entrar/`, exige sesión, y que las de administrador responden 403 a un usuario normal; la prueba recorre las rutas del proyecto para detectar las que se agreguen después (FR-003, FR-008, SC-002, SC-003)
 - [ ] T044 [P] Probar en `config/tests/test_privacidad.py` que un error real de PostgreSQL no escribe documentos, teléfonos ni correos en el log (FR-030)
 - [ ] T045 [P] Probar en `contactos/tests/test_auditoria_completa.py` que crear, editar, eliminar y restaurar dejan exactamente un registro cada uno, con el estado anterior y posterior (FR-044, FR-045, SC-004)
 - [ ] T046 Completar `README.md`: puesta en marcha, reglas de negocio y su porqué, decisiones principales, trabajo con la IA y mejoras pendientes (principio IX)
