@@ -82,8 +82,9 @@ Dependencias, todas aprobadas en el plan:
   para crear extensiones en ella; el dueño de la base lo tiene.
 - **Índices**: un índice normal no sirve para buscar texto en medio de un campo. Por eso no se crean índices
   sobre `nombres` y `apellidos` para buscar, sino uno para ordenar el listado y otro para el documento. Con
-  5 000 contactos, recorrer la tabla debería bastar; la prueba de rendimiento lo confirmará.
-- **Si no bastara**: índices `pg_trgm`, documentándolo aquí.
+  5 000 contactos, recorrer la tabla basta: en el equipo de desarrollo, buscar por cada campo y mostrar el listado
+  tarda menos de 0,1 segundos (`contactos/tests/test_rendimiento.py`; SC-006 admite 1 segundo).
+- **Si la cantidad creciera mucho**: índices `pg_trgm`. Hoy no se necesitan.
 - **Descartado**: búsqueda de texto completo de PostgreSQL (encuentra palabras, no fragmentos).
 
 ## R7. Texto buscado fuera de la URL
