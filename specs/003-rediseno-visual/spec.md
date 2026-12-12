@@ -12,6 +12,9 @@ Esta especificación cambia cómo se ve y se recorre el sistema de la [001](../0
 [002](../002-permisos-por-tipo/spec.md). Sus reglas siguen vigentes, salvo las que indica
 [Requisitos que cambian](#requisitos-que-cambian). La numeración de requisitos y criterios continúa la de ambas.
 
+> **Entrega parcial al 2026-12-12.** Están implementadas las historias 1 y 2. Las de usuarios, auditoría y panel técnico
+> (3 a 5) quedaron pendientes por falta de tiempo: ver [tasks.md](tasks.md).
+
 ## Clarifications
 
 ### Session 2026-12-12
