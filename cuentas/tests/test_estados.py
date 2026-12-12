@@ -7,8 +7,8 @@ from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 
 from cuentas import services
-from cuentas.models import AuditoriaCuenta, Usuario
-from cuentas.tests.utiles import crear_admin, crear_usuario
+from cuentas.models import AuditoriaCuenta, AuditoriaPermisos, Usuario
+from cuentas.tests.utiles import CONTRASENA, crear_admin, crear_usuario
 
 IP = "198.51.100.9"
 
@@ -82,6 +82,33 @@ class TransicionesTests(TestCase):
                 cuenta.refresh_from_db()
                 self.assertEqual(cuenta.is_staff, es_admin)
                 self.assertEqual(AuditoriaCuenta.objects.first().accion, accion)
+
+    def test_dar_el_rol_retira_los_permisos_y_quitarlo_no_los_devuelve(self):
+        cuenta = crear_usuario(permisos=["ver_cliente", "editar_cliente"])
+        services.cambiar_rol(cuenta.pk, es_admin=True, actor=self.admin, ip=IP)
+        self.assertFalse(cuenta.user_permissions.exists())
+        registro = AuditoriaPermisos.objects.get()
+        self.assertEqual((registro.cuenta, registro.actor, registro.ip), (cuenta, self.admin, IP))
+        self.assertEqual(registro.permisos_antes, ["ver_cliente", "editar_cliente"])
+        self.assertEqual(registro.permisos_despues, [])
+
+        services.cambiar_rol(cuenta.pk, es_admin=False, actor=self.admin, ip=IP)
+        self.assertFalse(cuenta.user_permissions.exists())
+        self.assertEqual(AuditoriaPermisos.objects.count(), 1)
+
+    def test_los_demas_cambios_conservan_los_permisos(self):
+        cuenta = crear_usuario(permisos=["ver_cliente"])
+        contexto = {"actor": self.admin, "ip": IP}
+        services.bloquear(cuenta.pk, **contexto)
+        services.desbloquear(cuenta.pk, **contexto)
+        services.desactivar(cuenta.pk, **contexto)
+        services.reactivar(cuenta.pk, **contexto)
+        services.cambiar_contrasena(cuenta.pk, contrasena=f"otra-{CONTRASENA}", **contexto)
+        services.editar_cuenta(
+            cuenta.pk, correo="nuevo@example.com", nombres="Rosa", apellidos="Quispe", **contexto
+        )
+        self.assertEqual(cuenta.user_permissions.get().codename, "ver_cliente")
+        self.assertFalse(AuditoriaPermisos.objects.exists())
 
     def test_dejar_el_mismo_rol_no_registra_nada(self):
         services.cambiar_rol(self.admin.pk, es_admin=True, actor=self.admin, ip=IP)

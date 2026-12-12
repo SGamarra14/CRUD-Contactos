@@ -18,6 +18,10 @@ class Tipo(models.TextChoices):
     CLIENTE = "cliente", "Cliente"
     PROVEEDOR = "proveedor", "Proveedor"
 
+    @property
+    def plural(self):
+        return {"cliente": "Clientes", "proveedor": "Proveedores"}[self]
+
 
 # --- Nombres ---------------------------------------------------------------------------------
 

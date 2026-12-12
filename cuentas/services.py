@@ -3,6 +3,7 @@ from enum import Enum, auto
 
 from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.hashers import make_password
+from django.contrib.auth.models import Permission
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -10,7 +11,8 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from cuentas.models import AuditoriaCuenta, Usuario
+from contactos.permisos import CODIGOS, tipos_sin_ver
+from cuentas.models import AuditoriaCuenta, AuditoriaPermisos, Usuario
 
 Accion = AuditoriaCuenta.Accion
 Origen = AuditoriaCuenta.Origen
@@ -245,7 +247,11 @@ def reactivar(cuenta_id, *, actor, ip):
 
 @transaction.atomic
 def cambiar_rol(cuenta_id, *, es_admin, actor, ip):
-    """No cierra las sesiones: el rol se comprueba en cada petición, así que rige de inmediato."""
+    """No cierra las sesiones: el rol se comprueba en cada petición, así que rige de inmediato.
+
+    Un administrador no necesita permisos asignados. Se retiran al darle el rol para que no los
+    recupere, sin que nadie lo decida, si algún día deja de tenerlo.
+    """
     _exigir_permiso(actor, Origen.WEB)
     cuenta, es_el_ultimo = _reservar(cuenta_id)
     if cuenta.is_staff == es_admin:
@@ -256,6 +262,46 @@ def cambiar_rol(cuenta_id, *, es_admin, actor, ip):
     cuenta.save(update_fields=["is_staff"])
     accion = Accion.DAR_ADMIN if es_admin else Accion.QUITAR_ADMIN
     _registrar(cuenta, accion, actor=actor, ip=ip, origen=Origen.WEB)
+    if es_admin:
+        _guardar_permisos(cuenta, [], actor=actor, ip=ip)
+
+
+def _guardar_permisos(cuenta, codigos, *, actor, ip):
+    """Deja en la cuenta, ya reservada, exactamente esos permisos. Sin cambios, no hace nada."""
+    # Se leen de la tabla: Django recuerda en `cuenta` los que ya consultó, quizá antes de reservarla.
+    asignados = set(cuenta.user_permissions.values_list("codename", flat=True))
+    antes = [codigo for codigo in CODIGOS if codigo in asignados]
+    despues = [codigo for codigo in CODIGOS if codigo in codigos]
+    if despues == antes:
+        return
+    cuenta.user_permissions.set(
+        Permission.objects.filter(content_type__app_label="contactos", codename__in=despues)
+    )
+    AuditoriaPermisos.objects.create(
+        cuenta=cuenta, actor=actor, ip=ip, permisos_antes=antes, permisos_despues=despues
+    )
+
+
+@transaction.atomic
+def asignar_permisos(cuenta_id, codigos, *, actor, ip):
+    """Reemplaza todos los permisos de un usuario por los indicados, como "ver_cliente".
+
+    No cierra las sesiones: los permisos se consultan en cada petición.
+    """
+    _exigir_permiso(actor, Origen.WEB)
+    cuenta, _ = _reservar(cuenta_id)
+    if cuenta.is_staff:
+        raise ValidationError("Un administrador ya tiene todos los permisos.")
+    if not set(codigos) <= set(CODIGOS):
+        raise ValidationError("Hay un permiso desconocido.")
+    if sin_ver := tipos_sin_ver(codigos):
+        raise ValidationError(
+            [
+                f"Para agregar, editar o eliminar {tipo.plural.lower()} hay que marcar también ver."
+                for tipo in sin_ver
+            ]
+        )
+    _guardar_permisos(cuenta, codigos, actor=actor, ip=ip)
 
 
 @transaction.atomic
