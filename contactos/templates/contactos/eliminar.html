@@ -1,12 +1,8 @@
-{% extends "base.html" %}
+{% extends "components/confirmacion.html" %}
 {% block titulo %}Eliminar contacto{% endblock %}
-{% block cabecera %}{% endblock %}
-{% block contenido %}
-  <h1 class="h3 mb-3">Eliminar contacto</h1>
-  <form method="post" class="bg-white border rounded p-3">
-    {% csrf_token %}
-    <p>¿Eliminar a <strong>{{ contacto }}</strong>? Dejará de verse en el listado para todo el equipo.</p>
-    <button class="btn btn-danger">Eliminar</button>
-    <a class="btn btn-link" href="{% url 'contactos:ficha' contacto.pk %}">Cancelar</a>
-  </form>
+{% block encabezado %}Eliminar contacto{% endblock %}
+{% block pregunta %}
+  <p class="mb-0">¿Eliminar a <strong>{{ contacto }}</strong>? Dejará de verse en el listado para todo el equipo.</p>
 {% endblock %}
+{% block cancelar %}{% url 'contactos:ficha' contacto.pk as ruta %}{% include "components/cancelar.html" %}{% endblock %}
+{% block boton %}<i class="ti ti-trash" aria-hidden="true"></i>Eliminar{% endblock %}

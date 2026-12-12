@@ -33,7 +33,7 @@
     {% url 'contactos:historial' contacto.pk as ruta %}
     {% accion "administrar" contacto.tipo ruta "Historial" "history" destino="pagina" %}
     {% url 'contactos:eliminar' contacto.pk as ruta %}
-    {% accion "eliminar" contacto.tipo ruta "Eliminar" "trash" "btn-outline-danger" destino="pagina" %}
+    {% accion "eliminar" contacto.tipo ruta "Eliminar" "trash" "btn-outline-danger" %}
     {% url 'contactos:editar' contacto.pk as ruta %}
     {% accion "editar" contacto.tipo ruta "Editar" "pencil" "btn-primary" %}
   </div>

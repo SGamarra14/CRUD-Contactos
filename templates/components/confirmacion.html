@@ -1,0 +1,12 @@
+{# Pide confirmar una acción, como ventana o como página. Cada plantilla llena los bloques. #}
+{% extends marco %}
+{% block cuerpo %}
+  <form method="post" action="{{ request.path }}">
+    {% csrf_token %}
+    <div class="modal-body">{% block pregunta %}{% endblock %}</div>
+    <div class="modal-footer">
+      {% block cancelar %}{% endblock %}
+      <button class="btn {% block clase %}btn-danger{% endblock %}">{% block boton %}{% endblock %}</button>
+    </div>
+  </form>
+{% endblock %}

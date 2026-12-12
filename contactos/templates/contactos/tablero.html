@@ -63,7 +63,7 @@
                     {% url 'contactos:editar' contacto.pk as ruta %}
                     {% accion "editar" tipo ruta "Editar" "pencil" solo_icono=True destino="ventana" %}
                     {% url 'contactos:eliminar' contacto.pk as ruta %}
-                    {% accion "eliminar" tipo ruta "Eliminar" "trash" "btn-outline-danger" solo_icono=True %}
+                    {% accion "eliminar" tipo ruta "Eliminar" "trash" "btn-outline-danger" solo_icono=True destino="ventana" %}
                   </div>
                 </td>
               </tr>

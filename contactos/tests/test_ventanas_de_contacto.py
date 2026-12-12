@@ -10,6 +10,7 @@ from contactos.tests.utiles import (
     filas,
     formulario_enviado,
     fotos_en_memoria,
+    guardar_contacto,
 )
 from cuentas.tests.utiles import crear_admin, crear_usuario
 
@@ -113,3 +114,31 @@ class VentanasTests(TestCase):
         respuesta = self.enviar(f"{self.ruta}editar/", dni=None, foto=None)
         texto = "Este contacto ya no está disponible. No se guardó ningún cambio."
         self.assertAviso(respuesta, texto, nivel="danger")
+
+    # --- Eliminar y restaurar ---
+
+    def test_eliminar_pide_confirmar_con_el_nombre(self):
+        self.entrar("eliminar")
+        ruta = f"{self.ruta}eliminar/"
+        ventana = self.client.get(ruta, headers=HTMX)
+        self.assertContains(ventana, "¿Eliminar a <strong>Rosa Quispe</strong>?")
+        self.assertContains(ventana, f'data-cancelar hx-boost="false" href="{self.ruta}"')
+        self.assertTrue(Contacto.objects.exists())
+        self.assertAviso(self.client.post(ruta, headers=HTMX), "Contacto eliminado.")
+        self.assertFalse(Contacto.objects.exists())
+        # Otra persona tenía abierta la misma ventana.
+        texto = "Este contacto ya no está disponible. No se guardó ningún cambio."
+        self.assertAviso(self.client.post(ruta, headers=HTMX), texto, nivel="danger")
+
+    def test_restaurar_cierra_y_avisa_tambien_si_no_se_puede(self):
+        services.eliminar_contacto(self.contacto.pk, usuario=self.admin, ip=IP)
+        self.client.force_login(self.admin)
+        ruta = f"{self.ruta}restaurar/"
+        self.assertContains(self.client.get(ruta, headers=HTMX), "Rosa Quispe")
+        otro = guardar_contacto(self.admin)
+        texto = "No se restauró el contacto. Ya existe un cliente con este DNI."
+        self.assertAviso(self.client.post(ruta, headers=HTMX), texto, nivel="danger")
+        otro.delete()
+        self.assertAviso(self.client.post(ruta, headers=HTMX), "Contacto restaurado.")
+        texto = "Este contacto ya no está entre los eliminados."
+        self.assertAviso(self.client.post(ruta, headers=HTMX), texto, nivel="danger")

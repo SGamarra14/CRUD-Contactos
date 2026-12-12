@@ -103,7 +103,7 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
 ## R31. Componentes
 
 - **Decisión**: en `templates/components/`: `badge`, `avatar`, `marca`, `campo`, `boton_accion`, `cancelar`,
-  `persona`, `y_mas`, `empty_state`, `toast`, `paginacion`, `ventana`, `modal` y `confirmacion`.
+  `persona`, `y_mas`, `empty_state`, `toast`, `paginacion`, `ventana`, `modal`, `confirmacion` y `cambio`.
 - **Una sola plantilla para las etiquetas**: `badge_tipo`, `badge_estado`, `badge_rol` y `badge_accion` son etiquetas de
   plantilla que eligen el color, pero comparten el HTML. Con un archivo por cada una, el mismo marcado se repetiría.
 - **Se añaden** a los que pidió el solicitante, porque se usan en varias pantallas: las etiquetas de rol y de acción, la

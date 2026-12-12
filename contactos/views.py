@@ -203,15 +203,14 @@ def editar(request, contacto_id):
 def eliminar(request, contacto_id):
     if request.method == "GET":
         contacto = _contacto(request, contacto_id, Accion.ELIMINAR)
-        return render(request, "contactos/eliminar.html", {"contacto": contacto})
+        return mostrar(request, "contactos/eliminar.html", {"contacto": contacto})
     try:
         contacto = services.eliminar_contacto(
             contacto_id, usuario=request.user, ip=obtener_ip(request)
         )
     except services.ContactoNoDisponible:
         return _ya_no_disponible(request, contacto_id)
-    messages.success(request, "Contacto eliminado.")
-    return redirect("contactos:tablero", contacto.tipo)
+    return terminar(request, "Contacto eliminado.", "contactos:tablero", contacto.tipo)
 
 
 @require_GET
@@ -239,7 +238,7 @@ def borrar_foto(request, contacto_id, foto_id):
         if foto is None or not foto.se_puede_borrar:
             raise Http404
         contexto = {"contacto": contacto, "foto": foto}
-        return render(request, "contactos/borrar_foto.html", contexto)
+        return mostrar(request, "contactos/borrar_foto.html", contexto)
     try:
         services.borrar_foto_anterior(
             contacto_id, str(foto_id), usuario=request.user, ip=obtener_ip(request)
@@ -270,14 +269,13 @@ def restaurar(request, contacto_id):
     if request.method == "GET":
         if not contacto.deleted_at:
             raise Http404
-        return render(request, "contactos/restaurar.html", {"contacto": contacto})
+        return mostrar(request, "contactos/restaurar.html", {"contacto": contacto})
     try:
         services.restaurar_contacto(contacto_id, usuario=request.user, ip=obtener_ip(request))
     except services.ContactoNoDisponible:
-        messages.error(request, "Este contacto ya no está entre los eliminados.")
+        motivo = "Este contacto ya no está entre los eliminados."
     except services.DniOcupado as error:
-        messages.error(request, f"No se restauró el contacto. {error}")
+        motivo = f"No se restauró el contacto. {error}"
     else:
-        messages.success(request, "Contacto restaurado.")
-        return redirect("contactos:ficha", contacto_id)
-    return redirect("contactos:eliminados")
+        return terminar(request, "Contacto restaurado.", "contactos:ficha", contacto_id)
+    return terminar(request, motivo, "contactos:eliminados", nivel=messages.ERROR)

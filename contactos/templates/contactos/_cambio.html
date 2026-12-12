@@ -1,0 +1,26 @@
+{# Los datos de un contacto antes y después de un cambio. En pantallas pequeñas, uno debajo del otro. #}
+{% if entrada.registro.foto_borrada %}
+  <p class="mb-0">Se borró una foto anterior. Los datos del contacto no cambiaron.</p>
+{% else %}
+  <table class="table table-mobile-md antes-despues mb-0">
+    <thead><tr><th scope="col">Dato</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
+    <tbody>
+      {% for fila in entrada.filas %}
+        <tr{% if fila.cambio %} class="cambio"{% endif %}>
+          <th scope="row">{{ fila.etiqueta }}{% if fila.cambio %}{% include "components/cambio.html" %}{% endif %}</th>
+          <td>{% for valor in fila.antes %}<div>{{ valor }}</div>{% endfor %}</td>
+          <td>{% for valor in fila.despues %}<div>{{ valor }}</div>{% endfor %}</td>
+        </tr>
+      {% endfor %}
+      <tr{% if entrada.cambio_la_foto %} class="cambio"{% endif %}>
+        <th scope="row">Foto{% if entrada.cambio_la_foto %}{% include "components/cambio.html" %}{% endif %}</th>
+        {% if entrada.cambio_la_foto %}
+          <td>{% include "contactos/_foto_del_historial.html" with foto=entrada.foto_antes momento="anterior" %}</td>
+          <td>{% include "contactos/_foto_del_historial.html" with foto=entrada.foto_despues momento="nueva" %}</td>
+        {% else %}
+          <td colspan="2">Sin cambios</td>
+        {% endif %}
+      </tr>
+    </tbody>
+  </table>
+{% endif %}

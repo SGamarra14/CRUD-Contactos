@@ -1,14 +1,16 @@
-{% extends "base.html" %}
+{% extends "components/confirmacion.html" %}
+{% load componentes %}
 {% block titulo %}Restaurar contacto{% endblock %}
-{% block cabecera %}{% endblock %}
-{% block contenido %}
-  <h1 class="h3 mb-3">Restaurar contacto</h1>
-  <form method="post" class="bg-white border rounded p-3">
-    {% csrf_token %}
-    <p>¿Restaurar a <strong>{{ contacto }}</strong>, con DNI {{ contacto.dni }}? Volverá al listado con todos sus datos.</p>
-    <img class="rounded border mb-3" style="max-width: 12rem; max-height: 12rem"
-         src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}">
-    <button class="btn btn-primary">Restaurar</button>
-    <a class="btn btn-link" href="{% url 'contactos:eliminados' %}">Cancelar</a>
-  </form>
+{% block encabezado %}Restaurar contacto{% endblock %}
+{% block pregunta %}
+  <div class="ficha">
+    <div class="foto-grande">
+      {% avatar contacto.nombres contacto.apellidos %}
+      <img src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}" data-foto>
+    </div>
+    <p class="mb-0">¿Restaurar a <strong>{{ contacto }}</strong>, con DNI {{ contacto.dni }}? Volverá al listado con todos sus datos.</p>
+  </div>
 {% endblock %}
+{% block cancelar %}{% url 'contactos:eliminados' as ruta %}{% include "components/cancelar.html" %}{% endblock %}
+{% block clase %}btn-primary{% endblock %}
+{% block boton %}<i class="ti ti-arrow-back-up" aria-hidden="true"></i>Restaurar{% endblock %}

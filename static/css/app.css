@@ -264,6 +264,52 @@
   }
 }
 
+.antes-despues {
+  table-layout: fixed;
+}
+
+.antes-despues td {
+  overflow-wrap: anywhere;
+}
+
+.cambio {
+  --tblr-table-bg: var(--gc-azul-fondo);
+}
+
+.cambio .etiqueta {
+  background: var(--gc-superficie);
+}
+
+/* Con las filas apiladas no hay encabezado de columna: cada celda dice cuál es. */
+@media (max-width: 767px) {
+  .antes-despues th {
+    padding-bottom: 0;
+    border: 0;
+  }
+
+  .antes-despues td::before {
+    color: var(--gc-texto-suave);
+    font-size: 0.75rem;
+    font-weight: 500;
+    content: "Antes";
+  }
+
+  .antes-despues td + td::before {
+    content: "Después";
+  }
+
+  .antes-despues td[colspan]::before {
+    content: none;
+  }
+}
+
+.foto-historial {
+  max-width: 8rem;
+  max-height: 8rem;
+  border: 1px solid var(--gc-borde);
+  border-radius: var(--gc-radio);
+}
+
 .acciones {
   display: flex;
   gap: 0.25rem;

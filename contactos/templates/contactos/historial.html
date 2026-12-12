@@ -1,53 +1,31 @@
 {% extends "base.html" %}
+{% load componentes %}
 {% block titulo %}Historial de {{ contacto }}{% endblock %}
-{% block cabecera %}{% endblock %}
+{% block encabezado %}Historial de {{ contacto }}{% endblock %}
+{% block subtitulo %}{{ entradas|length }} cambio{{ entradas|length|pluralize }}, del más reciente al más antiguo{% endblock %}
+{% block acciones %}
+  {% if contacto.deleted_at %}
+    <a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}"><i class="ti ti-arrow-left" aria-hidden="true"></i>Volver a eliminados</a>
+    {% url 'contactos:restaurar' contacto.pk as ruta %}
+    {% accion "administrar" contacto.tipo ruta "Restaurar" "arrow-back-up" "btn-primary" %}
+  {% else %}
+    <a class="btn btn-outline-secondary" href="{% url 'contactos:ficha' contacto.pk %}"><i class="ti ti-arrow-left" aria-hidden="true"></i>Volver a la ficha</a>
+  {% endif %}
+{% endblock %}
 {% block contenido %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Historial de {{ contacto }}</h1>
-    {% if contacto.deleted_at %}
-      <div class="d-flex gap-2">
-        <a class="btn btn-primary" href="{% url 'contactos:restaurar' contacto.pk %}">Restaurar</a>
-        <a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}">Volver a eliminados</a>
-      </div>
-    {% else %}
-      <a class="btn btn-outline-secondary" href="{% url 'contactos:ficha' contacto.pk %}">Volver a la ficha</a>
-    {% endif %}
-  </div>
   {% for entrada in entradas %}{% with registro=entrada.registro %}
-    <section class="bg-white border rounded p-3 mb-3">
-      <h2 class="h5">{{ registro.get_accion_display }}</h2>
-      <p class="text-secondary small">
-        {{ registro.created_at|date:"d/m/Y H:i:s" }} (hora de Lima), por {{ registro.usuario }} desde {{ registro.ip }}
-      </p>
-      {% if registro.foto_borrada %}
-        <p class="mb-0">Se borró una foto anterior. Los datos del contacto no cambiaron.</p>
-      {% else %}
-      <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-          <thead><tr><th scope="col">Dato</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
-          <tbody>
-            {% for fila in entrada.filas %}
-              <tr{% if fila.cambio %} class="table-warning"{% endif %}>
-                <th scope="row">{{ fila.etiqueta }}{% if fila.cambio %}<span class="visually-hidden"> (cambió)</span>{% endif %}</th>
-                <td class="text-break">{% for valor in fila.antes %}<div>{{ valor }}</div>{% endfor %}</td>
-                <td class="text-break">{% for valor in fila.despues %}<div>{{ valor }}</div>{% endfor %}</td>
-              </tr>
-            {% endfor %}
-            <tr{% if entrada.cambio_la_foto %} class="table-warning"{% endif %}>
-              <th scope="row">Foto{% if entrada.cambio_la_foto %}<span class="visually-hidden"> (cambió)</span>{% endif %}</th>
-              {% if entrada.cambio_la_foto %}
-                <td>{% include "contactos/_foto_del_historial.html" with foto=entrada.foto_antes momento="anterior" %}</td>
-                <td>{% include "contactos/_foto_del_historial.html" with foto=entrada.foto_despues momento="nueva" %}</td>
-              {% else %}
-                <td colspan="2">Sin cambios</td>
-              {% endif %}
-            </tr>
-          </tbody>
-        </table>
+    <section class="card mb-3">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">{% badge_accion registro.accion registro.get_accion_display %}</h2>
+          <p class="text-secondary small mb-0">
+            {{ registro.created_at|date:"d/m/Y H:i:s" }} (hora de Lima), por {{ registro.usuario }} desde {{ registro.ip }}
+          </p>
+        </div>
       </div>
-      {% endif %}
+      <div class="card-body">{% include "contactos/_cambio.html" %}</div>
     </section>
   {% endwith %}{% empty %}
-    <p>Este contacto no tiene cambios registrados.</p>
+    <div class="card">{% include "components/empty_state.html" with icono="history" titulo="Este contacto no tiene cambios registrados." %}</div>
   {% endfor %}
 {% endblock %}

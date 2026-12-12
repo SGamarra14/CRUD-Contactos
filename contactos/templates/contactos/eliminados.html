@@ -30,7 +30,7 @@
                     {% url 'contactos:historial' contacto.pk as ruta %}
                     {% accion "administrar" contacto.tipo ruta "Historial" "history" solo_icono=True %}
                     {% url 'contactos:restaurar' contacto.pk as ruta %}
-                    {% accion "administrar" contacto.tipo ruta "Restaurar" "restore" solo_icono=True %}
+                    {% accion "administrar" contacto.tipo ruta "Restaurar" "arrow-back-up" solo_icono=True destino="ventana" %}
                   </div>
                 </td>
               </tr>
