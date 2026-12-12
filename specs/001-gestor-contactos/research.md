@@ -5,7 +5,8 @@ phonenumbers 9.0.45.
 
 ## R1. Stack
 
-- **Decisión**: Django 5.2 LTS, PostgreSQL 16+, plantillas de Django y Bootstrap 5 local.
+- **Decisión**: Django 5.2 LTS, PostgreSQL 16+, plantillas de Django y Bootstrap 5 local. → 003: Tabler y HTMX desde un
+  CDN reemplazan a Bootstrap local (R25).
 - **Por qué**: Django trae sesiones, CSRF, hash de contraseñas, formularios y admin, que cubren casi todo lo
   pedido. La versión LTS recibe correcciones de seguridad por más tiempo que las intermedias.
 - **Descartado**: Django 6.x (más reciente, pero no LTS); SQLite en desarrollo (no impone las mismas
