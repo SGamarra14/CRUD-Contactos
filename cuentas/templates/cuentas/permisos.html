@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Permisos de {{ cuenta }}{% endblock %}
+{% block contenido %}
+  <h1 class="h3 mb-1">Permisos</h1>
+  <p class="text-secondary">{{ cuenta.get_full_name }} ({{ cuenta.email }})</p>
+  {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+  {% for error in formulario.permisos.errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+  {% if cuenta.is_staff %}
+    <p class="bg-white border rounded p-3">Es administrador: tiene todos los permisos, sin que haya que asignarlos.</p>
+  {% else %}
+    <form method="post" class="bg-white border rounded p-3">
+      {% csrf_token %}
+      <div class="table-responsive">
+        <table class="table align-middle text-center" id="matriz">
+          <thead>
+            <tr>
+              <th scope="col" class="text-start">Contactos</th>
+              {% for accion in formulario.acciones %}<th scope="col">{{ accion.label }}</th>{% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in formulario.filas %}
+              <tr>
+                <th scope="row" class="text-start">{{ fila.tipo.plural }}</th>
+                {% for casilla in fila.casillas %}
+                  <td>
+                    <input class="form-check-input" type="checkbox" name="permisos" value="{{ casilla.codigo }}"
+                           aria-label="{{ casilla.etiqueta }}"{% if casilla.es_ver %} data-ver{% endif %}{% if casilla.marcada %} checked{% endif %}>
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="form-text">Agregar, editar y eliminar incluyen ver. El cambio rige desde la siguiente página que abra esta persona, sin cerrar su sesión.</p>
+      <button class="btn btn-primary">Guardar</button>
+    </form>
+  {% endif %}
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'js/permisos.js' %}" defer></script>
+{% endblock %}

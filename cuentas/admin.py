@@ -63,6 +63,7 @@ class CuentaAdmin(UserAdmin):
     fieldsets = [
         (None, {"fields": ["email", "first_name", "last_name", "is_staff"]}),
         ("Estado", {"fields": ["estado", "intentos_fallidos", "bloqueado_at", "last_login"]}),
+        ("Permisos", {"fields": ["permisos"]}),
         ("Contraseña", {"fields": ["contrasena", "password_cambiado_at", "password_cambiado_por"]}),
     ]
 
@@ -97,6 +98,11 @@ class CuentaAdmin(UserAdmin):
     @admin.display(description="contraseña")
     def contrasena(self, cuenta):
         return format_html('<a href="../password/">Cambiar contraseña</a>')
+
+    @admin.display(description="permisos")
+    def permisos(self, cuenta):
+        ruta = reverse("usuario_permisos", args=[cuenta.pk])
+        return format_html('<a href="{}">Asignar permisos</a>', ruta)
 
     def get_readonly_fields(self, request, obj=None):
         if obj is None:

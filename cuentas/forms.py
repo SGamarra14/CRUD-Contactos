@@ -7,6 +7,8 @@ from django.contrib.auth.forms import (
 from django.core.exceptions import ValidationError
 
 from config.ip import obtener_ip
+from contactos.permisos import CODIGOS, Accion, codigo
+from contactos.validadores import Tipo
 from cuentas import services
 from cuentas.models import Usuario
 
@@ -84,3 +86,26 @@ class FormularioContrasena(AdminPasswordChangeForm):
         self.fields.pop("usable_password", None)
         self.fields["password1"].required = True
         self.fields["password2"].required = True
+
+
+class FormularioPermisos(forms.Form):
+    """La matriz de permisos: una fila por tipo de contacto y una casilla por acción."""
+
+    permisos = forms.MultipleChoiceField(
+        choices=[(codigo, codigo) for codigo in CODIGOS], required=False
+    )
+    acciones = Accion
+
+    def filas(self):
+        marcados = self["permisos"].value() or []
+        for tipo in Tipo:
+            casillas = [
+                {
+                    "codigo": codigo(accion, tipo),
+                    "etiqueta": f"{accion.label} {tipo.plural.lower()}",
+                    "marcada": codigo(accion, tipo) in marcados,
+                    "es_ver": accion == Accion.VER,
+                }
+                for accion in Accion
+            ]
+            yield {"tipo": tipo, "casillas": casillas}

@@ -59,6 +59,7 @@ class AccesoGlobalTests(TestCase):
             "foto_id": PurePosixPath(contacto.foto.name).stem,
             "object_id": self.usuario.pk,
             "id": self.usuario.pk,
+            "cuenta_id": self.usuario.pk,
             "content_type_id": 1,
         }
 
