@@ -1,0 +1,22 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Archivos subidos por los usuarios
+/media/
+
+# Dependencias instaladas y archivos generados
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+/staticfiles/
+*.log
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/settings.local.json
