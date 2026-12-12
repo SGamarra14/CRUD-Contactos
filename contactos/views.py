@@ -2,6 +2,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -24,6 +25,18 @@ def listado(request):
 def ficha(request, contacto_id):
     contacto = get_object_or_404(Contacto, pk=contacto_id)
     return render(request, "contactos/ficha.html", {"contacto": contacto})
+
+
+@require_GET
+def foto(request, contacto_id):
+    """Única forma de ver una foto: la carpeta donde se guardan no tiene dirección pública."""
+    contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
+    if contacto.deleted_at and not request.user.is_staff:
+        raise Http404
+    respuesta = FileResponse(contacto.foto.open("rb"), content_type=contacto.foto_mime)
+    # Sin copias en el equipo: después de cerrar sesión no debe poder verse.
+    respuesta["Cache-Control"] = "private, no-store"
+    return respuesta
 
 
 @require_http_methods(["GET", "POST"])

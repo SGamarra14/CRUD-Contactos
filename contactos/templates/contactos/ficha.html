@@ -5,6 +5,8 @@
     <h1 class="h3 mb-0">{{ contacto }}</h1>
     <a class="btn btn-outline-secondary" href="{% url 'contactos:listado' %}">Volver al listado</a>
   </div>
+  <img class="rounded border mb-3" style="max-width: 12rem; max-height: 12rem"
+       src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}">
   <dl class="row bg-white border rounded p-3 mx-0">
     {% if contacto.razon_social %}
       <dt class="col-sm-3">Razón social</dt><dd class="col-sm-9">{{ contacto.razon_social }}</dd>

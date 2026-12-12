@@ -101,7 +101,7 @@ con el mismo documento tras la advertencia; solo un administrador puede cambiar 
 - [X] T022 [US2] Implementar `crear_contacto` y `estado_completo` en `contactos/services.py`, con todo en una transacción y borrado del archivo de la foto si falla; probar en `contactos/tests/test_crear.py` los mínimos de teléfono y correo, el todo o nada y que un fallo de auditoría deshace el cambio (FR-019, FR-020, FR-023, FR-044, FR-045)
 - [X] T023 [US2] Crear `ContactoForm` y los formsets de teléfonos y correos en `contactos/forms.py`; probar en `contactos/tests/test_formularios.py` los errores junto a cada campo, los repetidos, los mínimos y los textos conservados (FR-016, FR-018, FR-019, FR-026)
 - [X] T024 [US2] Crear las vistas de listado paginado, creación y ficha en `contactos/views.py` y `contactos/urls.py`, con sus plantillas en `contactos/templates/contactos/`, incluidos el aviso para volver a elegir la foto y los botones para añadir o quitar teléfonos y correos en `static/js/formsets.js`; pruebas en `contactos/tests/test_vistas_crear.py` (FR-009, FR-026, FR-029)
-- [ ] T025 [US2] Crear la vista que sirve la foto en `contactos/views.py`, con las cabeceras de research.md R12; probar en `contactos/tests/test_foto.py` el acceso con sesión, sin ella y el de un contacto eliminado (FR-003, FR-022)
+- [X] T025 [US2] Crear la vista que sirve la foto en `contactos/views.py`, con las cabeceras de research.md R12; probar en `contactos/tests/test_foto.py` el acceso con sesión, sin ella y el de un contacto eliminado (FR-003, FR-022)
 
 ### Documento repetido
 
