@@ -5,15 +5,20 @@ from django.test import TestCase
 
 from contactos import services
 from contactos.models import AuditoriaContacto, Contacto, Correo, Telefono
-from contactos.tests.utiles import datos_de_contacto, foto, fotos_en_memoria, fotos_guardadas
+from contactos.tests.utiles import (
+    crear_editor,
+    datos_de_contacto,
+    foto,
+    fotos_en_memoria,
+    fotos_guardadas,
+)
 from cuentas.models import Usuario
-from cuentas.tests.utiles import crear_usuario
 
 
 @fotos_en_memoria
 class CrearContactoTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.fotos_antes = fotos_guardadas()
 
     def crear(self, **cambios):

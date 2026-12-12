@@ -7,8 +7,7 @@ from django.test import Client, TestCase
 
 from contactos import services
 from contactos.models import Contacto
-from contactos.tests.utiles import formulario_enviado, fotos_en_memoria
-from cuentas.tests.utiles import crear_usuario
+from contactos.tests.utiles import crear_editor, formulario_enviado, fotos_en_memoria
 
 DNI = "1234567"
 TELEFONO = "987654321"
@@ -24,7 +23,7 @@ class LogsSinDatosPersonalesTests(TestCase):
     """
 
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
 
     def crear(self, cliente):
         return cliente.post("/contactos/nuevo/", formulario_enviado())

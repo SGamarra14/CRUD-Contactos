@@ -2,8 +2,8 @@ from django.test import TestCase
 
 from contactos import services
 from contactos.models import AuditoriaContacto
-from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria
-from cuentas.tests.utiles import crear_admin, crear_usuario
+from contactos.tests.utiles import crear_editor, datos_de_contacto, fotos_en_memoria
+from cuentas.tests.utiles import crear_admin
 
 LISTADO = "/admin/contactos/auditoriacontacto/"
 
@@ -11,7 +11,7 @@ LISTADO = "/admin/contactos/auditoriacontacto/"
 @fotos_en_memoria
 class AdminAuditoriaContactoTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.admin = crear_admin()
         self.contacto = services.crear_contacto(
             **datos_de_contacto(), usuario=self.usuario, ip="198.51.100.9"

@@ -1,12 +1,11 @@
 from django.test import TestCase
 
-from contactos.tests.utiles import guardar_contacto
-from cuentas.tests.utiles import crear_usuario
+from contactos.tests.utiles import crear_editor, guardar_contacto
 
 
 class BuscarTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.client.force_login(self.usuario)
         self.rosa = guardar_contacto(self.usuario)
         guardar_contacto(
@@ -57,7 +56,7 @@ class BuscarTests(TestCase):
     def test_la_busqueda_no_pasa_a_otra_persona_que_entra_en_el_mismo_navegador(self):
         self.buscar("quis")
         self.client.post("/salir/")
-        self.client.force_login(crear_usuario("otra@example.com"))
+        self.client.force_login(crear_editor("otra@example.com"))
         self.assertContains(self.client.get("/contactos/"), "Paredes")
 
     def test_solo_acepta_post_y_textos_validos(self):

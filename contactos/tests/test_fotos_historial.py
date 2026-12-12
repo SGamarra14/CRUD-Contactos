@@ -6,8 +6,14 @@ from django.test import TestCase
 
 from contactos import services
 from contactos.models import Contacto
-from contactos.tests.utiles import bytes_de_imagen, datos_de_contacto, foto, fotos_en_memoria
-from cuentas.tests.utiles import crear_admin, crear_usuario
+from contactos.tests.utiles import (
+    bytes_de_imagen,
+    crear_editor,
+    datos_de_contacto,
+    foto,
+    fotos_en_memoria,
+)
+from cuentas.tests.utiles import crear_admin
 
 IP = "198.51.100.9"
 
@@ -16,7 +22,7 @@ class ConFotoReemplazada(TestCase):
     """Un contacto cuya primera foto, JPG, se reemplazó por otra, PNG."""
 
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.admin = crear_admin()
         self.contacto = services.crear_contacto(**datos_de_contacto(), usuario=self.usuario, ip=IP)
         self.anterior = self.contacto.foto.name

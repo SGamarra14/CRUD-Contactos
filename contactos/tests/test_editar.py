@@ -7,6 +7,7 @@ from django.utils import timezone
 from contactos import services
 from contactos.models import AuditoriaContacto, Contacto
 from contactos.tests.utiles import (
+    crear_editor,
     datos_de_contacto,
     filas,
     formulario_enviado,
@@ -15,13 +16,13 @@ from contactos.tests.utiles import (
     fotos_guardadas,
     guardar_contacto,
 )
-from cuentas.tests.utiles import crear_admin, crear_usuario
+from cuentas.tests.utiles import crear_admin
 
 
 @fotos_en_memoria
 class EditarTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.admin = crear_admin()
         self.client.force_login(self.usuario)
         self.contacto = services.crear_contacto(

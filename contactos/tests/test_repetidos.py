@@ -7,19 +7,19 @@ from django.utils import timezone
 from contactos import services
 from contactos.models import Contacto
 from contactos.tests.utiles import (
+    crear_editor,
     datos_de_contacto,
     formulario_enviado,
     fotos_en_memoria,
     fotos_guardadas,
     guardar_contacto,
 )
-from cuentas.tests.utiles import crear_usuario
 
 
 @fotos_en_memoria
 class ServicioTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
 
     def crear(self, **cambios):
         return services.crear_contacto(
@@ -52,7 +52,7 @@ class ServicioTests(TestCase):
 @fotos_en_memoria
 class FormularioTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.client.force_login(self.usuario)
         self.existente = guardar_contacto(self.usuario, nombres="Luis", apellidos="Paredes")
 
@@ -82,7 +82,7 @@ class FormularioTests(TestCase):
 @fotos_en_memoria
 class GuardadosSimultaneosTests(TransactionTestCase):
     def crear_a_la_vez(self, *tipos):
-        usuario = crear_usuario()
+        usuario = crear_editor()
 
         def crear(tipo):
             try:

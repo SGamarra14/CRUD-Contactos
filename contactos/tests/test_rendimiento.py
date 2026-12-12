@@ -3,7 +3,7 @@ from time import perf_counter
 from django.test import TestCase
 
 from contactos.models import Contacto, Correo, Telefono
-from cuentas.tests.utiles import crear_usuario
+from contactos.tests.utiles import crear_editor
 
 CANTIDAD = 5000
 SEGUNDOS_MAXIMOS = 1
@@ -29,7 +29,7 @@ def contacto_de_ejemplo(i, usuario):
 class RendimientoTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.usuario = crear_usuario()
+        cls.usuario = crear_editor()
         contactos = Contacto.objects.bulk_create(
             contacto_de_ejemplo(i, cls.usuario) for i in range(CANTIDAD)
         )

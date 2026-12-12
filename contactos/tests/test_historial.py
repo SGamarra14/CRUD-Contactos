@@ -4,14 +4,14 @@ from unittest.mock import patch
 from django.test import TestCase
 
 from contactos import services
-from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria
-from cuentas.tests.utiles import crear_admin, crear_usuario
+from contactos.tests.utiles import crear_editor, datos_de_contacto, fotos_en_memoria
+from cuentas.tests.utiles import crear_admin
 
 
 @fotos_en_memoria
 class HistorialTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.admin = crear_admin()
         # 02:30 en UTC es la noche anterior en Lima.
         creacion = datetime(2026, 3, 5, 2, 30, tzinfo=UTC)

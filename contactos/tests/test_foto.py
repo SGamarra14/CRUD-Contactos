@@ -3,14 +3,20 @@ from django.utils import timezone
 
 from contactos import services
 from contactos.models import Contacto
-from contactos.tests.utiles import bytes_de_imagen, datos_de_contacto, foto, fotos_en_memoria
-from cuentas.tests.utiles import crear_admin, crear_usuario
+from contactos.tests.utiles import (
+    bytes_de_imagen,
+    crear_editor,
+    datos_de_contacto,
+    foto,
+    fotos_en_memoria,
+)
+from cuentas.tests.utiles import crear_admin
 
 
 @fotos_en_memoria
 class FotoTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.client.force_login(self.usuario)
         self.png = bytes_de_imagen("PNG")
         self.contacto = services.crear_contacto(

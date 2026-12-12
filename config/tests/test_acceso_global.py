@@ -7,8 +7,8 @@ from django.urls import URLResolver, get_resolver
 from django.urls.resolvers import RegexPattern
 
 from contactos import services
-from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria
-from cuentas.tests.utiles import crear_admin, crear_usuario
+from contactos.tests.utiles import crear_editor, datos_de_contacto, fotos_en_memoria
+from cuentas.tests.utiles import crear_admin
 
 # Rutas que puede usar cualquier cuenta. Toda otra ruta debe responder 403 a un usuario normal: si
 # se agrega una para todos, la prueba falla hasta que alguien la incluya aquí a propósito.
@@ -47,7 +47,7 @@ def rutas_registradas(patrones=None, prefijo="/"):
 class AccesoGlobalTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.usuario = crear_usuario()
+        cls.usuario = crear_editor()
         cls.admin = crear_admin()
 
     def setUp(self):

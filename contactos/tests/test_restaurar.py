@@ -5,8 +5,13 @@ from django.test import TestCase
 
 from contactos import services
 from contactos.models import AuditoriaContacto, Contacto
-from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria, guardar_contacto
-from cuentas.tests.utiles import crear_admin, crear_usuario
+from contactos.tests.utiles import (
+    crear_editor,
+    datos_de_contacto,
+    fotos_en_memoria,
+    guardar_contacto,
+)
+from cuentas.tests.utiles import crear_admin
 
 IP = "198.51.100.9"
 
@@ -14,7 +19,7 @@ IP = "198.51.100.9"
 @fotos_en_memoria
 class RestaurarTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.admin = crear_admin()
         self.contacto = services.crear_contacto(**datos_de_contacto(), usuario=self.usuario, ip=IP)
         self.original = services.estado_completo(self.contacto)

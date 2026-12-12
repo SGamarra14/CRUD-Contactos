@@ -3,13 +3,12 @@ from django.db.models import ProtectedError
 from django.test import TestCase
 
 from contactos.models import AuditoriaContacto
-from contactos.tests.utiles import guardar_contacto
-from cuentas.tests.utiles import crear_usuario
+from contactos.tests.utiles import crear_editor, guardar_contacto
 
 
 class AuditoriaContactoTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.contacto = guardar_contacto(self.usuario)
 
     def registrar(self, **cambios):

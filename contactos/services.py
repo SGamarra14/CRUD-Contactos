@@ -10,16 +10,18 @@ from django.db.models import CharField, Exists, OuterRef, Q, Value
 from django.db.models.functions import Concat
 from django.utils import timezone
 
-from contactos import validadores
+from contactos import selectores, validadores
 from contactos.historial import fotos_de
 from contactos.models import AuditoriaContacto, Contacto, Correo, Telefono, ruta_de_foto
+from contactos.permisos import Accion as Permiso
+from contactos.permisos import es_admin, puede
 
 Accion = AuditoriaContacto.Accion
 TURNO_PARA_DNI = 1
 
 
 class ContactoNoDisponible(Exception):
-    """El contacto no existe, u otra persona lo eliminó o restauró mientras tanto."""
+    """No existe, no se puede ver, u otra persona lo eliminó o restauró mientras tanto."""
 
 
 class FotoNoDisponible(Exception):
@@ -149,16 +151,19 @@ def _registrar(contacto, accion, *, antes, usuario, ip, foto_borrada=""):
     )
 
 
-def _reservar(contacto_id, contactos=Contacto.objects):
-    """Contacto reservado hasta el final de la transacción. Por defecto, solo uno vigente."""
+def _reservar(contacto_id, contactos):
+    """Contacto reservado hasta el final de la transacción.
+
+    `contactos` viene de un selector: el que la persona no puede ver es, para ella, inexistente.
+    """
     contacto = contactos.select_for_update().filter(pk=contacto_id).first()
     if contacto is None:
         raise ContactoNoDisponible
     return contacto
 
 
-def _exigir_cuenta_activa(usuario):
-    if not usuario.is_active:
+def _exigir(permitido):
+    if not permitido:
         raise PermissionDenied
 
 
@@ -170,8 +175,8 @@ def crear_contacto(*, datos, telefonos, correos, foto, usuario, ip):
 
     Lanza DniOcupado si otro contacto del mismo tipo tiene el DNI.
     """
-    _exigir_cuenta_activa(usuario)
     datos = _limpiar_datos(datos)
+    _exigir(puede(usuario, Permiso.AGREGAR, datos["tipo"]))
     telefonos = _limpiar_telefonos(telefonos)
     correos = _limpiar_correos(correos)
     if foto is None:
@@ -193,15 +198,14 @@ def editar_contacto(contacto_id, *, datos, telefonos, correos, usuario, ip, foto
     Solo un administrador puede cambiar el DNI. La foto reemplazada no se borra: sigue siendo
     parte del historial.
     """
-    _exigir_cuenta_activa(usuario)
     datos = _limpiar_datos(datos)
     telefonos = _limpiar_telefonos(telefonos)
     correos = _limpiar_correos(correos)
 
     with _foto_guardada(foto) if foto else nullcontext({}) as datos_foto, transaction.atomic():
-        contacto = _reservar(contacto_id)
-        if datos["dni"] != contacto.dni and not usuario.is_staff:
-            raise PermissionDenied
+        contacto = _reservar(contacto_id, selectores.vigentes(usuario))
+        _exigir(puede(usuario, Permiso.EDITAR, contacto.tipo))
+        _exigir(datos["dni"] == contacto.dni or es_admin(usuario))
         _comprobar_dni(datos["tipo"], datos["dni"], contacto=contacto)
 
         antes = estado_completo(contacto)
@@ -214,13 +218,10 @@ def editar_contacto(contacto_id, *, datos, telefonos, correos, usuario, ip, foto
 
 
 def eliminar_contacto(contacto_id, *, usuario, ip):
-    """Oculta el contacto sin borrar sus datos. Solo para administradores."""
-    _exigir_cuenta_activa(usuario)
-    if not usuario.is_staff:
-        raise PermissionDenied
-
+    """Oculta el contacto sin borrar sus datos."""
     with transaction.atomic():
-        contacto = _reservar(contacto_id)
+        contacto = _reservar(contacto_id, selectores.vigentes(usuario))
+        _exigir(puede(usuario, Permiso.ELIMINAR, contacto.tipo))
         antes = estado_completo(contacto)
         contacto.deleted_at = timezone.now()
         contacto.updated_by = usuario
@@ -233,12 +234,10 @@ def restaurar_contacto(contacto_id, *, usuario, ip):
 
     Como al crear, lanza DniOcupado si otro contacto del mismo tipo tiene su DNI.
     """
-    _exigir_cuenta_activa(usuario)
-    if not usuario.is_staff:
-        raise PermissionDenied
+    _exigir(es_admin(usuario))
 
     with transaction.atomic():
-        contacto = _reservar(contacto_id, Contacto.todos.filter(deleted_at__isnull=False))
+        contacto = _reservar(contacto_id, selectores.eliminados(usuario))
         _comprobar_dni(contacto.tipo, contacto.dni)
         antes = estado_completo(contacto)
         contacto.deleted_at = None
@@ -249,12 +248,10 @@ def restaurar_contacto(contacto_id, *, usuario, ip):
 
 def borrar_foto_anterior(contacto_id, foto_id, *, usuario, ip):
     """Borra para siempre el archivo de una foto ya reemplazada. Solo para administradores."""
-    _exigir_cuenta_activa(usuario)
-    if not usuario.is_staff:
-        raise PermissionDenied
+    _exigir(es_admin(usuario))
 
     with transaction.atomic():
-        contacto = _reservar(contacto_id, Contacto.todos)
+        contacto = _reservar(contacto_id, selectores.accesibles(usuario))
         foto = fotos_de(contacto).get(foto_id)
         if foto is None or not foto.se_puede_borrar:
             raise FotoNoDisponible

@@ -7,6 +7,7 @@ from django.test import override_settings
 from PIL import Image
 
 from contactos.models import Contacto
+from cuentas.tests.utiles import crear_usuario
 
 # Las pruebas no escriben en la carpeta media/ del proyecto.
 fotos_en_memoria = override_settings(
@@ -15,6 +16,12 @@ fotos_en_memoria = override_settings(
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     }
 )
+
+
+def crear_editor(email="usuario@example.com"):
+    """Cuenta que puede todo con los contactos de ambos tipos, salvo eliminarlos."""
+    permisos = [f"{a}_{t}" for a in ("ver", "agregar", "editar") for t in ("cliente", "proveedor")]
+    return crear_usuario(email, permisos=permisos)
 
 
 def bytes_de_imagen(formato="JPEG", **opciones):

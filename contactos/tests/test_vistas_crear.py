@@ -3,19 +3,19 @@ from django.utils import timezone
 
 from contactos.models import AuditoriaContacto, Contacto
 from contactos.tests.utiles import (
+    crear_editor,
     filas,
     formulario_enviado,
     foto,
     fotos_en_memoria,
     guardar_contacto,
 )
-from cuentas.tests.utiles import crear_usuario
 
 
 @fotos_en_memoria
 class CrearTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.client.force_login(self.usuario)
 
     def enviar(self, **cambios):
@@ -92,7 +92,7 @@ class CrearTests(TestCase):
 
 class ListadoTests(TestCase):
     def setUp(self):
-        self.usuario = crear_usuario()
+        self.usuario = crear_editor()
         self.client.force_login(self.usuario)
 
     def test_pagina_de_20_en_20_por_apellidos_sin_repetir_ni_omitir(self):
