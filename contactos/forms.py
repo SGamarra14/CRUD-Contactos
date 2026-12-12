@@ -2,8 +2,9 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.forms import BaseFormSet, formset_factory
+from django.utils.functional import cached_property
 
-from contactos import validadores
+from contactos import prefijos, validadores
 from contactos.models import Contacto
 
 
@@ -105,6 +106,9 @@ class BuscarForm(forms.Form):
 
 
 class TelefonoForm(ConEstilo, forms.Form):
+    pais = forms.ChoiceField(
+        label="Prefijo", choices=prefijos.OPCIONES, initial=prefijos.PERU, required=False
+    )
     numero = forms.CharField(
         label="Número",
         max_length=40,
@@ -115,9 +119,22 @@ class TelefonoForm(ConEstilo, forms.Form):
         choices=validadores.TipoTelefono.choices, initial=validadores.TipoTelefono.MOVIL
     )
 
-    def clean_numero(self):
-        numero, _ = validadores.limpiar_telefono(self.cleaned_data["numero"])
-        return numero
+    @cached_property
+    def changed_data(self):
+        """Django ignora una fila añadida que no cambió. El prefijo solo, sin número, no la llena."""
+        return [campo for campo in super().changed_data if campo != "pais"]
+
+    def clean(self):
+        """El número se comprueba al final porque depende del país y de la clase."""
+        datos = super().clean()
+        if "numero" in datos:
+            try:
+                datos["numero"], _ = validadores.limpiar_telefono(
+                    datos["numero"], pais=datos.get("pais"), tipo=datos.get("tipo")
+                )
+            except ValidationError as error:
+                self.add_error("numero", error)
+        return datos
 
 
 class CorreoForm(ConEstilo, forms.Form):

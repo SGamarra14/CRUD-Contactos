@@ -48,7 +48,7 @@ def _limpiar_telefonos(telefonos):
     """Convierte [{"numero", "tipo"}] en {número E.164: {"pais", "tipo"}}."""
     limpios = {}
     for telefono in telefonos:
-        numero, pais = validadores.limpiar_telefono(telefono["numero"])
+        numero, pais = validadores.limpiar_telefono(telefono["numero"], tipo=telefono["tipo"])
         if numero in limpios:
             raise ValidationError("Hay un teléfono repetido.")
         if telefono["tipo"] not in validadores.TipoTelefono.values:

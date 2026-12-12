@@ -15,6 +15,7 @@ from contactos import selectores, services
 from contactos.forms import BuscarForm, ContactoForm, CorreoFormSet, TelefonoFormSet
 from contactos.historial import entradas_de, fotos_de
 from contactos.permisos import Accion, es_admin, puede, tipos_visibles
+from contactos.prefijos import numero_nacional
 from contactos.validadores import Tipo
 
 CONTACTOS_POR_PAGINA = 20
@@ -129,7 +130,10 @@ def _atender_formulario(request, *, tipo, guardar, titulo, contacto=None):
         contexto["dni_actual"] = contacto.dni
         if not enviado:
             # Al recibir el formulario, una fila igual a su valor inicial se tomaría por vacía.
-            telefonos_actuales = list(contacto.telefonos.values("numero", "tipo"))
+            telefonos_actuales = [
+                {**t, "numero": numero_nacional(t["numero"])}
+                for t in contacto.telefonos.values("pais", "numero", "tipo")
+            ]
             correos_actuales = list(contacto.correos.values("email"))
 
     formulario = ContactoForm(

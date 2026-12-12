@@ -64,7 +64,7 @@ class EditarTests(TestCase):
     def test_el_formulario_muestra_los_datos_actuales(self):
         pagina = self.client.get(self.ruta)
         self.assertContains(pagina, 'value="Rosa"')
-        self.assertContains(pagina, 'value="+51987654321"')
+        self.assertContains(pagina, 'value="987 654 321"')
         self.assertContains(pagina, 'value="rosa@example.com"')
 
     # --- DNI y tipo ---
@@ -127,14 +127,12 @@ class EditarTests(TestCase):
         self.assertNadaCambio()
 
     def test_se_pueden_intercambiar_dos_numeros(self):
-        uno, dos = {"numero": "987654321"}, {"numero": "912345678"}
-        self.enviar(**filas("telefonos", {**uno, "tipo": "movil"}, {**dos, "tipo": "fijo"}))
-        respuesta = self.enviar(
-            **filas("telefonos", {**dos, "tipo": "movil"}, {**uno, "tipo": "fijo"})
-        )
-        self.assertEqual(respuesta.status_code, 302)
+        uno = {"numero": "987654321", "tipo": "movil"}
+        dos = {"numero": "01 4567890", "tipo": "fijo"}
+        self.enviar(**filas("telefonos", uno, dos))
+        self.assertEqual(self.enviar(**filas("telefonos", dos, uno)).status_code, 302)
         tipos = {t["numero"]: t["tipo"] for t in self.estado()["telefonos"]}
-        self.assertEqual(tipos, {"+51987654321": "fijo", "+51912345678": "movil"})
+        self.assertEqual(tipos, {"+51987654321": "movil", "+5114567890": "fijo"})
 
     def test_un_telefono_invalido_deja_todo_como_estaba(self):
         self.enviar(

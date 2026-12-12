@@ -142,11 +142,11 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
 
 ## R34. Teléfonos
 
-- **Lista de prefijos**: los nombres en español salen de `phonenumbers`, con una entrada por país: "Perú (+51)". Perú va
-  primero; el resto, por orden alfabético. Es una lista nativa: permite escribir para saltar a un país y funciona sin
+- **Lista de prefijos**: una entrada por país, "Perú (+51)". Los nombres se tomaron de `phonenumbers` una vez y están
+  escritos en `contactos/prefijos.py`: pedírselos a la librería en cada arranque carga todos sus datos geográficos, más de
+  90 MB de memoria. Los prefijos sí salen de ella, y una prueba comprueba que no falte ningún país. Perú va primero; el resto, por orden alfabético. Es una lista nativa: permite escribir para saltar a un país y funciona sin
   JavaScript.
-- **Sin nombre en la librería**: seis territorios. Kosovo se añade a mano, porque tiene prefijo propio. Los otros cinco
-  (Ascensión, Tristán de Acuña, San Bartolomé, San Martín y Sahara Occidental) quedan fuera.
+- **Sin nombre en español en la librería**: Kosovo, Ascensión y Tristán de Acuña, añadidos a mano.
 - **El campo envía el país** (`PE`), no el prefijo, porque varios países comparten `+1`. El número se valida contra el
   prefijo, y se guarda el país al que pertenece.
 - **Sin el campo en la petición**, se asume Perú, como hoy.
