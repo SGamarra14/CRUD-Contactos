@@ -162,7 +162,7 @@ comprobar que un usuario normal no puede
 - [X] T041 [US5] Implementar `restaurar_contacto` en `contactos/services.py`, y las vistas y plantillas de eliminados y restauración; probar en `contactos/tests/test_restaurar.py` los datos completos, el documento repetido con y sin confirmación, y los permisos (FR-047, FR-048, SC-007)
 - [X] T042 [P] [US5] Mostrar `AuditoriaContacto` en solo lectura en `contactos/admin.py`; pruebas en `contactos/tests/test_admin_auditoria.py` (FR-046, FR-047)
 - [X] T049 [US5] Mostrar en el historial la foto anterior y la nueva de cada cambio, con una vista protegida en `contactos/views.py`; pruebas en `contactos/tests/test_fotos_historial.py` (FR-055). Añadida el 2026-12-12 tras la revisión humana de la fase
-- [ ] T050 [US5] Implementar `borrar_foto_anterior` en `contactos/services.py`, con su registro en `AuditoriaContacto` (data-model.md), vista y confirmación; pruebas en `contactos/tests/test_borrar_foto.py` (FR-056). Añadida el 2026-12-12 tras la revisión humana de la fase
+- [X] T050 [US5] Implementar `borrar_foto_anterior` en `contactos/services.py`, con su registro en `AuditoriaContacto` (data-model.md), vista y confirmación; pruebas en `contactos/tests/test_borrar_foto.py` (FR-056). Añadida el 2026-12-12 tras la revisión humana de la fase
 
 **Checkpoint**: las cinco historias funcionan. Revisión humana y push.
 

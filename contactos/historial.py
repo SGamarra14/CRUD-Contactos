@@ -47,6 +47,12 @@ class Foto:
     ruta: str
     mime: str
     es_actual: bool
+    borrada: bool
+
+    @property
+    def se_puede_borrar(self):
+        """La actual no: es obligatoria, y la de un contacto eliminado hace falta al restaurarlo."""
+        return not self.es_actual and not self.borrada
 
 
 def _id_de_foto(ruta):
@@ -55,6 +61,7 @@ def _id_de_foto(ruta):
 
 def fotos_de(contacto):
     """Todas las fotos que figuran en el historial del contacto, por su id."""
+    borradas = set(contacto.auditoria.values_list("foto_borrada", flat=True))
     fotos = {}
     for estados in contacto.auditoria.values_list("datos_antes", "datos_despues"):
         for estado in filter(None, estados):
@@ -64,6 +71,7 @@ def fotos_de(contacto):
                 ruta=ruta,
                 mime=estado["foto_mime"],
                 es_actual=ruta == contacto.foto.name,
+                borrada=ruta in borradas,
             )
     return fotos
 

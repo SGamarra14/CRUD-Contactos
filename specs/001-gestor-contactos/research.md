@@ -153,7 +153,9 @@ Dependencias, todas aprobadas en el plan:
 - **Imágenes desproporcionadas**: se rechazan si Pillow advierte de un número excesivo de píxeles; un archivo
   pequeño podría agotar la memoria.
 - **Si falla la transacción**: el archivo ya escrito se borra, porque la base de datos no puede deshacerlo.
-- **Al reemplazar**: la foto anterior se conserva y su nombre queda en la auditoría.
+- **Al reemplazar**: la foto anterior se conserva y su nombre queda en la auditoría. El historial la muestra.
+- **Borrado definitivo**: solo de fotos reemplazadas. Primero se guarda el registro y al final se borra el archivo:
+  si falla el registro, no se borra nada; si falla el borrado, la transacción deshace el registro.
 - **Entrega**: una vista con sesión responde con el tipo guardado y `Cache-Control: private, no-store`. Las
   fotos de contactos eliminados solo las recibe un administrador.
 

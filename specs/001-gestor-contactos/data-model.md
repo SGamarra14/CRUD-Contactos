@@ -148,9 +148,10 @@ teléfono o correo de una ficha sí se borra su fila, y el valor queda en la aud
 |-------|------|--------|
 | contacto | FK a Contacto, PROTECT | |
 | usuario | FK a Usuario, PROTECT | |
-| accion | CharField | `crear`, `editar`, `eliminar`, `restaurar` |
+| accion | CharField | `crear`, `editar`, `eliminar`, `restaurar`, `borrar_foto` |
 | datos_antes | JSONField, nulo | Nulo solo al crear |
 | datos_despues | JSONField | |
+| foto_borrada | CharField | Ruta del archivo; solo con la acción `borrar_foto` |
 | ip | GenericIPAddress | |
 | created_at | DateTime | Automático |
 
@@ -158,6 +159,7 @@ teléfono o correo de una ficha sí se borra su fila, y el valor queda en la aud
 
 - `CHECK` de valores de `accion`.
 - `CHECK`: `datos_antes` es nulo si y solo si `accion` es `crear`.
+- `CHECK`: `foto_borrada` tiene valor si y solo si `accion` es `borrar_foto`.
 - Índice `(contacto, created_at)` para el historial.
 - Trigger que rechaza `UPDATE` y `DELETE`.
 

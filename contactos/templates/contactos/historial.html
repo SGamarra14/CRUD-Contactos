@@ -18,6 +18,9 @@
       <p class="text-secondary small">
         {{ registro.created_at|date:"d/m/Y H:i:s" }} (hora de Lima), por {{ registro.usuario }} desde {{ registro.ip }}
       </p>
+      {% if registro.foto_borrada %}
+        <p class="mb-0">Se borró una foto anterior. Los datos del contacto no cambiaron.</p>
+      {% else %}
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
           <thead><tr><th scope="col">Dato</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
@@ -41,6 +44,7 @@
           </tbody>
         </table>
       </div>
+      {% endif %}
     </section>
   {% endwith %}{% empty %}
     <p>Este contacto no tiene cambios registrados.</p>

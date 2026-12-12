@@ -34,6 +34,7 @@ El agente propone y una persona decide. Estas son las propuestas que se corrigie
 | Especificación | Solo contactos con DNI | DNI o carné de extranjería; RUC para proveedores |
 | Plan | Un teléfono y un correo principal, impuestos por la base de datos | Sin principal: basta con que haya uno de cada uno |
 | Implementación | Correo y nombre de una cuenta fijos después del alta | El administrador puede corregirlos, y al hacerlo se cierran las sesiones de la cuenta |
+| Implementación | Conservar todas las fotos reemplazadas, sin verlas ni borrarlas desde el sistema | El administrador las ve en el historial y puede borrarlas definitivamente |
 
 También hubo correcciones en el otro sentido. Al comparar el plan con la especificación, el agente se detuvo y señaló
 cinco contradicciones; por ejemplo, el plan exigía un DNI único cuando la especificación ya permitía repetir el

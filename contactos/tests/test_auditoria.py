@@ -46,6 +46,11 @@ class AuditoriaContactoTests(TestCase):
         self.assertRechazado("auditoriacontacto_antes_salvo_al_crear", accion="crear")
         self.registrar(accion="crear", datos_antes=None)
 
+    def test_la_foto_borrada_se_indica_solo_al_borrarla(self):
+        self.assertRechazado("auditoriacontacto_foto_solo_al_borrarla", foto_borrada="a.jpg")
+        self.assertRechazado("auditoriacontacto_foto_solo_al_borrarla", accion="borrar_foto")
+        self.registrar(accion="borrar_foto", foto_borrada="a.jpg")
+
     def test_un_contacto_con_historial_no_se_puede_borrar_fisicamente(self):
         self.registrar()
         with self.assertRaises(ProtectedError):

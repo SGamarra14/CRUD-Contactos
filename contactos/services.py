@@ -11,6 +11,7 @@ from django.db.models.functions import Concat
 from django.utils import timezone
 
 from contactos import validadores
+from contactos.historial import fotos_de
 from contactos.models import AuditoriaContacto, Contacto, Correo, Telefono, ruta_de_foto
 
 Accion = AuditoriaContacto.Accion
@@ -18,6 +19,10 @@ Accion = AuditoriaContacto.Accion
 
 class ContactoNoDisponible(Exception):
     """El contacto no existe, u otra persona lo eliminó o restauró mientras tanto."""
+
+
+class FotoNoDisponible(Exception):
+    """La foto no es de este contacto, es la actual o ya se borró."""
 
 
 class DocumentoRepetido(Exception):
@@ -152,7 +157,7 @@ def estado_completo(contacto):
     }
 
 
-def _registrar(contacto, accion, *, antes, usuario, ip):
+def _registrar(contacto, accion, *, antes, usuario, ip, foto_borrada=""):
     AuditoriaContacto.objects.create(
         contacto=contacto,
         accion=accion,
@@ -160,16 +165,13 @@ def _registrar(contacto, accion, *, antes, usuario, ip):
         datos_despues=estado_completo(contacto),
         usuario=usuario,
         ip=ip,
+        foto_borrada=foto_borrada,
     )
 
 
-def _reservar(contacto_id, *, eliminado=False):
-    """Contacto vigente o eliminado, reservado hasta el final de la transacción."""
-    contacto = (
-        Contacto.todos.select_for_update()
-        .filter(pk=contacto_id, deleted_at__isnull=not eliminado)
-        .first()
-    )
+def _reservar(contacto_id, contactos=Contacto.objects):
+    """Contacto reservado hasta el final de la transacción. Por defecto, solo uno vigente."""
+    contacto = contactos.select_for_update().filter(pk=contacto_id).first()
     if contacto is None:
         raise ContactoNoDisponible
     return contacto
@@ -264,7 +266,7 @@ def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
         raise PermissionDenied
 
     with transaction.atomic():
-        contacto = _reservar(contacto_id, eliminado=True)
+        contacto = _reservar(contacto_id, Contacto.todos.filter(deleted_at__isnull=False))
         documento = {
             "tipo_documento": contacto.tipo_documento,
             "numero_documento": contacto.numero_documento,
@@ -275,6 +277,29 @@ def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
         contacto.updated_by = usuario
         contacto.save()
         _registrar(contacto, Accion.RESTAURAR, antes=antes, usuario=usuario, ip=ip)
+
+
+def borrar_foto_anterior(contacto_id, foto_id, *, usuario, ip):
+    """Borra para siempre el archivo de una foto ya reemplazada. Solo para administradores."""
+    _exigir_cuenta_activa(usuario)
+    if not usuario.is_staff:
+        raise PermissionDenied
+
+    with transaction.atomic():
+        contacto = _reservar(contacto_id, Contacto.todos)
+        foto = fotos_de(contacto).get(foto_id)
+        if foto is None or not foto.se_puede_borrar:
+            raise FotoNoDisponible
+        _registrar(
+            contacto,
+            Accion.BORRAR_FOTO,
+            antes=estado_completo(contacto),
+            usuario=usuario,
+            ip=ip,
+            foto_borrada=foto.ruta,
+        )
+        # Al final: si el registro falla no se borra nada, y si falla el borrado no queda registro.
+        default_storage.delete(foto.ruta)
 
 
 # --- Búsqueda --------------------------------------------------------------------------------

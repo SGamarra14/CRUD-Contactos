@@ -203,6 +203,27 @@ def foto_del_historial(request, contacto_id, foto_id):
 
 
 @solo_administradores
+@require_http_methods(["GET", "POST"])
+def borrar_foto(request, contacto_id, foto_id):
+    contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
+    if request.method == "GET":
+        foto = fotos_de(contacto).get(str(foto_id))
+        if foto is None or not foto.se_puede_borrar:
+            raise Http404
+        contexto = {"contacto": contacto, "foto": foto}
+        return render(request, "contactos/borrar_foto.html", contexto)
+    try:
+        services.borrar_foto_anterior(
+            contacto_id, str(foto_id), usuario=request.user, ip=obtener_ip(request)
+        )
+    except services.FotoNoDisponible:
+        messages.error(request, "Esa foto es la actual o ya se borró. No se hizo ningún cambio.")
+    else:
+        messages.success(request, "Foto borrada definitivamente.")
+    return redirect("contactos:historial", contacto_id)
+
+
+@solo_administradores
 @require_GET
 def eliminados(request):
     contactos = (

@@ -20,5 +20,8 @@ urlpatterns = [
         views.foto_del_historial,
         name="foto_del_historial",
     ),
+    path(
+        "<int:contacto_id>/fotos/<uuid:foto_id>/borrar/", views.borrar_foto, name="borrar_foto"
+    ),
     path("<int:contacto_id>/restaurar/", views.restaurar, name="restaurar"),
 ]

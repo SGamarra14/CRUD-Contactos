@@ -158,14 +158,17 @@ class AuditoriaContacto(models.Model):
         EDITAR = "editar", "Editar"
         ELIMINAR = "eliminar", "Eliminar"
         RESTAURAR = "restaurar", "Restaurar"
+        BORRAR_FOTO = "borrar_foto", "Borrar foto anterior"
 
     contacto = models.ForeignKey(Contacto, on_delete=models.PROTECT, related_name="auditoria")
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
-    accion = models.CharField("acción", max_length=10, choices=Accion)
+    accion = models.CharField("acción", max_length=20, choices=Accion)
     datos_antes = models.JSONField(null=True, blank=True)
     datos_despues = models.JSONField("datos después")
+    # Archivo borrado. Solo con la acción "borrar_foto", que no cambia los datos del contacto.
+    foto_borrada = models.CharField(max_length=100, blank=True, default="")
     ip = models.GenericIPAddressField("IP")
     created_at = models.DateTimeField("fecha", auto_now_add=True)
 
@@ -179,7 +182,14 @@ class AuditoriaContacto(models.Model):
         constraints = [
             models.CheckConstraint(
                 name="auditoriacontacto_accion_valida",
-                condition=Q(accion__in=["crear", "editar", "eliminar", "restaurar"]),
+                condition=Q(
+                    accion__in=["crear", "editar", "eliminar", "restaurar", "borrar_foto"]
+                ),
+            ),
+            models.CheckConstraint(
+                name="auditoriacontacto_foto_solo_al_borrarla",
+                condition=(Q(accion="borrar_foto") & ~Q(foto_borrada=""))
+                | (~Q(accion="borrar_foto") & Q(foto_borrada="")),
             ),
             models.CheckConstraint(
                 name="auditoriacontacto_antes_salvo_al_crear",

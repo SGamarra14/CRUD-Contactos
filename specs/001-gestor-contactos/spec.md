@@ -502,7 +502,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - La búsqueda también trata la ñ como n: `nunez` encuentra "Núñez". Los datos se guardan y muestran tal
   como se escribieron.
 - El listado muestra 20 contactos por página, ordenados por apellidos y nombres.
-- Al reemplazar una foto, la anterior se conserva, porque forma parte del historial del contacto.
+- Al reemplazar una foto, la anterior se conserva, porque forma parte del historial del contacto, hasta que un
+  administrador la borre (FR-056).
 - La foto de un contacto eliminado solo la ven los administradores.
 
 **Riesgo conocido**

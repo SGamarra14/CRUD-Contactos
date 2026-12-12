@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Borrar foto{% endblock %}
+{% block contenido %}
+  <h1 class="h3 mb-3">Borrar foto definitivamente</h1>
+  <form method="post" class="bg-white border rounded p-3">
+    {% csrf_token %}
+    <p>¿Borrar esta foto anterior de <strong>{{ contacto }}</strong>? <strong>No se puede deshacer.</strong> El historial indicará que se borró.</p>
+    <img class="rounded border mb-3 d-block" style="max-width: 12rem; max-height: 12rem"
+         src="{% url 'contactos:foto_del_historial' contacto.pk foto.id %}" alt="Foto que se borrará">
+    <button class="btn btn-danger">Borrar definitivamente</button>
+    <a class="btn btn-link" href="{% url 'contactos:historial' contacto.pk %}">Cancelar</a>
+  </form>
+{% endblock %}
