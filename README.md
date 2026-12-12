@@ -6,7 +6,9 @@ se perdían datos, había contactos repetidos y cualquiera podía ver todo.
 - **Contactos** con foto, DNI, y varios teléfonos y correos.
 - **Búsqueda** por cualquier fragmento, sin distinguir tildes.
 - **Sin duplicados**: no puede haber dos clientes ni dos proveedores con el mismo DNI.
-- **Dos roles**: usuario y administrador.
+- **Permisos por tipo**: cada usuario ve solo los tableros que le asignan, Clientes o Proveedores, y hace en cada uno
+  solo lo permitido. Los administradores pueden todo.
+- **Gestión de usuarios** en pantallas propias.
 - **Historial** de cada cambio y restauración de contactos eliminados.
 
 Hecho con Django 5.2 LTS, PostgreSQL 16 y Bootstrap 5.
@@ -67,6 +69,9 @@ Los comandos son para PowerShell. En Linux o macOS cambian dos: `source .venv/bi
    Se entra con `admin@example.com` y `Prueba-Contactos-2026`, un administrador. Son los valores de
    `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` en `.env`.
 
+6. Para ver el sistema como un usuario normal, crear una cuenta en **Usuarios → Nuevo usuario** y marcar sus permisos.
+   Sin ninguno, la persona entra pero no ve contactos.
+
 ### Pruebas
 
 ```powershell
@@ -74,8 +79,9 @@ python manage.py test
 ```
 
 Crean su propia base de datos y la borran al terminar. Muestran muchos avisos, como `Forbidden` o `Not Found`, porque
-provocan errores a propósito; lo que cuenta es que la salida incluya `OK`. También hay una
-[lista de validación manual](specs/001-gestor-contactos/quickstart.md#validación-manual).
+provocan errores a propósito; lo que cuenta es que la salida incluya `OK`. También hay una lista de validación manual
+de [los permisos](specs/002-permisos-por-tipo/quickstart.md#validación-manual) y otra de
+[la primera entrega](specs/001-gestor-contactos/quickstart.md#validación-manual).
 
 ### Si el único administrador se bloquea
 
@@ -97,7 +103,29 @@ python manage.py desbloquear_admin admin@example.com
 
 ## Reglas de negocio
 
-Las principales, con su motivo. La lista completa está en la [especificación](specs/001-gestor-contactos/spec.md).
+Las principales, con su motivo. La lista completa está en las especificaciones del
+[gestor](specs/001-gestor-contactos/spec.md) y de los [permisos](specs/002-permisos-por-tipo/spec.md), que amplía y en
+parte reemplaza a la primera.
+
+### Permisos
+
+| Acción | Usuario | Administrador |
+|--------|---------|---------------|
+| Ver, agregar, editar o eliminar clientes | Según sus 4 permisos de Cliente | Sí |
+| Ver, agregar, editar o eliminar proveedores | Según sus 4 permisos de Proveedor | Sí |
+| Cambiar el DNI de un contacto | No | Sí |
+| Cambiar el tipo de un contacto | No | No |
+| Restaurar contactos, ver su historial y las auditorías | No | Sí |
+| Gestionar usuarios y permisos | No | Sí |
+
+| Regla | Por qué |
+|-------|---------|
+| Una cuenta nueva no tiene ningún permiso | Un olvido debe dejar a alguien sin acceso, no con acceso de más |
+| Agregar, editar y eliminar exigen también ver ese tipo | No tiene sentido modificar lo que no se puede ver |
+| Un contacto de un tipo que no se puede ver responde 404, igual que uno inexistente | Un rechazo distinto confirmaría que existe |
+| Si se puede ver pero falta el permiso para la acción, responde 403 | La pantalla oculta el botón, pero solo el servidor impide la acción |
+| Un cambio de permisos rige en la siguiente petición, sin cerrar la sesión | Retirar un acceso debe surtir efecto de inmediato |
+| Al dar el rol de administrador se retiran los permisos asignados | Si deja de serlo, no debe recuperar un acceso antiguo sin que alguien lo decida |
 
 ### Contactos
 
@@ -105,11 +133,12 @@ Las principales, con su motivo. La lista completa está en la [especificación](
 |-------|---------|
 | Nombres, apellidos, DNI, foto, un teléfono y un correo son obligatorios | Un contacto sin forma de identificarlo o de comunicarse con él no sirve |
 | El DNI es el único documento que se acepta, con 8 dígitos exactos | Un solo documento hace simple identificar a cada contacto |
-| El DNI es único por tipo: dos clientes o dos proveedores no pueden compartirlo. | Serían dos fichas de la misma persona |
-| Un cliente y un proveedor sí pueden compartirlo | Cada contacto es cliente o proveedor, así que quien compra y vende tiene dos fichas |
+| El tipo es el del tablero donde se crea el contacto, y no cambia nunca | Cambiarlo lo movería a un tablero con otros permisos |
+| El DNI es único por tipo: dos clientes o dos proveedores no pueden compartirlo | Serían dos fichas de la misma persona |
+| Un cliente y un proveedor sí pueden compartirlo, y no se avisa | Quien compra y vende tiene dos fichas. Un aviso revelaría un contacto que quizá esa persona no puede ver |
 | Al rechazar un DNI repetido no se dice quién lo tiene | Evita mostrar datos de otro contacto a quien solo está llenando un formulario |
 | Solo un administrador cambia el DNI de un contacto ya creado | El DNI identifica al contacto; cambiarlo sin control permitiría suplantarlo |
-| Solo un administrador elimina, y el contacto se puede restaurar | Eliminar afecta a todo el equipo, y un error no debe perder datos |
+| Elimina quien tiene ese permiso, pero solo un administrador restaura | Eliminar solo oculta el contacto: un error no debe perder datos |
 | Los teléfonos se validan con el plan de numeración de su país | Un número que no existe no sirve para llamar |
 | Solo se aceptan fotos JPG, PNG o WebP de hasta 2 MB, comprobadas por su contenido | La extensión de un archivo se puede falsificar |
 | Un administrador puede borrar para siempre una foto, solo si ya fue reemplazada | Puede ser una imagen equivocada o pedirlo la persona; la actual es obligatoria |
@@ -128,32 +157,37 @@ Las principales, con su motivo. La lista completa está en la [especificación](
 
 | Regla | Por qué |
 |-------|---------|
-| Cada cambio guarda quién, cuándo, desde qué IP y, en los contactos, todos los datos antes y después | Permite saber qué pasó y recuperar cualquier dato |
+| Cada cambio guarda quién, cuándo, desde qué IP y, en los contactos y los permisos, todo el antes y el después | Permite saber qué pasó, recuperar cualquier dato y ver quién dio acceso a quién |
 | El registro y el cambio se guardan juntos, o no se guarda ninguno | Un historial con huecos no es confiable |
 | Nadie puede editar ni borrar la auditoría, ni siquiera un administrador | Quien comete un error no debe poder ocultarlo |
 
 ## Decisiones principales
 
-Las alternativas descartadas están en [research.md](specs/001-gestor-contactos/research.md).
+Las alternativas descartadas están en research.md, del [gestor](specs/001-gestor-contactos/research.md) y de los
+[permisos](specs/002-permisos-por-tipo/research.md).
 
 ### Stack
 
 - **Django 5.2 LTS.** Trae sesiones, protección CSRF, formularios y administración: casi todo lo que se necesita,
   con correcciones de seguridad por varios años.
 - **PostgreSQL también en desarrollo.** SQLite no impone las mismas restricciones ni ignora tildes al buscar.
-- **Plantillas de Django y Bootstrap local**, sin framework de JavaScript ni API. Solo hay un archivo de
-  JavaScript, para las filas de teléfonos y correos. Si falla, el servidor aplica las mismas reglas.
+- **Plantillas de Django y Bootstrap local**, sin framework de JavaScript ni API. Solo hay dos archivos de
+  JavaScript: las filas de teléfonos y correos, y la matriz de permisos. Si fallan, el servidor aplica las mismas
+  reglas.
 
 ### Organización del código
 
 | Archivo | Responsabilidad |
 |---------|-----------------|
 | `validadores.py` | Comprobar y limpiar cada dato. Lo usan el formulario y el servicio |
-| `services.py` | Reglas de negocio, permisos, transacciones y auditoría |
+| `permisos.py` | Decidir quién puede hacer qué con cada tipo. Es el único lugar que lo decide |
+| `selectores.py` | Leer contactos. Cada consulta recibe a la persona y entrega solo lo que puede ver |
+| `services.py` | Reglas de negocio, transacciones y auditoría. Comprueban el permiso antes de cambiar nada |
 | `models.py` | Datos y restricciones de la base de datos |
 | `views.py`, `forms.py`, `admin.py` | Recibir la petición y mostrar la respuesta |
 
-La aplicación `cuentas` contiene el acceso y las cuentas; `contactos`, los contactos; `config`, la configuración.
+La aplicación `cuentas` contiene el acceso, los usuarios y la asignación de permisos; `contactos`, los contactos;
+`config`, la configuración. El administrador de Django, en `/admin/`, solo sirve para consultar las auditorías.
 
 ### Modelo de datos
 
@@ -165,7 +199,12 @@ La aplicación `cuentas` contiene el acceso y las cuentas; `contactos`, los cont
 - **La auditoría solo admite inserciones.** Lo impone un trigger de PostgreSQL, que rechaza cualquier edición o
   borrado, incluso desde la consola de Django.
 
-Detalle en [data-model.md](specs/001-gestor-contactos/data-model.md).
+- **El tipo de un contacto tampoco puede cambiar.** Lo impide otro trigger, porque una restricción normal no conoce
+  el valor anterior.
+- **Los permisos son los de Django**, asignados a cada cuenta. No se usan grupos.
+
+Detalle en data-model.md, del [gestor](specs/001-gestor-contactos/data-model.md) y de los
+[permisos](specs/002-permisos-por-tipo/data-model.md).
 
 ### Sesión persistente
 
@@ -175,10 +214,12 @@ solo en el navegador.
 
 ### Seguridad
 
-- **Todo exige sesión por defecto.** Una página nueva queda protegida aunque nadie lo recuerde, y una prueba
-  recorre todas las rutas para comprobarlo.
-- **Los permisos se comprueban en el servidor**, no ocultando botones.
-- **Las fotos no tienen dirección pública**: las entrega una página que exige sesión.
+- **Todo exige sesión por defecto.** Una página nueva queda protegida aunque nadie lo recuerde.
+- **Cada ruta está clasificada** según quién puede usarla. Una prueba las recorre todas con cuentas distintas, y falla
+  si se agrega una sin clasificar.
+- **Los permisos se comprueban en el servidor**, no ocultando botones. Las vistas ni siquiera tienen acceso al modelo
+  de contactos: solo a los selectores, que ya aplican el filtro.
+- **Las fotos no tienen dirección pública**: las entrega una página que comprueba el permiso de ver ese contacto.
 - **Sin datos personales en direcciones ni registros técnicos.** La búsqueda viaja por POST, y los registros omiten
   el mensaje de los errores, que podría incluir un DNI.
 - **Contraseñas con Argon2**, de al menos 10 caracteres y que no sean comunes.
@@ -195,6 +236,9 @@ Desarrollé el proyecto con Claude Code y Spec Kit, en este orden:
 4. **Implementación por fases**: el agente escribió el código y las pruebas, con un commit por tarea. Al final de
    cada fase se detuvo, y nada se subió sin mi aprobación.
 
+Los [permisos por tipo de contacto](specs/002-permisos-por-tipo/spec.md) llegaron después de la primera entrega y
+repitieron los pasos 2 a 4 bajo la misma constitución.
+
 ### Propuestas del agente que corregí o descarté
 
 | Etapa | Propuesta del agente | Decisión |
@@ -207,6 +251,7 @@ Desarrollé el proyecto con Claude Code y Spec Kit, en este orden:
 | Plan | Un teléfono y un correo principal, impuestos por la base de datos | Sin principal: basta con que haya uno de cada uno |
 | Implementación | Correo y nombre de una cuenta fijos después del alta | El administrador puede corregirlos, y al hacerlo se cierran las sesiones de la cuenta |
 | Implementación | Conservar todas las fotos reemplazadas, sin verlas ni borrarlas desde el sistema | El administrador las ve en el historial y puede borrarlas definitivamente |
+| Permisos | Rechazar una acción marcada sin *ver*, para que la persona lo corrija | Al marcar una acción se marca también *ver*. El servidor sigue rechazando la combinación inválida |
 
 ### Correcciones en el otro sentido
 
@@ -214,11 +259,18 @@ Desarrollé el proyecto con Claude Code y Spec Kit, en este orden:
   exigía un DNI único cuando la especificación de entonces permitía repetirlo con una advertencia.
 - Para teléfonos y correos, el plan pedía los *inline formsets* de Django. El agente propuso formsets simples, que
   comparan por valor y permiten intercambiar dos números sin chocar con la restricción de repetidos.
+- Para los permisos, el plan pedía reemplazar una restricción global del DNI. El agente señaló que la restricción por
+  tipo ya existía y que no hacía falta esa migración.
+- El plan admitía que los administradores fueran superusuarios de Django. El agente propuso usar solo el rol que ya
+  existía, para no mantener dos marcas de lo mismo.
 
 ### Cómo se comprobó el resultado
 
 Además de las pruebas automáticas, en cada fase el agente recorrió las pantallas nuevas en un navegador real. Así
 aparecieron detalles que las pruebas no detectaban, como el título de una columna que salía en inglés.
+
+En los permisos, además, quitó a propósito el filtro por tipo y la comprobación de acciones para confirmar que las
+pruebas fallaban.
 
 ## Qué mejoraría con más tiempo
 

@@ -1,5 +1,8 @@
 # Contrato: rutas
 
+> **Reemplazado por el [contrato de la 002](../../002-permisos-por-tipo/contracts/rutas.md)** en todo, salvo `/entrar/`, `/salir/`,
+> sus mensajes y "Errores al guardar". Se conserva como registro de la primera entrega.
+
 Toda ruta exige sesión salvo `/entrar/`. Sin sesión se redirige a `/entrar/?next=…`
 (sin `next` si la petición era un POST). Todo POST exige CSRF.
 Ninguna URL contiene DNI, teléfonos, correos ni texto buscado; solo identificadores internos.

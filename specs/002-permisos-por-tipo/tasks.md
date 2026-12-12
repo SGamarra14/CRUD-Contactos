@@ -117,7 +117,7 @@ Las pantallas llaman a los servicios que ya existen. Las rutas, rechazos y redir
 **Purpose**: comprobar lo que cruza todo el sistema y cerrar la documentación
 
 - [X] T076 [P] Completar `config/tests/test_acceso_global.py`: clasificar cada ruta registrada como de cualquier cuenta, según permiso o de administrador, y recorrerlas por GET y POST con una cuenta sin permisos, una con todos y un administrador; una ruta sin clasificar debe hacer fallar la prueba (FR-067, FR-068, SC-009)
-- [ ] T077 [P] Actualizar `README.md` (roles y permisos, gestión de usuarios, reglas y su porqué, organización del código, trabajo con la IA) y marcar en `specs/001-gestor-contactos/spec.md` y `specs/001-gestor-contactos/contracts/rutas.md` lo que reemplaza la 002 (principio IX)
+- [X] T077 [P] Actualizar `README.md` (roles y permisos, gestión de usuarios, reglas y su porqué, organización del código, trabajo con la IA) y marcar en `specs/001-gestor-contactos/spec.md` y `specs/001-gestor-contactos/contracts/rutas.md` lo que reemplaza la 002 (principio IX)
 - [ ] T078 Recorrer en un navegador los 16 pasos de `specs/002-permisos-por-tipo/quickstart.md` sobre una base temporal, incluidas las casillas de la matriz y el tiempo de SC-015, y corregir lo que falle (FR-080, SC-015)
 
 **Checkpoint**: entrega final. Revisión humana y push.

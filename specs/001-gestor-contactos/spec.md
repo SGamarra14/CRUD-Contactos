@@ -8,6 +8,9 @@
 
 **Input**: User description: "Construir un gestor de contactos web para una pequeña empresa que hoy guarda los datos de sus clientes y proveedores en hojas de cálculo. Problemas actuales: se pierden datos, hay contactos duplicados y cualquiera puede ver todo. El sistema debe permitir que solo personas autorizadas gestionen los contactos, sin duplicados y sin perder información."
 
+> **Ampliada por la [002](../002-permisos-por-tipo/spec.md), permisos por tipo de contacto.** Los apartados marcados con "→ 002" cambiaron allí; el
+> resto sigue vigente. Se conserva el texto original para que se vea cómo evolucionó el sistema.
+
 ## Clarifications
 
 ### Session 2026-12-11
@@ -45,6 +48,8 @@
   en otro tipo se guarda sin advertencia ni confirmación. Reemplaza las respuestas anteriores sobre la advertencia.
 
 ## Roles
+
+→ 002: reemplazada por la [tabla de permisos](../002-permisos-por-tipo/spec.md#permisos).
 
 | Acción | Usuario | Administrador |
 |--------|---------|---------------|
@@ -302,7 +307,7 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - **FR-009**: El sistema DEBE permitir crear, ver, editar y eliminar contactos con nombres, apellidos,
   DNI, tipo, teléfonos, correos y foto. *Por qué*: son los datos necesarios para identificar y contactar a
-  clientes y proveedores.
+  clientes y proveedores. → 002: cada acción depende del permiso sobre el tipo del contacto (FR-058, FR-062).
 - **FR-010**: Nombres y apellidos DEBEN ser obligatorios, de hasta 100 caracteres cada uno, y aceptar
   solo letras (con tildes y ñ), espacios, apóstrofo y guion. *Por qué*: admite nombres reales como
   "Núñez", "D'Angelo" o "Ana-María" y detecta datos puestos en el campo equivocado.
@@ -314,14 +319,15 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **FR-057**: El DNI DEBE ser único por tipo de contacto: dos contactos no eliminados del mismo tipo NO DEBEN
   compartirlo. La regla se aplica al crear, al cambiar el DNI o el tipo y al restaurar. El mensaje de
   rechazo DEBE decir que ya existe un contacto de ese tipo con ese DNI, sin indicar cuál. *Por qué*: serían
-  dos fichas de la misma persona en el mismo papel, justo los duplicados que se quieren evitar.
+  dos fichas de la misma persona en el mismo papel, justo los duplicados que se quieren evitar. → 002: el tipo ya no
+  se puede cambiar (FR-074).
 - **FR-012**: Cualquier usuario DEBE poder registrar el DNI de un contacto no eliminado de otro tipo, sin
   advertencia ni confirmación: un cliente y un proveedor pueden compartirlo. *Por qué*: quien compra y vende tiene
   una ficha por cada papel.
 - **FR-050, FR-052 y FR-053**: retirados el 2026-12-12 al aceptarse solo el DNI. Trataban de los documentos
   aceptados por tipo de contacto, la razón social y la advertencia entre un DNI y un RUC.
 - **FR-013**: El tipo DEBE ser obligatorio: cliente o proveedor, uno solo. *Por qué*: indica la relación de la
-  empresa con cada contacto.
+  empresa con cada contacto. → 002: lo determina el tablero desde el que se crea (FR-073).
 - **FR-014**: El sistema DEBE aceptar teléfonos de cualquier país. Si el número no empieza con "+", DEBE
   asumir Perú (+51). *Por qué*: hay contactos extranjeros, pero la mayoría son locales.
 - **FR-015**: Los teléfonos DEBEN validarse según el plan de numeración de su país, no solo por la
@@ -343,7 +349,7 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **FR-023**: Crear o editar un contacto con sus teléfonos y correos DEBE ser una sola operación: se
   guarda todo o nada. *Por qué*: evita fichas a medias.
 - **FR-024**: Solo un administrador DEBE poder eliminar contactos, previa confirmación. *Por qué*:
-  eliminar oculta información a todo el equipo.
+  eliminar oculta información a todo el equipo. → 002: elimina quien tenga ese permiso sobre el tipo (FR-072).
 - **FR-025**: La eliminación DEBE ser lógica: el contacto desaparece de listados y búsquedas y su
   DNI puede volver a usarse, pero sus datos se conservan. *Por qué*: un error no debe causar pérdida de datos.
 - **FR-026**: Los errores de validación DEBEN mostrarse en español junto a cada campo, y el formulario
@@ -353,11 +359,11 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - **FR-027**: El sistema DEBE buscar por nombres, apellidos, DNI, teléfono y correo, con
   coincidencia parcial y sin distinguir mayúsculas ni tildes. *Por qué*: a menudo solo se recuerda una
-  parte del dato, y mucha gente escribe sin tildes.
+  parte del dato, y mucha gente escribe sin tildes. → 002: cada búsqueda es de un solo tipo (FR-069).
 - **FR-028**: Al buscar teléfonos, el sistema DEBE ignorar espacios, guiones y paréntesis del texto
   buscado. *Por qué*: se guardan sin separadores, pero la gente los escribe con ellos.
 - **FR-029**: El listado y los resultados DEBEN estar paginados, en un orden estable, y conservar la
-  búsqueda al cambiar de página. *Por qué*: mostrar miles de contactos juntos es lento y poco útil.
+  búsqueda al cambiar de página. *Por qué*: mostrar miles de contactos juntos es lento y poco útil. → 002: hay un listado por tipo (FR-069).
 - **FR-030**: Los datos personales (DNI, teléfonos, correos), incluido el texto buscado, NO DEBEN aparecer en
   direcciones web ni en registros técnicos. *Por qué*: esas direcciones quedan en historiales y se comparten
   sin querer.
