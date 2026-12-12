@@ -39,6 +39,8 @@
 - P: ¿Cuándo advierte un RUC que contiene un DNI? → R: solo si los dos contactos son proveedores.
 - P: ¿Qué documentos de identidad se aceptan finalmente? → R: solo el DNI, único por tipo de contacto. Reemplaza
   las respuestas anteriores sobre carné de extranjería, pasaporte, RUC y razón social, que se retiran.
+- P: ¿Un contacto puede ser cliente y proveedor a la vez? → R: no. Se elimina el tipo "ambos"; quien compra y vende
+  tiene una ficha de cada tipo.
 
 ## Roles
 
@@ -93,7 +95,7 @@ al día siguiente y cerrar sesión. Luego intentar abrir páginas internas sin s
 ### User Story 2 - Gestión de contactos (Priority: P1)
 
 Como usuario, creo, veo y edito contactos. Como administrador, además corrijo su DNI y los elimino. Cada
-contacto tiene nombres, apellidos, DNI, tipo (cliente, proveedor o ambos), uno o más teléfonos, uno o más
+contacto tiene nombres, apellidos, DNI, tipo (cliente o proveedor), uno o más teléfonos, uno o más
 correos y una foto.
 
 **Why this priority**: es el propósito del sistema; reemplaza las hojas de cálculo y advierte de posibles
@@ -140,10 +142,10 @@ puede cambiar el DNI o eliminar el contacto.
     guarda y el historial muestra el anterior y el nuevo.
 18. **Dado** que soy administrador, **Cuando** cambio el DNI de un cliente por el de un proveedor no
     eliminado, **Entonces** veo la misma advertencia y debo confirmar para guardar.
-19. **Dado** un cliente no eliminado con DNI 12345678, **Cuando** registro otro contacto de tipo cliente o
-    ambos con ese DNI, **Entonces** veo quién lo tiene y no puedo guardarlo, tampoco confirmando.
+19. **Dado** un cliente no eliminado con DNI 12345678, **Cuando** registro otro cliente con ese DNI,
+    **Entonces** veo quién lo tiene y no puedo guardarlo, tampoco confirmando.
 20. **Dado** un cliente y un proveedor con el mismo DNI, **Cuando** intento cambiar el tipo de uno de ellos al
-    del otro o a ambos, **Entonces** se rechaza y nada cambia.
+    del otro, **Entonces** se rechaza y nada cambia.
 
 ---
 
@@ -255,8 +257,8 @@ restaurarlo y comprobar que un usuario sin ese rol no puede hacer ninguna de las
   validar. Un nombre formado solo por espacios, guiones o apóstrofos se rechaza.
 - **Varios contactos eliminados con el mismo DNI**: pueden coexistir. Al restaurar uno, los demás del
   mismo tipo no pueden restaurarse mientras ese siga vigente.
-- **Cliente registrado que empieza a vender, o al revés**: basta cambiar su tipo a ambos. Si se prefieren dos
-  fichas, una de cliente y otra de proveedor, pueden compartir el DNI.
+- **Cliente registrado que empieza a vender, o al revés**: se crea otra ficha del otro tipo con el mismo DNI, tras
+  confirmar la advertencia. Cada ficha tiene sus propios datos y su historial.
 - **Error al escribir el DNI al crear**: un usuario sin rol de administrador no puede corregirlo
   después; debe pedirlo a un administrador.
 - **Registros de auditoría anteriores al 2026-12-12**: guardan el DNI con la estructura anterior. No se
@@ -310,19 +312,18 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   ingresa al crear el contacto. *Por qué*: el DNI identifica al contacto; cambiarlo sin control permitiría
   suplantarlo.
 - **FR-057**: El DNI DEBE ser único por tipo de contacto: dos contactos no eliminados del mismo tipo NO DEBEN
-  compartirlo. "Ambos" cuenta como cliente y como proveedor, así que su DNI no se repite en ningún otro
-  contacto. La regla se aplica al crear, al cambiar el DNI o el tipo y al restaurar, y ninguna confirmación la
+  compartirlo. La regla se aplica al crear, al cambiar el DNI o el tipo y al restaurar, y ninguna confirmación la
   omite. El formulario DEBE indicar, mientras se llena, quién tiene el DNI, con acceso a su ficha. *Por qué*:
   serían dos fichas de la misma persona en el mismo papel, justo los duplicados que se quieren evitar.
 - **FR-012**: Cualquier usuario DEBE poder registrar el DNI de un contacto no eliminado de otro tipo: un cliente
   y un proveedor. En ese caso, el sistema DEBE mostrar una advertencia mientras se llena el formulario, con el
   nombre de ese contacto y acceso a su ficha. El servidor DEBE repetir la comprobación al guardar y no guardar
-  sin la confirmación expresa de la persona. *Por qué*: quien compra y vende puede tener una ficha por cada
+  sin la confirmación expresa de la persona. *Por qué*: quien compra y vende tiene una ficha por cada
   papel; advertir y confirmar evita hacerlo por descuido.
 - **FR-050, FR-052 y FR-053**: retirados el 2026-12-12 al aceptarse solo el DNI. Trataban de los documentos
   aceptados por tipo de contacto, la razón social y la advertencia entre un DNI y un RUC.
-- **FR-013**: El tipo DEBE ser obligatorio: cliente, proveedor o ambos. *Por qué*: una misma persona
-  puede comprar y vender, y duplicarla para reflejarlo crearía dos fichas.
+- **FR-013**: El tipo DEBE ser obligatorio: cliente o proveedor, uno solo. *Por qué*: indica la relación de la
+  empresa con cada contacto.
 - **FR-014**: El sistema DEBE aceptar teléfonos de cualquier país. Si el número no empieza con "+", DEBE
   asumir Perú (+51). *Por qué*: hay contactos extranjeros, pero la mayoría son locales.
 - **FR-015**: Los teléfonos DEBEN validarse según el plan de numeración de su país, no solo por la
@@ -429,7 +430,7 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - **Cuenta**: persona que accede al sistema. Tiene nombre, correo único, contraseña protegida, rol,
   estado y contador de intentos fallidos. Puede tener varias sesiones abiertas.
-- **Contacto**: cliente, proveedor o ambos. Tiene nombres, apellidos, DNI, tipo, foto y una marca que
+- **Contacto**: cliente o proveedor. Tiene nombres, apellidos, DNI, tipo, foto y una marca que
   indica si fue eliminado.
 - **Teléfono**: pertenece a un contacto. Tiene número internacional y clase (móvil o fijo).
 - **Correo**: pertenece a un contacto. Tiene una dirección.
@@ -482,7 +483,6 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - El mismo teléfono o correo puede estar en contactos distintos, por ejemplo, la central de una empresa.
   Esos casos no generan advertencia.
-- "Ambos" significa cliente y proveedor a la vez.
 - El sistema valida el formato del DNI, pero no consulta a RENIEC.
 - Editar un contacto sin cambiar su DNI ni su tipo no vuelve a mostrar la advertencia.
 - La persona que registra el teléfono indica si es móvil o fijo; el sistema no lo deduce.

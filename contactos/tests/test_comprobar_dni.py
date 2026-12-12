@@ -26,13 +26,11 @@ class ComprobarDniTests(TestCase):
         self.assertNotIn("<html", html)
 
     def test_en_el_mismo_tipo_explica_el_impedimento_sin_permitir_confirmar(self):
-        for tipo in ("cliente", "ambos"):
-            with self.subTest(tipo=tipo):
-                html = self.comprobar(tipo=tipo)
-                self.assertIn("No se puede repetir este DNI", html)
-                self.assertIn("Luis Paredes", html)
-                self.assertIn(f'href="/contactos/{self.contacto.pk}/"', html)
-                self.assertNotIn("confirmar_repetido", html)
+        html = self.comprobar(tipo="cliente")
+        self.assertIn("No se puede repetir este DNI", html)
+        self.assertIn("Luis Paredes", html)
+        self.assertIn(f'href="/contactos/{self.contacto.pk}/"', html)
+        self.assertNotIn("confirmar_repetido", html)
 
     def test_vacio_si_no_hay_nada_que_advertir(self):
         self.assertEqual(self.comprobar("87654321"), "")
@@ -48,7 +46,7 @@ class ComprobarDniTests(TestCase):
 
     def test_al_editar_avisa_si_el_nuevo_tipo_ya_tiene_ese_dni(self):
         guardar_contacto(self.usuario, tipo="proveedor")
-        html = self.comprobar(tipo="ambos", contacto=self.contacto.pk)
+        html = self.comprobar(tipo="proveedor", contacto=self.contacto.pk)
         self.assertIn("No se puede repetir", html)
         self.assertIn("Rosa Quispe", html)
         self.assertNotIn("Luis Paredes", html)

@@ -16,6 +16,11 @@ def _telefonos(estado):
     ]
 
 
+def _tipo(estado):
+    # Hasta el 2026-12-12 un contacto podía ser de los dos tipos, y la auditoría no se puede modificar.
+    return dict(Tipo.choices).get(estado["tipo"], "Cliente y proveedor")
+
+
 def _dni(estado):
     # Los primeros registros lo guardaron con otro nombre, y la auditoría no se puede modificar.
     return estado["dni"] if "dni" in estado else estado["numero_documento"]
@@ -31,7 +36,7 @@ def _eliminado(estado):
 DATOS = [
     ("Nombres", lambda estado: estado["nombres"]),
     ("Apellidos", lambda estado: estado["apellidos"]),
-    ("Tipo", lambda estado: Tipo(estado["tipo"]).label),
+    ("Tipo", _tipo),
     ("DNI", _dni),
     ("Teléfonos", _telefonos),
     ("Correos", lambda estado: estado["correos"]),

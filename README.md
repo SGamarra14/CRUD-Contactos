@@ -105,8 +105,8 @@ Las principales, con su motivo. La lista completa está en la [especificación](
 |-------|---------|
 | Nombres, apellidos, DNI, foto, un teléfono y un correo son obligatorios | Un contacto sin forma de identificarlo o de comunicarse con él no sirve |
 | El DNI es el único documento que se acepta, con 8 dígitos exactos | Un solo documento hace simple identificar a cada contacto |
-| El DNI es único por tipo: dos clientes o dos proveedores no pueden compartirlo. "Cliente y proveedor" cuenta como los dos tipos | Serían dos fichas de la misma persona |
-| Un cliente y un proveedor sí pueden compartirlo, tras ver una advertencia y confirmar | Quien compra y vende puede tener una ficha por cada papel; confirmar evita hacerlo por descuido |
+| El DNI es único por tipo: dos clientes o dos proveedores no pueden compartirlo. | Serían dos fichas de la misma persona |
+| Un cliente y un proveedor sí pueden compartirlo, tras ver una advertencia y confirmar | Cada contacto es cliente o proveedor, así que quien compra y vende tiene dos fichas; confirmar evita hacerlo por descuido |
 | Solo un administrador cambia el DNI de un contacto ya creado | El DNI identifica al contacto; cambiarlo sin control permitiría suplantarlo |
 | Solo un administrador elimina, y el contacto se puede restaurar | Eliminar afecta a todo el equipo, y un error no debe perder datos |
 | Los teléfonos se validan con el plan de numeración de su país | Un número que no existe no sirve para llamar |

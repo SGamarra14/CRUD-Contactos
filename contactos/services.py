@@ -90,7 +90,7 @@ def buscar_ocupados(tipo, dni, *, contacto=None):
 
     `contacto` es el que se está editando.
     """
-    ocupados = Contacto.objects.filter(tipo__in=validadores.tipos_que_coinciden(tipo), dni=dni)
+    ocupados = Contacto.objects.filter(tipo=tipo, dni=dni)
     return ocupados.exclude(pk=contacto.pk) if contacto else ocupados
 
 

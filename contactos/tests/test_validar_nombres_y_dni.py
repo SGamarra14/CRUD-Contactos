@@ -35,10 +35,3 @@ class DniTests(SimpleTestCase):
         for dni in casos:
             with self.subTest(dni=dni), self.assertRaises(ValidationError):
                 v.limpiar_dni(dni)
-
-
-class TiposQueCoincidenTests(SimpleTestCase):
-    def test_ambos_coincide_con_cliente_y_con_proveedor(self):
-        self.assertCountEqual(v.tipos_que_coinciden("cliente"), ["cliente", "ambos"])
-        self.assertCountEqual(v.tipos_que_coinciden("proveedor"), ["proveedor", "ambos"])
-        self.assertCountEqual(v.tipos_que_coinciden("ambos"), ["cliente", "proveedor", "ambos"])

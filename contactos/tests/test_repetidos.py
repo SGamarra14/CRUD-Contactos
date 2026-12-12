@@ -31,19 +31,10 @@ class ServicioTests(TestCase):
 
     def test_en_el_mismo_tipo_no_se_puede_repetir_ni_confirmando(self):
         existente = guardar_contacto(self.usuario)
-        casos = [
-            ("cliente", "cliente"),
-            ("cliente", "ambos"),
-            ("ambos", "cliente"),
-            ("ambos", "proveedor"),
-            ("ambos", "ambos"),
-            ("proveedor", "ambos"),
-            ("proveedor", "proveedor"),
-        ]
         antes = fotos_guardadas()
-        for tipo_existente, tipo in casos:
-            Contacto.objects.update(tipo=tipo_existente)
-            with self.subTest(existente=tipo_existente, nuevo=tipo):
+        for tipo in ("cliente", "proveedor"):
+            Contacto.objects.update(tipo=tipo)
+            with self.subTest(tipo=tipo):
                 with self.assertRaises(services.DniOcupado) as contexto:
                     self.crear(tipo=tipo, confirmar_repetido=True)
                 self.assertEqual(list(contexto.exception.contactos), [existente])

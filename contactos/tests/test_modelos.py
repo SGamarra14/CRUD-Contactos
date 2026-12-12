@@ -29,18 +29,9 @@ class ContactoTests(PruebaDeRestricciones):
         self.assertEqual(Contacto.objects.filter(dni="12345678").count(), 2)
 
     def test_dos_contactos_del_mismo_tipo_no_pueden_compartir_el_dni(self):
-        existente = guardar_contacto(self.usuario)
-        casos = [
-            ("cliente", "cliente", "contacto_dni_unico_cliente"),
-            ("cliente", "ambos", "contacto_dni_unico_cliente"),
-            ("ambos", "cliente", "contacto_dni_unico_cliente"),
-            ("ambos", "proveedor", "contacto_dni_unico_proveedor"),
-            ("proveedor", "ambos", "contacto_dni_unico_proveedor"),
-            ("proveedor", "proveedor", "contacto_dni_unico_proveedor"),
-        ]
-        for tipo_existente, tipo, restriccion in casos:
-            Contacto.objects.filter(pk=existente.pk).update(tipo=tipo_existente)
-            self.assertContactoRechazado(restriccion, tipo=tipo)
+        for tipo in ("cliente", "proveedor"):
+            guardar_contacto(self.usuario, tipo=tipo)
+            self.assertContactoRechazado("contacto_dni_unico_por_tipo", tipo=tipo)
 
     def test_los_eliminados_no_ocupan_su_dni(self):
         for _ in range(2):
@@ -52,7 +43,8 @@ class ContactoTests(PruebaDeRestricciones):
             self.assertContactoRechazado("contacto_textos_obligatorios", **{campo: ""})
 
     def test_rechaza_un_tipo_desconocido(self):
-        self.assertContactoRechazado("contacto_tipo_valido", tipo="otro")
+        for tipo in ("otro", "ambos"):
+            self.assertContactoRechazado("contacto_tipo_valido", tipo=tipo)
 
     def test_rechaza_un_dni_con_formato_incorrecto(self):
         for dni in ("", "1234567", "1234567a", "١٢٣٤٥٦٧٨"):

@@ -84,7 +84,7 @@ class CrearContactoTests(TestCase):
             "tipo de teléfono": {"telefonos": [{**movil, "tipo": "otro"}]},
             "correo repetido": {"correos": ["a@example.com", "A@example.com"]},
             "nombre": {"nombres": "R2"},
-            "tipo de contacto": {"tipo": "otro"},
+            "tipo de contacto": {"tipo": "ambos"},
             "DNI": {"dni": "123"},
         }
         for caso, cambios in casos.items():

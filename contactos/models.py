@@ -25,7 +25,7 @@ class ContactosVigentes(models.Manager):
 
 
 class Contacto(models.Model):
-    """Cliente, proveedor o ambos. Nunca se borra: `deleted_at` indica que fue eliminado.
+    """Cliente o proveedor. Nunca se borra: `deleted_at` indica que fue eliminado.
 
     Para crear, editar, eliminar o restaurar, usar `contactos.services`, que valida y audita.
     """
@@ -64,21 +64,15 @@ class Contacto(models.Model):
             ),
             models.CheckConstraint(
                 name="contacto_tipo_valido",
-                condition=Q(tipo__in=["cliente", "proveedor", "ambos"]),
+                condition=Q(tipo__in=["cliente", "proveedor"]),
             ),
             models.CheckConstraint(
                 name="contacto_dni_valido", condition=Q(dni__regex=r"^[0-9]{8}$")
             ),
-            # Un contacto vigente de tipo "ambos" cuenta en las dos: no puede compartir su DNI.
             models.UniqueConstraint(
-                name="contacto_dni_unico_cliente",
-                fields=["dni"],
-                condition=Q(deleted_at__isnull=True, tipo__in=["cliente", "ambos"]),
-            ),
-            models.UniqueConstraint(
-                name="contacto_dni_unico_proveedor",
-                fields=["dni"],
-                condition=Q(deleted_at__isnull=True, tipo__in=["proveedor", "ambos"]),
+                name="contacto_dni_unico_por_tipo",
+                fields=["tipo", "dni"],
+                condition=Q(deleted_at__isnull=True),
             ),
             models.CheckConstraint(
                 name="contacto_foto_valida",

@@ -31,16 +31,15 @@ Dependencias, todas aprobadas en el plan:
 
 ## R3. DNI repetido
 
-- **Decisión**: dos restricciones únicas parciales, una para clientes y otra para proveedores, que incluyen a los
-  contactos de tipo ambos (FR-057). El servicio comprueba antes lo mismo para explicar quién tiene el DNI.
+- **Decisión**: una restricción única `(tipo, dni)`, solo entre contactos no eliminados (FR-057). El servicio comprueba
+  antes lo mismo para explicar quién tiene el DNI.
 - **Entre un cliente y un proveedor** (FR-012), el servicio exige confirmación. La casilla lleva como valor el DNI
   confirmado, y el servidor comprueba que coincida con el enviado. Así, confirmar un DNI y luego cambiarlo no vale
   como confirmación del nuevo.
 - **Concurrencia**: la comprobación toma primero un turno con `pg_advisory_xact_lock`, que PostgreSQL libera al
   terminar la transacción. Quien guarda a la vez espera unos milisegundos y ya ve el contacto del otro.
-- **Descartado**: una sola restricción `(tipo, dni)` (permitiría un cliente y un "ambos" con el mismo DNI); depender
-  solo de las restricciones (el segundo guardado simultáneo mostraría un error, y no cubren la advertencia entre
-  tipos).
+- **Descartado**: depender solo de la restricción (el segundo guardado simultáneo mostraría un error, y no cubre la
+  advertencia entre tipos); un tipo "ambos", que se retiró el 2026-12-12.
 
 ## R4. Advertencia al llenar el formulario
 

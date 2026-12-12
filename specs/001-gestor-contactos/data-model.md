@@ -75,7 +75,7 @@ Nunca contiene contraseñas, ni siquiera cifradas.
 | Campo | Tipo | Reglas |
 |-------|------|--------|
 | nombres, apellidos | CharField(100) | Obligatorios; letras, espacios, apóstrofo y guion, con al menos una letra (Servidor) |
-| tipo | CharField | `cliente`, `proveedor`, `ambos` |
+| tipo | CharField | `cliente`, `proveedor` |
 | dni | CharField(8) | Texto, para conservar los ceros iniciales |
 | foto | ImageField | Obligatoria; nombre UUID generado por el servidor |
 | foto_mime | CharField | `image/jpeg`, `image/png`, `image/webp` |
@@ -89,13 +89,7 @@ Nunca contiene contraseñas, ni siquiera cifradas.
 - `CHECK`: `nombres`, `apellidos` y `foto` no están vacíos.
 - `CHECK` de valores de `tipo` y `foto_mime`, y rango de `foto_bytes`.
 - `CHECK` de formato de `dni`: 8 dígitos, `^[0-9]{8}$`.
-- Dos `UNIQUE (dni)` parciales, solo entre contactos no eliminados (FR-057):
-
-  | Restricción | Se aplica a |
-  |-------------|-------------|
-  | `contacto_dni_unico_cliente` | `cliente` y `ambos` |
-  | `contacto_dni_unico_proveedor` | `proveedor` y `ambos` |
-
+- `UNIQUE (tipo, dni)` parcial, solo entre contactos no eliminados (FR-057).
 - Índice `(dni)` para buscarlo en cualquier tipo de contacto.
 - Índice `(apellidos, nombres, id)` para el orden del listado.
 
@@ -106,10 +100,11 @@ Nunca contiene contraseñas, ni siquiera cifradas.
 - Al menos un teléfono y un correo. Un `CHECK` no puede mirar otras tablas, así que lo garantiza el servicio
   dentro de la transacción.
 
-**Migración a solo DNI**
+**Migraciones que retiran datos**
 
 `0007_solo_dni` elimina `tipo_documento` y `razon_social` y renombra `numero_documento` como `dni`. Si algún contacto,
-aun eliminado, tiene otro documento, se detiene sin cambiar nada. No se puede revertir.
+aun eliminado, tiene otro documento, se detiene sin cambiar nada. No se puede revertir. `0008_solo_cliente_o_proveedor`
+elimina el tipo `ambos` y se detiene igual si algún contacto lo tiene.
 
 **Managers**
 
@@ -179,8 +174,8 @@ teléfono o correo de una ficha sí se borra su fila, y el valor queda en la aud
 }
 ```
 
-Los registros anteriores a la migración tienen `tipo_documento`, `numero_documento` y `razon_social` en lugar de `dni`.
-Como la auditoría no se modifica, `historial.py` lee las dos estructuras.
+Los registros anteriores a la migración tienen `tipo_documento`, `numero_documento` y `razon_social` en lugar de `dni`,
+y su `tipo` podía ser `ambos`. Como la auditoría no se modifica, `historial.py` lee las dos estructuras.
 
 ## Transacciones y bloqueos
 

@@ -106,10 +106,8 @@ class EditarTests(TestCase):
 
     def test_no_se_puede_cambiar_el_tipo_si_otro_de_ese_tipo_tiene_el_dni(self):
         guardar_contacto(self.usuario, apellidos="Paredes", tipo="proveedor")
-        for tipo in ("proveedor", "ambos"):
-            with self.subTest(tipo=tipo):
-                self.assertContains(self.enviar(tipo=tipo), "Paredes")
-                self.assertNadaCambio()
+        self.assertContains(self.enviar(tipo="proveedor"), "Paredes")
+        self.assertNadaCambio()
 
     def test_editar_sin_cambiar_un_dni_repetido_no_pide_confirmar(self):
         guardar_contacto(self.usuario, tipo="proveedor")

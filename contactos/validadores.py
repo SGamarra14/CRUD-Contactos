@@ -17,12 +17,6 @@ from PIL import Image
 class Tipo(models.TextChoices):
     CLIENTE = "cliente", "Cliente"
     PROVEEDOR = "proveedor", "Proveedor"
-    AMBOS = "ambos", "Cliente y proveedor"
-
-
-def tipos_que_coinciden(tipo):
-    """Tipos de contacto que comparten papel con este: "ambos" es cliente y también proveedor."""
-    return Tipo.values if tipo == Tipo.AMBOS else [tipo, Tipo.AMBOS]
 
 
 # --- Nombres ---------------------------------------------------------------------------------

@@ -21,7 +21,7 @@ Las rutas y los mensajes exactos están en [contracts/rutas.md](contracts/rutas.
 | 2 | En una ventana privada, abrir `/contactos/` y la dirección de una foto | Ambas llevan al inicio de sesión |
 | 3 | Crear un cliente con DNI `12345678`, foto, teléfono `987 654 321` y un correo | Se crea; el teléfono aparece como `+51987654321` |
 | 4 | Crear otro contacto con el mismo DNI, primero de tipo cliente y luego de tipo proveedor | Como cliente, se rechaza e indica quién lo tiene; como proveedor, aparece la advertencia y solo guarda si se confirma |
-| 5 | Crear un contacto de tipo cliente y proveedor con ese DNI | Se rechaza e indica quiénes lo tienen |
+| 5 | Editar el primer contacto y cambiar su tipo a proveedor | Se rechaza e indica quién tiene el DNI |
 | 6 | Crear un contacto con un DNI de 7 dígitos | Se rechaza |
 | 7 | Subir un archivo de texto renombrado a `foto.jpg` | Se rechaza |
 | 8 | Buscar un apellido con y sin tilde, y parte de un teléfono | Lo encuentra; la URL no contiene el texto |
