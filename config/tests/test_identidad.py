@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.paginator import Paginator
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.views.defaults import server_error
 
 PLANTILLAS = sorted(
     ruta
@@ -75,3 +76,20 @@ class ComponentesComunesTests(TestCase):
         for texto in ("ti-users", "Nada", "Aún"):
             with self.subTest(texto=texto):
                 self.assertIn(texto, html)
+
+
+class PaginasDeErrorTests(SimpleTestCase):
+    """Se muestran sin contexto y, al ser SimpleTestCase, cualquier consulta a la base fallaría."""
+
+    def test_todas_tienen_titulo_y_boton_para_volver(self):
+        for plantilla in ("400.html", "403.html", "403_csrf.html", "404.html", "500.html"):
+            with self.subTest(plantilla=plantilla):
+                html = render_to_string(plantilla)
+                self.assertEqual(html.count("<h1"), 1)
+                self.assertRegex(html, r'<a class="btn btn-primary" href="/">.*Volver al inicio</a>')
+                self.assertIn("css/app.css", html)
+
+    def test_un_error_del_servidor_se_muestra_sin_sesion_ni_base_de_datos(self):
+        respuesta = server_error(RequestFactory().get("/"))
+        self.assertEqual(respuesta.status_code, 500)
+        self.assertIn("Ocurrió un error", respuesta.content.decode())

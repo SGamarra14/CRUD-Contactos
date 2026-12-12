@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% block titulo %}Sin tableros{% endblock %}
 {% block cabecera %}{% endblock %}
 {% block contenido %}
-  <h1 class="h3">No tienes tableros asignados</h1>
-  <p>Tu cuenta funciona, pero todavía no tiene permiso para ver contactos. Pídeselo a un administrador.</p>
+  <div class="card">
+    {% include "components/empty_state.html" with es_pagina=True icono="layout-off" titulo="No tienes tableros asignados" texto="Tu cuenta funciona, pero todavía no tiene permiso para ver contactos. Pídeselo a un administrador." %}
+  </div>
 {% endblock %}

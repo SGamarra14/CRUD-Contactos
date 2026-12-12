@@ -2,7 +2,7 @@
 {% block titulo %}No encontrado{% endblock %}
 {% block cabecera %}{% endblock %}
 {% block contenido %}
-  <h1 class="h3">No encontramos esta página</h1>
-  <p>Puede que la dirección esté mal escrita o que el contacto ya no esté disponible.</p>
-  <a href="/">Volver al inicio</a>
+  <div class="card">
+    {% include "components/empty_state.html" with es_pagina=True volver="/" icono="error-404" titulo="No encontramos esta página" texto="Puede que la dirección esté mal escrita o que el contacto ya no esté disponible." %}
+  </div>
 {% endblock %}

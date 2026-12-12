@@ -1,5 +1,7 @@
+{# Con "es_pagina" es el mensaje de toda la página: su título es el principal. "volver" añade el botón. #}
 <div class="empty">
   <div class="empty-icon"><i class="ti ti-{{ icono }}" aria-hidden="true"></i></div>
-  <p class="empty-title">{{ titulo }}</p>
+  {% if es_pagina %}<h1 class="empty-title">{{ titulo }}</h1>{% else %}<p class="empty-title">{{ titulo }}</p>{% endif %}
   {% if texto %}<p class="empty-subtitle text-secondary">{{ texto }}</p>{% endif %}
+  {% if volver %}<div class="empty-action"><a class="btn btn-primary" href="{{ volver }}"><i class="ti ti-arrow-left" aria-hidden="true"></i>Volver al inicio</a></div>{% endif %}
 </div>
