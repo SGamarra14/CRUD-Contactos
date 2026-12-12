@@ -121,3 +121,15 @@ class FilasTests(SimpleTestCase):
         )
         self.assertTrue(telefonos.is_valid(), telefonos.errors)
         self.assertEqual(len(telefonos.valores()), 1)
+
+    def test_una_fila_quitada_no_marca_repetida_a_otra_aunque_haya_mas_errores(self):
+        telefonos = TelefonoFormSet(
+            filas(
+                "form",
+                {"numero": "987654321", "tipo": "movil", "DELETE": "on"},
+                {"numero": "987654321", "tipo": "movil"},
+                {"numero": "abc", "tipo": "movil"},
+            )
+        )
+        self.assertFalse(telefonos.is_valid())
+        self.assertEqual(telefonos.forms[1].errors, {})

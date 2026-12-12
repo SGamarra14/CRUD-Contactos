@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
-{% block titulo %}Nuevo contacto{% endblock %}
+{% block titulo %}{% if contacto %}Editar contacto{% else %}Nuevo contacto{% endif %}{% endblock %}
 {% block contenido %}
-  <h1 class="h3 mb-3">Nuevo contacto</h1>
+  <h1 class="h3 mb-3">{% if contacto %}Editar contacto{% else %}Nuevo contacto{% endif %}</h1>
   <form method="post" enctype="multipart/form-data" class="bg-white border rounded p-3">
     {% csrf_token %}
     {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
@@ -10,12 +10,23 @@
       <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.nombres %}</div>
       <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.apellidos %}</div>
       <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo %}</div>
-      <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo_documento %}</div>
-      <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.numero_documento %}</div>
+      {% if formulario.puede_cambiar_documento %}
+        <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo_documento %}</div>
+        <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.numero_documento %}</div>
+      {% else %}
+        <div class="col-md-8">
+          <span class="form-label d-block">Documento de identidad</span>
+          <span class="form-control-plaintext">{{ documento_actual }}</span>
+          <div class="form-text">Solo un administrador puede cambiarlo.</div>
+        </div>
+      {% endif %}
       <div class="col-12" id="advertencia" aria-live="polite" data-url="{% url 'contactos:comprobar_documento' %}" data-contacto="{{ contacto.pk|default:'' }}">{% include "contactos/_repetidos.html" %}</div>
-      <div class="col-12" id="razon-social">{% include "contactos/_campo.html" with campo=formulario.razon_social %}</div>
+      {% if formulario.puede_cambiar_documento or tiene_ruc %}
+        <div class="col-12" id="razon-social">{% include "contactos/_campo.html" with campo=formulario.razon_social %}</div>
+      {% endif %}
       <div class="col-12">
         {% include "contactos/_campo.html" with campo=formulario.foto %}
+        {% if contacto %}<div class="form-text">Si no eliges otra, se conserva la actual.</div>{% endif %}
         {% if formulario.hay_que_elegir_la_foto_otra_vez %}
           <div class="text-danger small">Vuelve a elegir la foto: el navegador no la conserva.</div>
         {% endif %}
@@ -24,7 +35,7 @@
     {% include "contactos/_filas.html" with filas=telefonos titulo="Teléfonos" %}
     {% include "contactos/_filas.html" with filas=correos titulo="Correos" %}
     <button class="btn btn-primary">Guardar</button>
-    <a class="btn btn-link" href="{% url 'contactos:listado' %}">Cancelar</a>
+    <a class="btn btn-link" href="{% if contacto %}{% url 'contactos:ficha' contacto.pk %}{% else %}{% url 'contactos:listado' %}{% endif %}">Cancelar</a>
   </form>
 {% endblock %}
 {% block scripts %}

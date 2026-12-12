@@ -46,6 +46,15 @@ class ContactoForm(ConEstilo, forms.ModelForm):
             ),
         }
 
+    def __init__(self, *args, puede_cambiar_documento=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.puede_cambiar_documento = puede_cambiar_documento
+        if not puede_cambiar_documento:
+            # La pantalla no envía estos campos: se completan con los del contacto. Si alguien los
+            # envía a mano con otro valor, llegan al servicio, que rechaza toda la edición.
+            self.fields["tipo_documento"].required = False
+            self.fields["numero_documento"].required = False
+
     def clean_nombres(self):
         return validadores.limpiar_nombre(self.cleaned_data["nombres"])
 
@@ -53,11 +62,15 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         return validadores.limpiar_nombre(self.cleaned_data["apellidos"])
 
     def clean_foto(self):
-        validadores.validar_foto(self.cleaned_data["foto"])
+        if self.foto_nueva:
+            validadores.validar_foto(self.foto_nueva)
         return self.cleaned_data["foto"]
 
     def clean(self):
         datos = super().clean()
+        if not self.puede_cambiar_documento:
+            for campo in ("tipo_documento", "numero_documento"):
+                datos[campo] = datos.get(campo) or getattr(self.instance, campo)
         tipo, tipo_documento = datos.get("tipo"), datos.get("tipo_documento")
         if tipo_documento and "numero_documento" in datos:
             self._limpiar(
@@ -70,7 +83,8 @@ class ContactoForm(ConEstilo, forms.ModelForm):
             try:
                 validadores.validar_documento_para_tipo(tipo, tipo_documento)
             except ValidationError as error:
-                self.add_error("tipo_documento", error)
+                campo = "tipo_documento" if self.puede_cambiar_documento else "tipo"
+                self.add_error(campo, error)
         if tipo_documento and "razon_social" in datos:
             self._limpiar(
                 "razon_social",
@@ -88,6 +102,11 @@ class ContactoForm(ConEstilo, forms.ModelForm):
             self.add_error(campo, error)
 
     @property
+    def foto_nueva(self):
+        """Archivo elegido ahora, o None si se conserva la foto actual."""
+        return self.files.get("foto")
+
+    @property
     def repetido_confirmado(self):
         """Confirmar un documento y luego cambiarlo no vale como confirmación del nuevo."""
         datos = self.cleaned_data
@@ -98,7 +117,7 @@ class ContactoForm(ConEstilo, forms.ModelForm):
     @property
     def hay_que_elegir_la_foto_otra_vez(self):
         """El navegador no conserva el archivo elegido cuando el formulario vuelve con errores."""
-        return self.is_bound and "foto" in self.files
+        return self.foto_nueva is not None
 
 
 class ComprobarDocumentoForm(forms.Form):
@@ -159,9 +178,10 @@ class FilasSinRepetir(BaseFormSet):
     def clean(self):
         vistos = set()
         for fila in self.forms:
-            if fila in self.deleted_forms:
+            datos = getattr(fila, "cleaned_data", {})
+            if datos.get("DELETE"):
                 continue
-            valor = getattr(fila, "cleaned_data", {}).get(self.campo)
+            valor = datos.get(self.campo)
             if valor in vistos:
                 fila.add_error(self.campo, self.mensaje_repetido)
             elif valor:

@@ -1,4 +1,6 @@
 """Vistas delgadas: reciben la petición, llaman al servicio y eligen la respuesta."""
+from functools import partial
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
@@ -15,7 +17,7 @@ from contactos.forms import (
     TelefonoFormSet,
 )
 from contactos.models import Contacto
-from contactos.validadores import clave_documento
+from contactos.validadores import TipoDocumento, clave_documento
 
 CONTACTOS_POR_PAGINA = 20
 
@@ -51,36 +53,82 @@ def _advertencia(repetidos, datos):
     return {"repetidos": repetidos, "documento": documento}
 
 
-@require_http_methods(["GET", "POST"])
-def crear(request):
+def _ya_no_disponible(request):
+    messages.error(request, "Este contacto ya no está disponible. No se guardó ningún cambio.")
+    return redirect("contactos:listado")
+
+
+def _atender_formulario(request, *, guardar, mensaje, contacto=None):
+    """Muestra o procesa el formulario, el mismo para crear y para editar."""
     enviado = request.method == "POST"
     datos, archivos = (request.POST, request.FILES) if enviado else (None, None)
-    formulario = ContactoForm(datos, archivos)
-    telefonos = TelefonoFormSet(datos, prefix="telefonos")
-    correos = CorreoFormSet(datos, prefix="correos")
-    contexto = {"formulario": formulario, "telefonos": telefonos, "correos": correos}
+    contexto = {"contacto": contacto}
+    telefonos_actuales = correos_actuales = None
+    if contacto:
+        # Antes de llenar el formulario, que modifica el objeto en memoria.
+        contexto["documento_actual"] = (
+            f"{contacto.get_tipo_documento_display()} {contacto.numero_documento}"
+        )
+        contexto["tiene_ruc"] = contacto.tipo_documento == TipoDocumento.RUC
+        if not enviado:
+            # Al recibir el formulario, una fila igual a su valor inicial se tomaría por vacía.
+            telefonos_actuales = list(contacto.telefonos.values("numero", "tipo"))
+            correos_actuales = list(contacto.correos.values("email"))
+
+    formulario = ContactoForm(
+        datos,
+        archivos,
+        instance=contacto,
+        puede_cambiar_documento=contacto is None or request.user.is_staff,
+    )
+    telefonos = TelefonoFormSet(datos, prefix="telefonos", initial=telefonos_actuales)
+    correos = CorreoFormSet(datos, prefix="correos", initial=correos_actuales)
+    contexto.update(formulario=formulario, telefonos=telefonos, correos=correos)
 
     # La lista evita detenerse en el primero que falla: se muestran todos los errores juntos.
     if enviado and all([f.is_valid() for f in (formulario, telefonos, correos)]):
         try:
-            contacto = services.crear_contacto(
+            guardado = guardar(
                 datos=formulario.cleaned_data,
                 telefonos=telefonos.valores(),
                 correos=correos.valores(),
-                foto=formulario.cleaned_data["foto"],
+                foto=formulario.foto_nueva,
                 usuario=request.user,
                 ip=obtener_ip(request),
                 confirmar_repetido=formulario.repetido_confirmado,
             )
         except services.DocumentoRepetido as error:
             contexto.update(_advertencia(error.contactos, formulario.cleaned_data))
+        except services.ContactoNoDisponible:
+            return _ya_no_disponible(request)
         except ValidationError as error:
             formulario.add_error(None, error)
         else:
-            messages.success(request, "Contacto creado.")
-            return redirect("contactos:ficha", contacto.pk)
-
+            messages.success(request, mensaje)
+            return redirect("contactos:ficha", guardado.pk)
     return render(request, "contactos/formulario.html", contexto)
+
+
+@require_http_methods(["GET", "POST"])
+def crear(request):
+    return _atender_formulario(
+        request, guardar=services.crear_contacto, mensaje="Contacto creado."
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def editar(request, contacto_id):
+    contacto = Contacto.objects.filter(pk=contacto_id).first()
+    if contacto is None:
+        if request.method == "POST":
+            return _ya_no_disponible(request)
+        raise Http404
+    return _atender_formulario(
+        request,
+        guardar=partial(services.editar_contacto, contacto_id),
+        mensaje="Cambios guardados.",
+        contacto=contacto,
+    )
 
 
 @require_POST

@@ -3,7 +3,10 @@
 {% block contenido %}
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">{{ contacto }}</h1>
-    <a class="btn btn-outline-secondary" href="{% url 'contactos:listado' %}">Volver al listado</a>
+    <div class="d-flex gap-2">
+      <a class="btn btn-primary" href="{% url 'contactos:editar' contacto.pk %}">Editar</a>
+      <a class="btn btn-outline-secondary" href="{% url 'contactos:listado' %}">Volver al listado</a>
+    </div>
   </div>
   <img class="rounded border mb-3" style="max-width: 12rem; max-height: 12rem"
        src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}">

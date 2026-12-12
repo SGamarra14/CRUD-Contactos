@@ -10,4 +10,5 @@ urlpatterns = [
     path("comprobar-documento/", views.comprobar_documento, name="comprobar_documento"),
     path("<int:contacto_id>/", views.ficha, name="ficha"),
     path("<int:contacto_id>/foto/", views.foto, name="foto"),
+    path("<int:contacto_id>/editar/", views.editar, name="editar"),
 ]

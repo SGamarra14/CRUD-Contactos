@@ -110,7 +110,7 @@ con el mismo documento tras la advertencia; solo un administrador puede cambiar 
 
 ### Editar y eliminar
 
-- [ ] T028 [US2] Implementar `editar_contacto` en `contactos/services.py` con su vista y plantilla; probar en `contactos/tests/test_editar.py` el 403 si un usuario normal envía otro documento, la confirmación al administrador, el cambio de tipo con RUC, el intercambio de números, la foto conservada o reemplazada y el contacto eliminado mientras se edita (FR-019, FR-020, FR-023, FR-050, FR-051, FR-052)
+- [X] T028 [US2] Implementar `editar_contacto` en `contactos/services.py` con su vista y plantilla; probar en `contactos/tests/test_editar.py` el 403 si un usuario normal envía otro documento, la confirmación al administrador, el cambio de tipo con RUC, el intercambio de números, la foto conservada o reemplazada y el contacto eliminado mientras se edita (FR-019, FR-020, FR-023, FR-050, FR-051, FR-052)
 - [ ] T029 [US2] Implementar `eliminar_contacto` en `contactos/services.py` con su vista de confirmación y plantilla; probar en `contactos/tests/test_eliminar.py` que solo un administrador puede, que la fila se conserva, que sale del listado y que deja de generar advertencias (FR-008, FR-024, FR-025)
 
 **Checkpoint**: las historias 1 y 2 funcionan. Revisión humana y push.

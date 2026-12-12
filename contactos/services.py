@@ -1,5 +1,5 @@
 """Reglas de negocio de los contactos. Ninguna función conoce la petición web ni las plantillas."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.storage import default_storage
@@ -10,6 +10,10 @@ from contactos import validadores
 from contactos.models import AuditoriaContacto, Contacto, ruta_de_foto
 
 Accion = AuditoriaContacto.Accion
+
+
+class ContactoNoDisponible(Exception):
+    """El contacto no existe o fue eliminado por otra persona mientras tanto."""
 
 
 class DocumentoRepetido(Exception):
@@ -155,6 +159,14 @@ def _registrar(contacto, accion, *, antes, usuario, ip):
     )
 
 
+def _reservar(contacto_id):
+    """Contacto vigente, reservado hasta el final de la transacción."""
+    contacto = Contacto.objects.select_for_update().filter(pk=contacto_id).first()
+    if contacto is None:
+        raise ContactoNoDisponible
+    return contacto
+
+
 def _exigir_cuenta_activa(usuario):
     if not usuario.is_active:
         raise PermissionDenied
@@ -184,4 +196,36 @@ def crear_contacto(
         )
         _guardar_medios(contacto, telefonos, correos)
         _registrar(contacto, Accion.CREAR, antes=None, usuario=usuario, ip=ip)
+    return contacto
+
+
+def editar_contacto(
+    contacto_id, *, datos, telefonos, correos, usuario, ip, foto=None, confirmar_repetido=False
+):
+    """Guarda todos los cambios o ninguno. Sin `foto`, conserva la actual.
+
+    Solo un administrador puede cambiar el documento. La foto reemplazada no se borra: sigue siendo
+    parte del historial.
+    """
+    _exigir_cuenta_activa(usuario)
+    datos = _limpiar_datos(datos)
+    telefonos = _limpiar_telefonos(telefonos)
+    correos = _limpiar_correos(correos)
+
+    with _foto_guardada(foto) if foto else nullcontext({}) as datos_foto, transaction.atomic():
+        contacto = _reservar(contacto_id)
+        cambia_el_documento = (contacto.tipo_documento, contacto.numero_documento) != (
+            datos["tipo_documento"],
+            datos["numero_documento"],
+        )
+        if cambia_el_documento and not usuario.is_staff:
+            raise PermissionDenied
+        _exigir_confirmacion(datos, confirmar_repetido, contacto=contacto)
+
+        antes = estado_completo(contacto)
+        for campo, valor in {**datos, **datos_foto, "updated_by": usuario}.items():
+            setattr(contacto, campo, valor)
+        contacto.save()
+        _guardar_medios(contacto, telefonos, correos)
+        _registrar(contacto, Accion.EDITAR, antes=antes, usuario=usuario, ip=ip)
     return contacto
