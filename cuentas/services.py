@@ -216,3 +216,17 @@ def cambiar_rol(cuenta_id, *, es_admin, actor, ip):
     cuenta.save(update_fields=["is_staff"])
     accion = Accion.DAR_ADMIN if es_admin else Accion.QUITAR_ADMIN
     _registrar(cuenta, accion, actor=actor, ip=ip, origen=Origen.WEB)
+
+
+@transaction.atomic
+def cambiar_contrasena(cuenta_id, *, contrasena, actor, ip):
+    """Asigna una contraseña nueva. No cambia el estado: desbloquear es una decisión aparte."""
+    _exigir_permiso(actor, Origen.WEB)
+    cuenta, _ = _reservar(cuenta_id)
+    validate_password(contrasena, cuenta)
+    cuenta.set_password(contrasena)
+    cuenta.password_cambiado_at = timezone.now()
+    cuenta.password_cambiado_por = actor
+    cuenta.save(update_fields=["password", "password_cambiado_at", "password_cambiado_por"])
+    cerrar_sesiones(cuenta)
+    _registrar(cuenta, Accion.CAMBIAR_CONTRASENA, actor=actor, ip=ip, origen=Origen.WEB)
