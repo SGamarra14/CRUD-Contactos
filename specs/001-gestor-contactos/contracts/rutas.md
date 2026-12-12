@@ -33,6 +33,8 @@ Ninguna URL contiene documentos, teléfonos, correos ni texto buscado; solo iden
 | GET, POST | `/contactos/<id>/eliminar/` | admin | Confirmación; eliminación lógica |
 | GET | `/contactos/<id>/foto/` | sesión | Imagen con su tipo guardado; de un eliminado, solo admin (otros: 404) |
 | GET | `/contactos/<id>/historial/` | admin | Auditoría del contacto, también si está eliminado |
+| GET | `/contactos/<id>/fotos/<uuid>/` | admin | Una foto actual o anterior; 404 si no es del historial de ese contacto |
+| GET, POST | `/contactos/<id>/fotos/<uuid>/borrar/` | admin | Confirmación; borra el archivo de una foto ya reemplazada |
 | GET | `/contactos/eliminados/` | admin | Listado de eliminados |
 | GET, POST | `/contactos/<id>/restaurar/` | admin | Confirmación, con advertencia si el documento se repite |
 

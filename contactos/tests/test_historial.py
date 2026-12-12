@@ -4,7 +4,7 @@ from unittest.mock import patch
 from django.test import TestCase
 
 from contactos import services
-from contactos.tests.utiles import datos_de_contacto, foto, fotos_en_memoria
+from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria
 from cuentas.tests.utiles import crear_admin, crear_usuario
 
 
@@ -29,8 +29,8 @@ class HistorialTests(TestCase):
         )
 
     def filas(self, posicion=0):
-        registros = self.client.get(self.ruta).context["registros"]
-        return {fila["etiqueta"]: fila for fila in registros[posicion][1]}
+        entrada = self.client.get(self.ruta).context["entradas"][posicion]
+        return {fila["etiqueta"]: fila for fila in entrada["filas"]}
 
     def test_muestra_quien_cuando_en_lima_desde_donde_y_que(self):
         pagina = self.client.get(self.ruta)
@@ -45,16 +45,15 @@ class HistorialTests(TestCase):
         self.assertEqual(filas["Documento"]["despues"], ["DNI 12345678"])
         self.assertEqual(filas["Teléfonos"]["despues"], ["+51987654321 (Móvil, PE)"])
         self.assertEqual(filas["Correos"]["despues"], ["rosa@example.com"])
-        self.assertIn("image/jpeg", filas["Foto"]["despues"][0])
 
     def test_al_editar_muestra_el_estado_completo_y_marca_lo_que_cambio(self):
-        self.editar(correos=["rosa@example.com", "otra@example.com"], foto=foto())
+        self.editar(correos=["rosa@example.com", "otra@example.com"])
         filas = self.filas()
         self.assertEqual(filas["Correos"]["antes"], ["rosa@example.com"])
         self.assertEqual(filas["Correos"]["despues"], ["rosa@example.com", "otra@example.com"])
         self.assertEqual(filas["Nombres"]["antes"], ["Rosa"])
         cambiadas = [etiqueta for etiqueta, fila in filas.items() if fila["cambio"]]
-        self.assertEqual(cambiadas, ["Correos", "Foto"])
+        self.assertEqual(cambiadas, ["Correos"])
 
     def test_incluye_la_eliminacion_y_sigue_visible_despues(self):
         services.eliminar_contacto(self.contacto.pk, usuario=self.admin, ip="203.0.113.5")
@@ -69,7 +68,8 @@ class HistorialTests(TestCase):
             **datos_de_contacto(numero_documento="87654321"), usuario=self.admin, ip="203.0.113.5"
         )
         self.editar(nombres="Ana")
-        acciones = [r.accion for r, _ in self.client.get(self.ruta).context["registros"]]
+        entradas = self.client.get(self.ruta).context["entradas"]
+        acciones = [entrada["registro"].accion for entrada in entradas]
         self.assertEqual(acciones, ["editar", "crear"])
 
     def test_solo_lo_ve_un_administrador(self):

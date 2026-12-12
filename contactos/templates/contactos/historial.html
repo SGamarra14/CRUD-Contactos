@@ -12,7 +12,7 @@
       <a class="btn btn-outline-secondary" href="{% url 'contactos:ficha' contacto.pk %}">Volver a la ficha</a>
     {% endif %}
   </div>
-  {% for registro, filas in registros %}
+  {% for entrada in entradas %}{% with registro=entrada.registro %}
     <section class="bg-white border rounded p-3 mb-3">
       <h2 class="h5">{{ registro.get_accion_display }}</h2>
       <p class="text-secondary small">
@@ -22,18 +22,27 @@
         <table class="table table-sm align-middle mb-0">
           <thead><tr><th scope="col">Dato</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
           <tbody>
-            {% for fila in filas %}
+            {% for fila in entrada.filas %}
               <tr{% if fila.cambio %} class="table-warning"{% endif %}>
                 <th scope="row">{{ fila.etiqueta }}{% if fila.cambio %}<span class="visually-hidden"> (cambió)</span>{% endif %}</th>
                 <td class="text-break">{% for valor in fila.antes %}<div>{{ valor }}</div>{% endfor %}</td>
                 <td class="text-break">{% for valor in fila.despues %}<div>{{ valor }}</div>{% endfor %}</td>
               </tr>
             {% endfor %}
+            <tr{% if entrada.cambio_la_foto %} class="table-warning"{% endif %}>
+              <th scope="row">Foto{% if entrada.cambio_la_foto %}<span class="visually-hidden"> (cambió)</span>{% endif %}</th>
+              {% if entrada.cambio_la_foto %}
+                <td>{% include "contactos/_foto_del_historial.html" with foto=entrada.foto_antes momento="anterior" %}</td>
+                <td>{% include "contactos/_foto_del_historial.html" with foto=entrada.foto_despues momento="nueva" %}</td>
+              {% else %}
+                <td colspan="2">Sin cambios</td>
+              {% endif %}
+            </tr>
           </tbody>
         </table>
       </div>
     </section>
-  {% empty %}
+  {% endwith %}{% empty %}
     <p>Este contacto no tiene cambios registrados.</p>
   {% endfor %}
 {% endblock %}

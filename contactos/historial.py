@@ -1,4 +1,7 @@
-"""Convierte los registros de auditoría en filas legibles para la pantalla de historial."""
+"""Convierte los registros de auditoría en datos legibles para la pantalla de historial."""
+from dataclasses import dataclass
+from pathlib import PurePosixPath
+
 from django.utils.dateparse import parse_datetime
 from django.utils.formats import date_format
 from django.utils.timezone import localtime
@@ -32,16 +35,41 @@ DATOS = [
     ("Razón social", lambda estado: estado["razon_social"]),
     ("Teléfonos", _telefonos),
     ("Correos", lambda estado: estado["correos"]),
-    (
-        "Foto",
-        lambda estado: f"{estado['foto']} ({estado['foto_mime']}, {estado['foto_bytes']} bytes)",
-    ),
     ("Eliminado", _eliminado),
 ]
 
 
-def filas_de(registro):
-    """Estado completo antes y después, indicando qué datos cambiaron."""
+@dataclass
+class Foto:
+    """Una foto que el contacto tiene o tuvo. `id` es el nombre del archivo, un UUID."""
+
+    id: str
+    ruta: str
+    mime: str
+    es_actual: bool
+
+
+def _id_de_foto(ruta):
+    return PurePosixPath(ruta).stem
+
+
+def fotos_de(contacto):
+    """Todas las fotos que figuran en el historial del contacto, por su id."""
+    fotos = {}
+    for estados in contacto.auditoria.values_list("datos_antes", "datos_despues"):
+        for estado in filter(None, estados):
+            ruta = estado["foto"]
+            fotos[_id_de_foto(ruta)] = Foto(
+                id=_id_de_foto(ruta),
+                ruta=ruta,
+                mime=estado["foto_mime"],
+                es_actual=ruta == contacto.foto.name,
+            )
+    return fotos
+
+
+def _filas_de(registro):
+    """Estado completo antes y después, salvo la foto, indicando qué datos cambiaron."""
     filas = []
     for etiqueta, mostrar in DATOS:
         antes = mostrar(registro.datos_antes) if registro.datos_antes else ""
@@ -55,3 +83,23 @@ def filas_de(registro):
             }
         )
     return filas
+
+
+def entradas_de(contacto):
+    """Cada cambio del contacto, del más reciente al más antiguo, listo para la plantilla."""
+    fotos = fotos_de(contacto)
+    entradas = []
+    for registro in contacto.auditoria.select_related("usuario"):
+        antes, despues = registro.datos_antes, registro.datos_despues
+        foto_antes = fotos[_id_de_foto(antes["foto"])] if antes else None
+        foto_despues = fotos[_id_de_foto(despues["foto"])]
+        entradas.append(
+            {
+                "registro": registro,
+                "filas": _filas_de(registro),
+                "foto_antes": foto_antes,
+                "foto_despues": foto_despues,
+                "cambio_la_foto": foto_antes != foto_despues,
+            }
+        )
+    return entradas

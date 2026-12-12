@@ -1,0 +1,6 @@
+{% if foto %}
+  {% url 'contactos:foto_del_historial' contacto.pk foto.id as ruta %}
+  <a href="{{ ruta }}" target="_blank" rel="noopener">
+    <img class="rounded border" style="max-width: 8rem; max-height: 8rem" src="{{ ruta }}" alt="Foto {{ momento }}" loading="lazy">
+  </a>
+{% endif %}

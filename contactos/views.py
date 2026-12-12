@@ -3,6 +3,7 @@ from functools import partial, wraps
 
 from django.contrib import messages
 from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
+from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,7 +18,7 @@ from contactos.forms import (
     CorreoFormSet,
     TelefonoFormSet,
 )
-from contactos.historial import filas_de
+from contactos.historial import entradas_de, fotos_de
 from contactos.models import Contacto
 from contactos.validadores import TipoDocumento, clave_documento
 
@@ -70,7 +71,15 @@ def foto(request, contacto_id):
     contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
     if contacto.deleted_at and not request.user.is_staff:
         raise Http404
-    respuesta = FileResponse(contacto.foto.open("rb"), content_type=contacto.foto_mime)
+    return _responder_foto(contacto.foto.name, contacto.foto_mime)
+
+
+def _responder_foto(ruta, mime):
+    try:
+        archivo = default_storage.open(ruta)
+    except FileNotFoundError:
+        raise Http404 from None
+    respuesta = FileResponse(archivo, content_type=mime)
     # Sin copias en el equipo: después de cerrar sesión no debe poder verse.
     respuesta["Cache-Control"] = "private, no-store"
     return respuesta
@@ -178,9 +187,19 @@ def eliminar(request, contacto_id):
 @require_GET
 def historial(request, contacto_id):
     contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
-    registros = contacto.auditoria.select_related("usuario")
-    contexto = {"contacto": contacto, "registros": [(r, filas_de(r)) for r in registros]}
+    contexto = {"contacto": contacto, "entradas": entradas_de(contacto)}
     return render(request, "contactos/historial.html", contexto)
+
+
+@solo_administradores
+@require_GET
+def foto_del_historial(request, contacto_id, foto_id):
+    """Una foto que el contacto tiene o tuvo. Solo se busca entre las de su propio historial."""
+    contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
+    foto = fotos_de(contacto).get(str(foto_id))
+    if foto is None:
+        raise Http404
+    return _responder_foto(foto.ruta, foto.mime)
 
 
 @solo_administradores

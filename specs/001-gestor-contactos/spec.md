@@ -31,6 +31,8 @@
 
 - P: ¿Se pueden corregir el correo y el nombre de una cuenta ya creada? → R: sí, solo un administrador.
 - P: ¿Se cierran las sesiones al corregirlos? → R: sí, todas las de esa cuenta.
+- P: ¿Se ven las fotos anteriores en el historial? → R: sí, solo las ve un administrador.
+- P: ¿Se pueden borrar fotos de forma definitiva? → R: sí, un administrador, y solo las ya reemplazadas.
 
 ## Roles
 
@@ -423,6 +425,12 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **FR-048**: Un administrador DEBE poder restaurar un contacto eliminado con todos sus datos. Si su
   documento ya pertenece a otro contacto no eliminado, DEBE mostrar la advertencia de FR-012 y pedir
   confirmación. *Por qué*: recupera errores y aplica la misma regla que al crear.
+- **FR-055**: El historial DEBE mostrar la foto anterior y la nueva de cada cambio de foto. *Por qué*: conservar
+  una foto que nadie puede ver desde el sistema no permite recuperarla.
+- **FR-056**: Un administrador DEBE poder borrar de forma definitiva una foto ya reemplazada, previa confirmación.
+  La foto actual no se puede borrar, tampoco la de un contacto eliminado. El borrado DEBE quedar en la
+  auditoría, y el historial DEBE indicar que esa foto se borró. *Por qué*: puede haberse subido una imagen
+  equivocada, o la persona puede pedir que se borre; la actual es obligatoria y hace falta para restaurar.
 
 #### Presentación
 
