@@ -38,8 +38,9 @@ class ContactoForm(ConEstilo, forms.ModelForm):
             "dni": forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
         }
 
-    def __init__(self, *args, puede_cambiar_dni=True, **kwargs):
+    def __init__(self, *args, tipo, puede_cambiar_dni=True, **kwargs):
         super().__init__(*args, **kwargs)
+        self.tipo = tipo
         self.puede_cambiar_dni = puede_cambiar_dni
         if not puede_cambiar_dni:
             # La pantalla no envía este campo: se completa con el del contacto. Si alguien lo envía a
@@ -62,6 +63,13 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         if self.foto_nueva:
             validadores.validar_foto(self.foto_nueva)
         return self.cleaned_data["foto"]
+
+    def clean(self):
+        # La pantalla no envía el tipo. Ignorar uno distinto, enviado a mano, guardaría el resto y
+        # haría creer que cambió.
+        if self.data.get("tipo", self.tipo) != self.tipo:
+            raise ValidationError("El tipo de un contacto no se puede cambiar.")
+        return super().clean()
 
     @property
     def foto_nueva(self):

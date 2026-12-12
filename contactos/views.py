@@ -135,6 +135,7 @@ def _atender_formulario(request, *, tipo, guardar, mensaje, contacto=None):
         datos,
         archivos,
         instance=contacto,
+        tipo=tipo,
         puede_cambiar_dni=contacto is None or es_admin(request.user),
     )
     telefonos = TelefonoFormSet(datos, prefix="telefonos", initial=telefonos_actuales)

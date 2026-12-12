@@ -12,7 +12,8 @@ class ContactoFormTests(TestCase):
             "dni": "12345678",
         }
         archivo = cambios.pop("foto", foto())
-        return ContactoForm({**datos, **cambios}, {"foto": archivo} if archivo else {})
+        archivos = {"foto": archivo} if archivo else {}
+        return ContactoForm({**datos, **cambios}, archivos, tipo="cliente")
 
     def assertErrores(self, formulario, *campos):
         self.assertCountEqual(formulario.errors, campos, formulario.errors)
