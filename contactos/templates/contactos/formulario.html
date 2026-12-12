@@ -31,7 +31,7 @@
     {% include "contactos/_filas.html" with filas=telefonos titulo="Teléfonos" %}
     {% include "contactos/_filas.html" with filas=correos titulo="Correos" %}
     <button class="btn btn-primary">Guardar</button>
-    <a class="btn btn-link" href="{% if contacto %}{% url 'contactos:ficha' contacto.pk %}{% else %}{% url 'contactos:listado' %}{% endif %}">Cancelar</a>
+    <a class="btn btn-link" href="{% if contacto %}{% url 'contactos:ficha' contacto.pk %}{% else %}{% url 'contactos:inicio' %}{% endif %}">Cancelar</a>
   </form>
 {% endblock %}
 {% block scripts %}

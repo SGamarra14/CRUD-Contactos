@@ -54,4 +54,4 @@ class SitioAdminTests(TestCase):
         self.client.force_login(crear_usuario())
         self.assertNotContains(self.client.get("/contactos/"), "/admin/")
         self.client.force_login(crear_admin())
-        self.assertContains(self.client.get("/contactos/"), 'href="/admin/"')
+        self.assertContains(self.client.get("/contactos/cliente/"), 'href="/admin/"')

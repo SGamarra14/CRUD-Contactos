@@ -1,12 +1,29 @@
-from django.urls import path
+from django.urls import path, register_converter
 
 from contactos import views
+from contactos.validadores import Tipo
+
+
+class ConversorDeTipo:
+    """El tablero en la dirección. Cualquier otro valor no coincide con la ruta: responde 404."""
+
+    regex = "|".join(Tipo.values)
+
+    def to_python(self, valor):
+        return Tipo(valor)
+
+    def to_url(self, tipo):
+        return str(tipo)
+
+
+register_converter(ConversorDeTipo, "tipo")
 
 app_name = "contactos"
 
 urlpatterns = [
-    path("", views.listado, name="listado"),
-    path("buscar/", views.buscar, name="buscar"),
+    path("", views.inicio, name="inicio"),
+    path("<tipo:tipo>/", views.tablero, name="tablero"),
+    path("<tipo:tipo>/buscar/", views.buscar, name="buscar"),
     path("eliminados/", views.eliminados, name="eliminados"),
     path("nuevo/", views.crear, name="crear"),
     path("<int:contacto_id>/", views.ficha, name="ficha"),

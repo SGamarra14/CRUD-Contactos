@@ -10,7 +10,10 @@
   {% if user.is_authenticated %}
     <nav class="navbar bg-white border-bottom">
       <div class="container">
-        <a class="navbar-brand" href="{% url 'contactos:listado' %}">Gestor de contactos</a>
+        <a class="navbar-brand" href="{% url 'contactos:inicio' %}">Gestor de contactos</a>
+        <div class="d-flex gap-3 me-auto">
+          {% for tipo in tableros %}<a href="{% url 'contactos:tablero' tipo %}">{{ tipo.plural }}</a>{% endfor %}
+        </div>
         <form class="d-flex align-items-center gap-3" method="post" action="{% url 'salir' %}">
           {% csrf_token %}
           {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}

@@ -172,6 +172,6 @@ class EditarTests(TestCase):
         self.antes = self.estado()
         respuesta = self.enviar(nombres="Otra")
         self.assertRedirects(respuesta, "/contactos/", fetch_redirect_response=False)
-        self.assertContains(self.client.get("/contactos/"), "ya no está disponible")
+        self.assertContains(self.client.get("/contactos/cliente/"), "ya no está disponible")
         self.assertEqual(self.client.get(self.ruta).status_code, 404)
         self.assertNadaCambio()

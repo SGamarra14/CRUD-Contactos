@@ -104,7 +104,7 @@ class ListadoTests(TestCase):
             )
         vistos = []
         for numero in (1, 2, 3):
-            pagina = self.client.get(f"/contactos/?pagina={numero}").context["pagina"]
+            pagina = self.client.get(f"/contactos/cliente/?pagina={numero}").context["pagina"]
             vistos += [c.pk for c in pagina]
         self.assertEqual(vistos, [c.pk for c in Contacto.objects.all()])
         self.assertEqual(len(set(vistos)), 45)
@@ -113,9 +113,9 @@ class ListadoTests(TestCase):
         guardar_contacto(self.usuario)
         for valor in ("0", "999", "abc"):
             with self.subTest(valor=valor):
-                self.assertContains(self.client.get(f"/contactos/?pagina={valor}"), "Quispe")
+                self.assertContains(self.client.get(f"/contactos/cliente/?pagina={valor}"), "Quispe")
 
     def test_no_muestra_los_eliminados(self):
         contacto = guardar_contacto(self.usuario, deleted_at=timezone.now())
-        self.assertNotContains(self.client.get("/contactos/"), "Quispe")
+        self.assertNotContains(self.client.get("/contactos/cliente/"), "Quispe")
         self.assertEqual(self.client.get(f"/contactos/{contacto.pk}/").status_code, 404)

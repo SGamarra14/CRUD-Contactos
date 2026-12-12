@@ -13,7 +13,7 @@ class BuscarTests(TestCase):
         )
 
     def buscar(self, texto):
-        return self.client.post("/contactos/buscar/", {"texto": texto}, follow=True)
+        return self.client.post("/contactos/cliente/buscar/", {"texto": texto}, follow=True)
 
     def test_muestra_solo_las_coincidencias_y_el_texto_buscado(self):
         pagina = self.buscar("quis")
@@ -25,7 +25,7 @@ class BuscarTests(TestCase):
         for i in range(25):
             guardar_contacto(self.usuario, dni=f"123456{i:02}")
         respuesta = self.buscar("123456")
-        self.assertEqual(respuesta.redirect_chain, [("/contactos/", 302)])
+        self.assertEqual(respuesta.redirect_chain, [("/contactos/cliente/", 302)])
         self.assertNotRegex(respuesta.content.decode(), r'(href|action)="[^"]*123456')
 
     def test_la_busqueda_se_conserva_al_cambiar_de_pagina(self):
@@ -35,13 +35,13 @@ class BuscarTests(TestCase):
         self.buscar("quispe")
         vistos = []
         for numero in (1, 2):
-            pagina = self.client.get(f"/contactos/?pagina={numero}").context["pagina"]
+            pagina = self.client.get(f"/contactos/cliente/?pagina={numero}").context["pagina"]
             vistos += [contacto.pk for contacto in pagina]
         self.assertEqual(len(vistos), 25)
         self.assertEqual(set(vistos), esperados)
 
     def test_limpiar_vuelve_a_mostrar_todos(self):
-        self.assertNotContains(self.client.get("/contactos/"), "Limpiar")
+        self.assertNotContains(self.client.get("/contactos/cliente/"), "Limpiar")
         self.assertContains(self.buscar("quis"), "Limpiar")
         # El navegador envía el campo de texto y después el botón.
         pagina = self.buscar(["quis", ""])
@@ -57,10 +57,10 @@ class BuscarTests(TestCase):
         self.buscar("quis")
         self.client.post("/salir/")
         self.client.force_login(crear_editor("otra@example.com"))
-        self.assertContains(self.client.get("/contactos/"), "Paredes")
+        self.assertContains(self.client.get("/contactos/cliente/"), "Paredes")
 
     def test_solo_acepta_post_y_textos_validos(self):
-        self.assertEqual(self.client.get("/contactos/buscar/?texto=quis").status_code, 405)
+        self.assertEqual(self.client.get("/contactos/cliente/buscar/?texto=quis").status_code, 405)
         for texto in ("x" * 255, "a\x00b"):
             with self.subTest(texto=texto[:5]):
                 self.assertEqual(self.buscar(texto).status_code, 400)
@@ -68,5 +68,5 @@ class BuscarTests(TestCase):
     def test_exige_sesion(self):
         self.client.logout()
         self.assertRedirects(
-            self.client.post("/contactos/buscar/", {"texto": "quis"}), "/entrar/"
+            self.client.post("/contactos/cliente/buscar/", {"texto": "quis"}), "/entrar/"
         )

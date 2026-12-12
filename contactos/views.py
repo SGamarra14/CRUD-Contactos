@@ -10,13 +10,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.ip import obtener_ip
-from contactos import services
+from contactos import selectores, services
 from contactos.forms import BuscarForm, ContactoForm, CorreoFormSet, TelefonoFormSet
 from contactos.historial import entradas_de, fotos_de
 from contactos.models import Contacto
+from contactos.permisos import Accion, acciones_de, puede, tipos_visibles
 
 CONTACTOS_POR_PAGINA = 20
-TEXTO_BUSCADO = "texto_buscado"
 
 
 def solo_administradores(vista):
@@ -29,27 +29,53 @@ def solo_administradores(vista):
     return con_permiso
 
 
+def _exigir(usuario, accion, tipo):
+    """404 si no puede ver ese tipo, igual que si no hubiera nada; 403 si solo le falta la acción."""
+    if not puede(usuario, Accion.VER, tipo):
+        raise Http404
+    if not puede(usuario, accion, tipo):
+        raise PermissionDenied
+
+
 @require_GET
-def listado(request):
-    texto = request.session.get(TEXTO_BUSCADO, "")
-    contactos = services.buscar_contactos(texto).prefetch_related("telefonos", "correos")
+def inicio(request):
+    """Lleva al primer tablero que la persona puede ver."""
+    for tipo in tipos_visibles(request.user):
+        return redirect("contactos:tablero", tipo)
+    return render(request, "contactos/sin_tableros.html")
+
+
+def _clave_de_busqueda(tipo):
+    return f"texto_buscado_{tipo}"
+
+
+@require_GET
+def tablero(request, tipo):
+    _exigir(request.user, Accion.VER, tipo)
+    texto = request.session.get(_clave_de_busqueda(tipo), "")
+    contactos = selectores.buscar(request.user, tipo, texto).prefetch_related(
+        "telefonos", "correos"
+    )
     contexto = {
+        "tipo": tipo,
+        "acciones": acciones_de(request.user, tipo),
         "pagina": Paginator(contactos, CONTACTOS_POR_PAGINA).get_page(request.GET.get("pagina")),
         "texto": texto,
         "buscador": BuscarForm(initial={"texto": texto}),
     }
-    return render(request, "contactos/listado.html", contexto)
+    return render(request, "contactos/tablero.html", contexto)
 
 
 @require_POST
-def buscar(request):
+def buscar(request, tipo):
     """Guarda el texto en la sesión: en la dirección quedaría en el historial y en los registros."""
+    _exigir(request.user, Accion.VER, tipo)
     formulario = BuscarForm(request.POST)
     if not formulario.is_valid():
         # El campo de la pantalla no permite enviar un texto inválido.
         raise BadRequest
-    request.session[TEXTO_BUSCADO] = formulario.cleaned_data["texto"]
-    return redirect("contactos:listado")
+    request.session[_clave_de_busqueda(tipo)] = formulario.cleaned_data["texto"]
+    return redirect("contactos:tablero", tipo)
 
 
 @require_GET
@@ -80,7 +106,7 @@ def _responder_foto(ruta, mime):
 
 def _ya_no_disponible(request):
     messages.error(request, "Este contacto ya no está disponible. No se guardó ningún cambio.")
-    return redirect("contactos:listado")
+    return redirect("contactos:inicio")
 
 
 def _atender_formulario(request, *, guardar, mensaje, contacto=None):
@@ -163,7 +189,7 @@ def eliminar(request, contacto_id):
     except services.ContactoNoDisponible:
         return _ya_no_disponible(request)
     messages.success(request, "Contacto eliminado.")
-    return redirect("contactos:listado")
+    return redirect("contactos:inicio")
 
 
 @solo_administradores

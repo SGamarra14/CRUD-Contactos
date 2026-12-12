@@ -46,11 +46,11 @@ class EliminarTests(TestCase):
         self.assertTrue(Contacto.objects.filter(pk=self.contacto.pk).exists())
 
     def test_sale_del_listado_y_de_su_ficha_para_todos(self):
-        self.assertRedirects(self.eliminar(), "/contactos/")
+        self.assertRedirects(self.eliminar(), "/contactos/", fetch_redirect_response=False)
         for cuenta in (self.admin, self.usuario):
             with self.subTest(cuenta=cuenta.email):
                 self.client.force_login(cuenta)
-                self.assertNotContains(self.client.get("/contactos/"), "Quispe")
+                self.assertNotContains(self.client.get("/contactos/cliente/"), "Quispe")
                 self.assertEqual(self.client.get(self.ficha).status_code, 404)
 
     def test_conserva_los_datos_y_queda_en_la_auditoria(self):
@@ -74,7 +74,7 @@ class EliminarTests(TestCase):
     def test_eliminarlo_dos_veces_avisa_y_registra_una_sola(self):
         self.eliminar()
         self.eliminar()
-        self.assertContains(self.client.get("/contactos/"), "ya no está disponible")
+        self.assertContains(self.client.get("/contactos/cliente/"), "ya no está disponible")
         self.assertEqual(AuditoriaContacto.objects.filter(accion="eliminar").count(), 1)
 
     def test_si_falla_la_auditoria_no_se_elimina(self):

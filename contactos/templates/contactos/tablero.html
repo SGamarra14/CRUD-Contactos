@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block titulo %}Contactos{% endblock %}
+{% block titulo %}{{ tipo.plural }}{% endblock %}
 {% block contenido %}
   <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Contactos</h1>
+    <h1 class="h3 mb-0">{{ tipo.plural }}</h1>
     <div class="d-flex gap-2">
       {% if user.is_staff %}<a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}">Eliminados</a>{% endif %}
-      <a class="btn btn-primary" href="{% url 'contactos:crear' %}">Nuevo contacto</a>
+      {% if "agregar" in acciones %}<a class="btn btn-primary" href="{% url 'contactos:crear' %}">Nuevo contacto</a>{% endif %}
     </div>
   </div>
-  <form method="post" action="{% url 'contactos:buscar' %}" role="search" class="input-group mb-3">
+  <form method="post" action="{% url 'contactos:buscar' tipo %}" role="search" class="input-group mb-3">
     {% csrf_token %}
     <label class="visually-hidden" for="{{ buscador.texto.id_for_label }}">{{ buscador.texto.label }}</label>
     {{ buscador.texto }}
@@ -22,7 +22,6 @@
         <thead>
           <tr>
             <th scope="col">Contacto</th>
-            <th scope="col">Tipo</th>
             <th scope="col">DNI</th>
             <th scope="col">Teléfonos</th>
             <th scope="col">Correos</th>
@@ -34,7 +33,6 @@
               <td>
                 <a href="{% url 'contactos:ficha' contacto.pk %}">{{ contacto.apellidos }}, {{ contacto.nombres }}</a>
               </td>
-              <td>{{ contacto.get_tipo_display }}</td>
               <td>{{ contacto.dni }}</td>
               <td>{% for telefono in contacto.telefonos.all %}<div>{{ telefono.numero }}</div>{% endfor %}</td>
               <td>{% for correo in contacto.correos.all %}<div>{{ correo.email }}</div>{% endfor %}</td>
@@ -47,6 +45,6 @@
   {% elif texto %}
     <p>Ningún contacto coincide con «{{ texto }}».</p>
   {% else %}
-    <p>Todavía no hay contactos.</p>
+    <p>Todavía no hay {{ tipo.plural|lower }}.</p>
   {% endif %}
 {% endblock %}

@@ -152,7 +152,7 @@ class CuentaAdmin(UserAdmin):
         messages.success(request, f"Se guardó la cuenta {cuenta}.")
         if cuenta == request.user and not cuenta.is_staff and not self._sesion_cerrada(request):
             messages.success(request, "Ya no eres administrador.")
-            return redirect("contactos:listado")
+            return redirect("contactos:inicio")
         return self._volver_al_listado(request)
 
     def _sesion_cerrada(self, request):

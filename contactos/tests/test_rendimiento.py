@@ -21,7 +21,7 @@ def contacto_de_ejemplo(i, usuario):
         foto_bytes=100,
         created_by=usuario,
         updated_by=usuario,
-        tipo="proveedor" if i % 3 == 0 else "cliente",
+        tipo="cliente",
         dni=f"{40000000 + i}",
     )
 
@@ -59,7 +59,7 @@ class RendimientoTests(TestCase):
         for campo, (texto, esperados) in busquedas.items():
             with self.subTest(campo=campo):
                 inicio = perf_counter()
-                respuesta = self.client.post("/contactos/buscar/", {"texto": texto}, follow=True)
+                respuesta = self.client.post("/contactos/cliente/buscar/", {"texto": texto}, follow=True)
                 tiempo = perf_counter() - inicio
                 self.assertEqual(respuesta.context["pagina"].paginator.count, esperados)
                 self.assertLess(tiempo, SEGUNDOS_MAXIMOS)

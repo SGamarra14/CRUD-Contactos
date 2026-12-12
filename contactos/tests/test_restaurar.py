@@ -41,9 +41,9 @@ class RestaurarTests(TestCase):
         self.assertNotContains(pagina, "Paredes")
 
     def test_el_enlace_a_eliminados_solo_lo_ve_un_administrador(self):
-        self.assertContains(self.client.get("/contactos/"), "/contactos/eliminados/")
+        self.assertContains(self.client.get("/contactos/cliente/"), "/contactos/eliminados/")
         self.client.force_login(self.usuario)
-        self.assertNotContains(self.client.get("/contactos/"), "/contactos/eliminados/")
+        self.assertNotContains(self.client.get("/contactos/cliente/"), "/contactos/eliminados/")
 
     # --- Restauración ---
 
@@ -58,7 +58,7 @@ class RestaurarTests(TestCase):
         contacto = Contacto.objects.get(pk=self.contacto.pk)
         self.assertEqual(services.estado_completo(contacto), self.original)
         self.assertEqual(contacto.updated_by, self.admin)
-        self.assertContains(self.client.get("/contactos/"), "Quispe")
+        self.assertContains(self.client.get("/contactos/cliente/"), "Quispe")
         registro = AuditoriaContacto.objects.get(accion="restaurar")
         self.assertEqual(
             (registro.datos_antes, registro.datos_despues), (eliminado, self.original)

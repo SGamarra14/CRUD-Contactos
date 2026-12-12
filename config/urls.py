@@ -3,7 +3,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="contactos:listado")),
+    path("", RedirectView.as_view(pattern_name="contactos:inicio")),
     path("", include("cuentas.urls")),
     path("contactos/", include("contactos.urls")),
     path("admin/", admin.site.urls),

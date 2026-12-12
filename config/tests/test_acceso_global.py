@@ -17,7 +17,8 @@ PARA_CUALQUIER_CUENTA = {
     "/entrar/",
     "/salir/",
     "/contactos/",
-    "/contactos/buscar/",
+    "/contactos/<tipo:tipo>/",
+    "/contactos/<tipo:tipo>/buscar/",
     "/contactos/nuevo/",
     "/contactos/<int:contacto_id>/",
     "/contactos/<int:contacto_id>/foto/",
@@ -56,6 +57,7 @@ class AccesoGlobalTests(TestCase):
         )
         self.valores = {
             "contacto_id": contacto.pk,
+            "tipo": contacto.tipo,
             "foto_id": PurePosixPath(contacto.foto.name).stem,
             "object_id": self.usuario.pk,
             "id": self.usuario.pk,

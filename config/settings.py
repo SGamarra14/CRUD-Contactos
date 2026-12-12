@@ -65,6 +65,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "contactos.contexto.tableros",
             ],
         },
     },
@@ -97,7 +98,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LOGIN_URL = "entrar"
-LOGIN_REDIRECT_URL = "contactos:listado"
+LOGIN_REDIRECT_URL = "contactos:inicio"
 LOGOUT_REDIRECT_URL = "entrar"
 
 # Administrador que crea el comando crear_usuario_prueba.
