@@ -50,7 +50,37 @@ class SitioAdminTests(TestCase):
                 self.assertEqual(self.client.get(ruta).status_code, 404)
                 self.assertEqual(self.client.post(ruta).status_code, 404)
 
-    def test_el_enlace_a_administracion_solo_lo_ve_un_administrador(self):
+    def test_solo_ofrece_las_tres_auditorias(self):
+        self.client.force_login(crear_admin())
+        pagina = self.client.get("/admin/")
+        self.assertContains(pagina, "<h1>Auditoría</h1>")
+        modelos = {
+            (app["app_label"], modelo["object_name"])
+            for app in pagina.context["app_list"]
+            for modelo in app["models"]
+        }
+        self.assertEqual(
+            modelos,
+            {
+                ("contactos", "AuditoriaContacto"),
+                ("cuentas", "AuditoriaCuenta"),
+                ("cuentas", "AuditoriaPermisos"),
+            },
+        )
+
+    def test_las_cuentas_ya_no_se_gestionan_aqui(self):
+        cuenta = crear_usuario()
+        self.client.force_login(crear_admin())
+        antes = Usuario.objects.filter(pk=cuenta.pk).values().get()
+        base = "/admin/cuentas/usuario/"
+        finales = ("", "add/", *(f"{cuenta.pk}/{f}/" for f in ("change", "delete", "password")))
+        for final in finales:
+            with self.subTest(final=final):
+                self.assertEqual(self.client.get(base + final).status_code, 404)
+                self.assertEqual(self.client.post(base + final, {"post": "yes"}).status_code, 404)
+        self.assertEqual(Usuario.objects.filter(pk=cuenta.pk).values().get(), antes)
+
+    def test_el_enlace_a_la_auditoria_solo_lo_ve_un_administrador(self):
         self.client.force_login(crear_usuario())
         self.assertNotContains(self.client.get("/contactos/"), "/admin/")
         self.client.force_login(crear_admin())

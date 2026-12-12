@@ -54,7 +54,7 @@ class DatosDeCuenta:
         fields = ["email", "first_name", "last_name", "is_staff"]
         labels = {"first_name": "Nombres", "last_name": "Apellidos", "is_staff": "Administrador"}
         help_texts = {
-            "is_staff": "Puede gestionar cuentas, eliminar contactos y ver la auditoría."
+            "is_staff": "Puede hacer todo con los contactos, gestionar usuarios y ver la auditoría."
         }
 
     def __init__(self, *args, **kwargs):
@@ -69,14 +69,6 @@ class DatosDeCuenta:
 
 class FormularioAlta(ConEstilo, DatosDeCuenta, BaseUserCreationForm):
     """El formulario de Django ya pide la contraseña dos veces y la valida."""
-
-
-class FormularioCuenta(DatosDeCuenta, forms.ModelForm):
-    class Meta(DatosDeCuenta.Meta):
-        help_texts = {
-            **DatosDeCuenta.Meta.help_texts,
-            "email": "Al cambiar el correo o el nombre se cierran las sesiones de esta cuenta.",
-        }
 
 
 class FormularioEdicion(ConEstilo, DatosDeCuenta, forms.ModelForm):

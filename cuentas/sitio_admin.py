@@ -12,7 +12,7 @@ from django.urls import reverse
 
 class SitioAdmin(admin.AdminSite):
     site_title = site_header = "Gestor de contactos"
-    index_title = "Administración"
+    index_title = "Auditoría"
 
     def admin_view(self, view, cacheable=False):
         """Responde 403 a quien tiene sesión sin ser administrador, en vez de pedirle que entre."""
@@ -36,7 +36,7 @@ class SitioAdmin(admin.AdminSite):
         return redirect("admin:index")
 
     def password_change(self, request, extra_context=None):
-        """Nadie cambia su propia contraseña desde aquí: se hace en el listado de cuentas."""
+        """Las contraseñas se cambian en la página de cada cuenta, no aquí."""
         raise Http404
 
     password_change_done = password_change

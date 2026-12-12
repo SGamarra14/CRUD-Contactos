@@ -57,7 +57,7 @@ class SesionTests(TestCase):
 
 class AccesoSinSesionTests(TestCase):
     def test_las_paginas_internas_llevan_al_inicio_de_sesion(self):
-        for ruta in ("/contactos/", "/admin/", "/admin/cuentas/usuario/"):
+        for ruta in ("/contactos/", "/admin/", "/usuarios/"):
             with self.subTest(ruta=ruta):
                 respuesta = self.client.get(ruta)
                 self.assertEqual(respuesta.status_code, 302)

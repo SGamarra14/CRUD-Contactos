@@ -81,6 +81,6 @@ class PantallaDePermisosTests(TestCase):
         self.assertEqual(self.asignados(), set())
         self.assertFalse(AuditoriaPermisos.objects.exists())
 
-    def test_se_llega_desde_la_ficha_de_la_cuenta(self):
-        ficha = self.client.get(f"/admin/cuentas/usuario/{self.cuenta.pk}/change/")
+    def test_se_llega_desde_la_pagina_de_la_cuenta(self):
+        ficha = self.client.get(f"/usuarios/{self.cuenta.pk}/")
         self.assertContains(ficha, f'href="{self.ruta}"')

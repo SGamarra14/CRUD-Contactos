@@ -26,8 +26,7 @@ class AdminAuditoriaCuentaTests(TestCase):
     def test_el_historial_de_una_cuenta_muestra_solo_lo_suyo(self):
         otra = crear_usuario("otra@example.com")
         services.desactivar(otra.pk, actor=self.admin, ip="198.51.100.9")
-        ruta = f"/admin/cuentas/usuario/{self.cuenta.pk}/history/"
-        pagina = self.client.get(ruta, follow=True)
+        pagina = self.client.get(f"{LISTADO}?cuenta__id__exact={self.cuenta.pk}")
         self.assertEqual(list(pagina.context["cl"].result_list), [self.registro])
 
     def test_no_se_puede_agregar_editar_ni_borrar(self):
