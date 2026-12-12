@@ -55,3 +55,13 @@ def tipos_sin_ver(codigos):
         if codigo(Accion.VER, tipo) not in codigos
         and any(codigo(accion, tipo) in codigos for accion in Accion)
     ]
+
+
+def describir(codigos):
+    """Una lista de permisos en palabras: "Cliente: ver, editar. Proveedor: ver."."""
+    partes = []
+    for tipo in Tipo:
+        acciones = [a.label.lower() for a in Accion if codigo(a, tipo) in codigos]
+        if acciones:
+            partes.append(f"{tipo.label}: {', '.join(acciones)}.")
+    return " ".join(partes) or "Ninguno"

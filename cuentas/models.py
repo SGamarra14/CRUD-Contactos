@@ -1,9 +1,12 @@
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
+
+from contactos.permisos import CODIGOS
 
 
 class UsuarioManager(BaseUserManager):
@@ -164,3 +167,44 @@ class AuditoriaCuenta(models.Model):
 
     def __str__(self):
         return f"{self.get_accion_display()} (cuenta {self.cuenta_id})"
+
+
+class AuditoriaPermisos(models.Model):
+    """Todos los permisos de una cuenta antes y después de cada cambio.
+
+    Un trigger de la base de datos impide modificar o borrar los registros.
+    """
+
+    cuenta = models.ForeignKey(
+        Usuario, on_delete=models.PROTECT, related_name="auditoria_permisos"
+    )
+    actor = models.ForeignKey(
+        Usuario, verbose_name="hecho por", on_delete=models.PROTECT, related_name="+"
+    )
+    # Los nombres, y no referencias: el registro debe leerse igual aunque cambie la otra tabla.
+    permisos_antes = ArrayField(models.CharField(max_length=20), blank=True)
+    permisos_despues = ArrayField(
+        models.CharField(max_length=20), verbose_name="permisos después", blank=True
+    )
+    ip = models.GenericIPAddressField("IP")
+    created_at = models.DateTimeField("fecha", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "cambio de permisos"
+        verbose_name_plural = "auditoría de permisos"
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                name="auditoriapermisos_permisos_validos",
+                condition=Q(
+                    permisos_antes__contained_by=CODIGOS, permisos_despues__contained_by=CODIGOS
+                ),
+            ),
+            models.CheckConstraint(
+                name="auditoriapermisos_hay_cambio",
+                condition=~Q(permisos_antes=F("permisos_despues")),
+            ),
+        ]
+
+    def __str__(self):
+        return f"Cambio de permisos (cuenta {self.cuenta_id})"

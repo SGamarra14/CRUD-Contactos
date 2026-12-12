@@ -1,5 +1,5 @@
 from django.contrib.auth.models import AnonymousUser
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
 from contactos.models import Contacto
@@ -8,6 +8,7 @@ from contactos.permisos import (
     Accion,
     acciones_de,
     codigo,
+    describir,
     es_admin,
     puede,
     tipos_sin_ver,
@@ -86,7 +87,22 @@ class PuedeTests(TestCase):
         self.assertEqual(permitido(AnonymousUser()), set())
 
 
-class TiposSinVerTests(TestCase):
+class DescribirTests(SimpleTestCase):
+    def test_agrupa_por_tipo(self):
+        casos = [
+            ([], "Ninguno"),
+            (["ver_proveedor"], "Proveedor: ver."),
+            (
+                ["ver_proveedor", "editar_cliente", "ver_cliente"],
+                "Cliente: ver, editar. Proveedor: ver.",
+            ),
+        ]
+        for codigos, texto in casos:
+            with self.subTest(codigos=codigos):
+                self.assertEqual(describir(codigos), texto)
+
+
+class TiposSinVerTests(SimpleTestCase):
     def test_indica_los_tipos_con_alguna_accion_y_sin_ver(self):
         casos = [
             ([], []),

@@ -14,12 +14,13 @@ from django.utils.html import format_html
 from django.views.decorators.debug import sensitive_post_parameters
 
 from config.ip import obtener_ip
+from contactos.permisos import describir
 from cuentas import services
 from cuentas.forms import FormularioAlta, FormularioContrasena, FormularioCuenta
-from cuentas.models import AuditoriaCuenta, Usuario
+from cuentas.models import AuditoriaCuenta, AuditoriaPermisos, Usuario
 from cuentas.sitio_admin import SoloLectura
 
-# Los grupos y permisos de Django no se usan: solo existen dos roles.
+# Los grupos de Django no se usan: los permisos se asignan a cada cuenta.
 admin.site.unregister(Group)
 
 
@@ -240,3 +241,18 @@ class AuditoriaCuentaAdmin(SoloLectura):
             for campo in antes
             if antes[campo] != despues[campo]
         )
+
+
+@admin.register(AuditoriaPermisos)
+class AuditoriaPermisosAdmin(SoloLectura):
+    list_display = ["created_at", "cuenta", "antes", "despues", "actor", "ip"]
+    fields = list_display
+    list_select_related = ["cuenta", "actor"]
+
+    @admin.display(description="permisos antes")
+    def antes(self, registro):
+        return describir(registro.permisos_antes)
+
+    @admin.display(description="permisos después")
+    def despues(self, registro):
+        return describir(registro.permisos_despues)
