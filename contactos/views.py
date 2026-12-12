@@ -2,13 +2,18 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.ip import obtener_ip
 from contactos import services
-from contactos.forms import ContactoForm, CorreoFormSet, TelefonoFormSet
+from contactos.forms import (
+    ComprobarDocumentoForm,
+    ContactoForm,
+    CorreoFormSet,
+    TelefonoFormSet,
+)
 from contactos.models import Contacto
 from contactos.validadores import clave_documento
 
@@ -76,3 +81,17 @@ def crear(request):
             return redirect("contactos:ficha", contacto.pk)
 
     return render(request, "contactos/formulario.html", contexto)
+
+
+@require_POST
+def comprobar_documento(request):
+    """Fragmento HTML con la advertencia, o vacío si no hay nada que advertir."""
+    formulario = ComprobarDocumentoForm(request.POST)
+    if not formulario.is_valid():
+        # Un documento incompleto no es un error todavía: se está escribiendo.
+        return HttpResponse()
+    datos = formulario.cleaned_data
+    repetidos = services.buscar_repetidos(
+        datos["tipo_documento"], datos["numero_documento"], contacto=datos["contacto"]
+    )
+    return render(request, "contactos/_repetidos.html", _advertencia(repetidos, datos))

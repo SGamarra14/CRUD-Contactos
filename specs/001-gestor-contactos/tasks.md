@@ -106,7 +106,7 @@ con el mismo documento tras la advertencia; solo un administrador puede cambiar 
 ### Documento repetido
 
 - [X] T026 [US2] Implementar `buscar_repetidos` y exigir la confirmación en `contactos/services.py` y `contactos/forms.py`; probar en `contactos/tests/test_repetidos.py` con y sin confirmación, por petición directa, con una confirmación de otro documento y con DNI frente a RUC en ambos sentidos (FR-012, FR-053, SC-001)
-- [ ] T027 [US2] Crear la vista `comprobar-documento` en `contactos/views.py`, su fragmento en `contactos/templates/contactos/_repetidos.html` y `static/js/documento.js` (research.md R4); pruebas en `contactos/tests/test_comprobar_documento.py` (FR-012, FR-030)
+- [X] T027 [US2] Crear la vista `comprobar-documento` en `contactos/views.py`, su fragmento en `contactos/templates/contactos/_repetidos.html` y `static/js/documento.js` (research.md R4); pruebas en `contactos/tests/test_comprobar_documento.py` (FR-012, FR-030)
 
 ### Editar y eliminar
 

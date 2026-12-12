@@ -38,7 +38,7 @@ Ninguna URL contiene documentos, teléfonos, correos ni texto buscado; solo iden
 
 ### `POST /contactos/comprobar-documento/`
 
-- **Entrada**: `tipo_documento`, `numero_documento` y, al editar, `excluir` (id del contacto).
+- **Entrada**: `tipo_documento`, `numero_documento` y, al editar, `contacto` (su id).
 - **Salida**: 200 con HTML. Está vacío si no hay coincidencias o el documento no es válido. Si las hay, muestra
   el nombre de cada contacto, un enlace a su ficha en otra pestaña y la casilla `confirmar_repetido`.
 

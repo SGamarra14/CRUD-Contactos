@@ -1,0 +1,44 @@
+// Mientras se llena el formulario, avisa si el documento ya pertenece a otro contacto. Es solo una
+// ayuda: el servidor hace la misma comprobación al guardar.
+const advertencia = document.getElementById("advertencia");
+const formulario = advertencia.closest("form");
+const tipo = formulario.elements.tipo_documento;
+const numero = formulario.elements.numero_documento;
+const razonSocial = document.getElementById("razon-social");
+let ultimaConsulta = 0;
+
+async function comprobar() {
+  const consulta = ++ultimaConsulta;
+  // Al cambiar el documento, una confirmación anterior deja de valer.
+  advertencia.replaceChildren();
+  if (!tipo.value || !numero.value) return;
+
+  // Por POST, para que el documento no quede en la dirección ni en el historial.
+  const datos = new FormData();
+  datos.set("csrfmiddlewaretoken", formulario.elements.csrfmiddlewaretoken.value);
+  datos.set("tipo_documento", tipo.value);
+  datos.set("numero_documento", numero.value);
+  datos.set("contacto", advertencia.dataset.contacto);
+  try {
+    const respuesta = await fetch(advertencia.dataset.url, { method: "POST", body: datos });
+    // Si mientras tanto cambió el documento, esta respuesta ya no corresponde. Si la sesión caducó,
+    // el servidor redirige al inicio de sesión.
+    if (consulta !== ultimaConsulta || !respuesta.ok || respuesta.redirected) return;
+    advertencia.innerHTML = await respuesta.text();
+  } catch {
+    // Sin conexión no se puede avisar ahora; lo hará el servidor al guardar.
+  }
+}
+
+function mostrarRazonSocial() {
+  razonSocial.hidden = tipo.value !== "ruc";
+}
+
+if (tipo && numero) {
+  tipo.addEventListener("change", comprobar);
+  numero.addEventListener("change", comprobar);
+  tipo.addEventListener("change", mostrarRazonSocial);
+  mostrarRazonSocial();
+  // Si la página vuelve con errores, la advertencia del documento ya escrito debe seguir visible.
+  if (!advertencia.querySelector("input")) comprobar();
+}

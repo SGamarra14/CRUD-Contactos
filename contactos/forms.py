@@ -101,6 +101,23 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         return self.is_bound and "foto" in self.files
 
 
+class ComprobarDocumentoForm(forms.Form):
+    """Lo que envía la pantalla mientras se llena el formulario."""
+
+    tipo_documento = forms.ChoiceField(choices=validadores.TipoDocumento.choices)
+    numero_documento = forms.CharField()
+    # El contacto que se está editando, si lo hay.
+    contacto = forms.ModelChoiceField(Contacto.objects, required=False)
+
+    def clean(self):
+        datos = super().clean()
+        if "tipo_documento" in datos and "numero_documento" in datos:
+            datos["numero_documento"] = validadores.limpiar_documento(
+                datos["tipo_documento"], datos["numero_documento"]
+            )
+        return datos
+
+
 class TelefonoForm(ConEstilo, forms.Form):
     numero = forms.CharField(
         label="Número",
