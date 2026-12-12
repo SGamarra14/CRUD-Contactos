@@ -10,17 +10,24 @@ se perdían datos, había contactos repetidos y cualquiera podía ver todo.
   solo lo permitido. Los administradores pueden todo.
 - **Gestión de usuarios** en pantallas propias.
 - **Historial** de cada cambio y restauración de contactos eliminados.
+- **Ventanas**: los contactos se ven, crean, editan y eliminan sin salir del tablero, también desde el celular.
 
-Hecho con Django 5.2 LTS, PostgreSQL 16 y Bootstrap 5.
+Hecho con Django 5.2 LTS, PostgreSQL 16, Tabler (Bootstrap 5) y HTMX.
+
+> **Estado del rediseño.** El inicio de sesión, el menú, las páginas de error y todo lo de contactos tienen el diseño
+> nuevo. Por falta de tiempo, las pantallas de usuarios conservan el anterior dentro del menú nuevo, y las auditorías se
+> consultan en `/admin/`. Todo funciona; el detalle está en [lo pendiente](#qué-mejoraría-con-más-tiempo).
 
 ## Cómo levantar el proyecto
 
-**Requisitos:** Git, Python 3.12 o superior, y Docker Desktop o un PostgreSQL 16 o superior ya instalado.
+**Requisitos:** Git, Python 3.12 o superior, y Docker Desktop o un PostgreSQL 16 o superior ya instalado. También
+hace falta internet al usarlo: los estilos, los iconos y la fuente se descargan de un CDN.
 
 Los comandos son para PowerShell. En Linux o macOS cambian dos: `source .venv/bin/activate` y
 `cp .env.example .env`.
 
-1. Descargar el proyecto e instalar las dependencias:
+1. Descargar el proyecto e instalar las dependencias. Si se recibió en un ZIP, descomprimirlo, abrir la terminal en su
+   carpeta y omitir las dos primeras líneas:
 
    ```powershell
    git clone https://github.com/SGamarra14/CRUD-Contactos.git
@@ -79,9 +86,10 @@ python manage.py test
 ```
 
 Crean su propia base de datos y la borran al terminar. Muestran muchos avisos, como `Forbidden` o `Not Found`, porque
-provocan errores a propósito; lo que cuenta es que la salida incluya `OK`. También hay una lista de validación manual
-de [los permisos](specs/002-permisos-por-tipo/quickstart.md#validación-manual) y otra de
-[la primera entrega](specs/001-gestor-contactos/quickstart.md#validación-manual).
+provocan errores a propósito; lo que cuenta es que la salida incluya `OK`. También hay listas de validación manual de
+[la primera entrega](specs/001-gestor-contactos/quickstart.md#validación-manual), de
+[los permisos](specs/002-permisos-por-tipo/quickstart.md#validación-manual) y del
+[rediseño](specs/003-rediseno-visual/quickstart.md); esta última incluye pasos de las pantallas pendientes.
 
 ### Si el único administrador se bloquea
 
@@ -100,12 +108,13 @@ python manage.py desbloquear_admin admin@example.com
 | `port is already allocated` | Otro programa usa el puerto `5433`. Cambiarlo en `POSTGRES_PORT` y en `DATABASE_URL` |
 | `permission denied to create extension "unaccent"` | La base de datos debe crearse con `OWNER contactos` |
 | `permission denied to create database` al probar | Al rol le falta `CREATEDB` |
+| Las páginas se ven sin estilos | No hay internet, o la red bloquea `cdn.jsdelivr.net`. El sistema funciona igual |
 
 ## Reglas de negocio
 
 Las principales, con su motivo. La lista completa está en las especificaciones del
-[gestor](specs/001-gestor-contactos/spec.md) y de los [permisos](specs/002-permisos-por-tipo/spec.md), que amplía y en
-parte reemplaza a la primera.
+[gestor](specs/001-gestor-contactos/spec.md), de los [permisos](specs/002-permisos-por-tipo/spec.md), que amplía y en
+parte reemplaza a la primera, y del [rediseño](specs/003-rediseno-visual/spec.md), que solo cambia las de teléfonos.
 
 ### Permisos
 
@@ -139,7 +148,9 @@ parte reemplaza a la primera.
 | Al rechazar un DNI repetido no se dice quién lo tiene | Evita mostrar datos de otro contacto a quien solo está llenando un formulario |
 | Solo un administrador cambia el DNI de un contacto ya creado | El DNI identifica al contacto; cambiarlo sin control permitiría suplantarlo |
 | Elimina quien tiene ese permiso, pero solo un administrador restaura | Eliminar solo oculta el contacto: un error no debe perder datos |
-| Los teléfonos se validan con el plan de numeración de su país | Un número que no existe no sirve para llamar |
+| El prefijo de cada teléfono se elige de una lista de países, con Perú al inicio | Nadie tiene que saberse el prefijo, y un número extranjero no se confunde con uno local |
+| El número debe existir en el plan telefónico del país elegido | Un número que no existe no sirve para llamar |
+| Un número fijo no se puede guardar como móvil, ni al revés, si el plan del país los distingue | Se escribiría a un número que no recibe mensajes |
 | Solo se aceptan fotos JPG, PNG o WebP de hasta 2 MB, comprobadas por su contenido | La extensión de un archivo se puede falsificar |
 | Un administrador puede borrar para siempre una foto, solo si ya fue reemplazada | Puede ser una imagen equivocada o pedirlo la persona; la actual es obligatoria |
 
@@ -163,17 +174,20 @@ parte reemplaza a la primera.
 
 ## Decisiones principales
 
-Las alternativas descartadas están en research.md, del [gestor](specs/001-gestor-contactos/research.md) y de los
-[permisos](specs/002-permisos-por-tipo/research.md).
+Las alternativas descartadas están en research.md, del [gestor](specs/001-gestor-contactos/research.md), de los
+[permisos](specs/002-permisos-por-tipo/research.md) y del [rediseño](specs/003-rediseno-visual/research.md).
 
 ### Stack
 
 - **Django 5.2 LTS.** Trae sesiones, protección CSRF, formularios y administración: casi todo lo que se necesita,
   con correcciones de seguridad por varios años.
 - **PostgreSQL también en desarrollo.** SQLite no impone las mismas restricciones ni ignora tildes al buscar.
-- **Plantillas de Django y Bootstrap local**, sin framework de JavaScript ni API. Solo hay dos archivos de
-  JavaScript: las filas de teléfonos y correos, y la matriz de permisos. Si fallan, el servidor aplica las mismas
-  reglas.
+- **Plantillas de Django con Tabler**, un diseño de panel hecho sobre Bootstrap 5. Los colores están solo en
+  `static/css/app.css`, y las piezas que se repiten, en `templates/components/`.
+- **HTMX para las ventanas**, sin framework de JavaScript ni API: el servidor entrega el mismo HTML como página completa
+  o como ventana. Si JavaScript falla, cada enlace abre la página completa y el servidor aplica las mismas reglas.
+- **Desde un CDN**, con versión fija y una huella (SRI) que impide cargar un archivo alterado. La excepción es la fuente
+  de Google, que no admite huella, pero no puede ejecutar código. A cambio, sin internet se pierde el diseño.
 
 ### Organización del código
 
@@ -184,7 +198,9 @@ Las alternativas descartadas están en research.md, del [gestor](specs/001-gesto
 | `selectores.py` | Leer contactos. Cada consulta recibe a la persona y entrega solo lo que puede ver |
 | `services.py` | Reglas de negocio, transacciones y auditoría. Comprueban el permiso antes de cambiar nada |
 | `models.py` | Datos y restricciones de la base de datos |
+| `prefijos.py` | Países y prefijos telefónicos de la lista |
 | `views.py`, `forms.py`, `admin.py` | Recibir la petición y mostrar la respuesta |
+| `config/ventanas.py` | Responder como página o como ventana, para que las vistas no lo repitan |
 
 La aplicación `cuentas` contiene el acceso, los usuarios y la asignación de permisos; `contactos`, los contactos;
 `config`, la configuración. El administrador de Django, en `/admin/`, solo sirve para consultar las auditorías.
@@ -198,7 +214,6 @@ La aplicación `cuentas` contiene el acceso, los usuarios y la asignación de pe
   filtro no los muestra.
 - **La auditoría solo admite inserciones.** Lo impone un trigger de PostgreSQL, que rechaza cualquier edición o
   borrado, incluso desde la consola de Django.
-
 - **El tipo de un contacto tampoco puede cambiar.** Lo impide otro trigger, porque una restricción normal no conoce
   el valor anterior.
 - **Los permisos son los de Django**, asignados a cada cuenta. No se usan grupos.
@@ -222,6 +237,9 @@ solo en el navegador.
 - **Las fotos no tienen dirección pública**: las entrega una página que comprueba el permiso de ver ese contacto.
 - **Sin datos personales en direcciones ni registros técnicos.** La búsqueda viaja por POST, y los registros omiten
   el mensaje de los errores, que podría incluir un DNI.
+- **Las ventanas no abren otro camino**: usan las mismas direcciones, permisos y protección CSRF que las páginas. HTMX
+  no guarda copias de las páginas en el navegador, porque contienen datos personales, ni ejecuta código escrito en el
+  HTML.
 - **Contraseñas con Argon2**, de al menos 10 caracteres y que no sean comunes.
 - **Los secretos están en variables de entorno.** Con `DEBUG=False`, la aplicación no arranca si se conserva la
   clave de ejemplo.
@@ -237,7 +255,9 @@ Desarrollé el proyecto con Claude Code y Spec Kit, en este orden:
    cada fase se detuvo, y nada se subió sin mi aprobación.
 
 Los [permisos por tipo de contacto](specs/002-permisos-por-tipo/spec.md) llegaron después de la primera entrega y
-repitieron los pasos 2 a 4 bajo la misma constitución.
+repitieron los pasos 2 a 4 bajo la misma constitución. El [rediseño visual](specs/003-rediseno-visual/spec.md), también,
+pero se quedó sin tiempo: se entregan sus dos historias prioritarias, y sus
+[tareas](specs/003-rediseno-visual/tasks.md) muestran cuáles faltan.
 
 ### Propuestas del agente que corregí o descarté
 
@@ -252,6 +272,7 @@ repitieron los pasos 2 a 4 bajo la misma constitución.
 | Implementación | Correo y nombre de una cuenta fijos después del alta | El administrador puede corregirlos, y al hacerlo se cierran las sesiones de la cuenta |
 | Implementación | Conservar todas las fotos reemplazadas, sin verlas ni borrarlas desde el sistema | El administrador las ve en el historial y puede borrarlas definitivamente |
 | Permisos | Rechazar una acción marcada sin *ver*, para que la persona lo corrija | Al marcar una acción se marca también *ver*. El servidor sigue rechazando la combinación inválida |
+| Rediseño | Escribir el prefijo del teléfono; sin él, se asume Perú | Elegirlo de una lista de países, y comprobar que el número sea de ese país y de la clase indicada |
 
 ### Correcciones en el otro sentido
 
@@ -263,6 +284,9 @@ repitieron los pasos 2 a 4 bajo la misma constitución.
   tipo ya existía y que no hacía falta esa migración.
 - El plan admitía que los administradores fueran superusuarios de Django. El agente propuso usar solo el rol que ya
   existía, para no mantener dos marcas de lo mismo.
+- El plan del rediseño prohibía tocar los servicios y las pruebas existentes. El agente señaló que la nueva regla de
+  teléfonos obligaba a cambiar una llamada, y que algunas pruebas comparaban HTML exacto. Las excepciones, aprobadas junto
+  con el plan, [están enumeradas en él](specs/003-rediseno-visual/plan.md).
 
 ### Cómo se comprobó el resultado
 
@@ -272,7 +296,21 @@ aparecieron detalles que las pruebas no detectaban, como el título de una colum
 En los permisos, además, quitó a propósito el filtro por tipo y la comprobación de acciones para confirmar que las
 pruebas fallaban.
 
+En el rediseño, una prueba anterior avisó de que el nuevo inicio de sesión ya no mostraba un mensaje. El navegador reveló
+lo que ninguna prueba podía ver: avisos que tapaban botones, y errores de formulario que no recibían el foco.
+
 ## Qué mejoraría con más tiempo
+
+Primero, terminar el [rediseño](specs/003-rediseno-visual/tasks.md), tareas T092 a T105:
+
+- **Usuarios**: buscador y filtro por estado, formularios en ventanas y una confirmación antes de bloquear, desactivar o
+  cambiar el rol. Hoy esas acciones se aplican al pulsar el botón.
+- **Auditoría**: pantalla propia con filtros y el antes y el después lado a lado. Hoy se consulta en `/admin/`.
+- **Panel técnico**: darle los colores y la fuente del sistema.
+- **Cierre**: las comprobaciones finales de todo el rediseño, como la lista completa de accesibilidad y las rutas
+  pedidas desde una ventana.
+
+Después:
 
 - **Despliegue.** Hoy solo está preparado para desarrollo. Faltan un servidor de aplicaciones, HTTPS, archivos
   estáticos y copias de seguridad. Detrás de un proxy también habría que configurar cómo se obtiene la IP.
