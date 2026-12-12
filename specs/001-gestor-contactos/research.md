@@ -73,8 +73,11 @@ Dependencias, todas aprobadas en el plan:
 - **Decisión**: `unaccent__icontains` sobre nombre completo (`nombres` + espacio + `apellidos`), razón social y
   correo; `contains` sobre documento y teléfono. Teléfonos y correos se consultan con `Exists`.
 - **Por qué**: ignora tildes en el texto guardado y en el buscado. El nombre completo permite buscar
-  `rosa quispe`. `Exists` evita contactos repetidos en los resultados.
-- **Teléfonos**: se quitan espacios, guiones, puntos y paréntesis del texto antes de comparar.
+  `rosa quispe`; los nombres se repiten al final para encontrar también `quispe rosa`, el orden del listado.
+  `Exists` evita contactos repetidos en los resultados.
+- **Teléfonos**: se quitan espacios, guiones, puntos y paréntesis del texto antes de comparar. Si el
+  texto es un número completo, se busca además en el formato en que se guarda: `01 456 7890` está como
+  `+5114567890` y no coincidiría como fragmento.
 - **Extensión**: la migración la crea con `UnaccentExtension`. El usuario de la base de datos necesita permiso
   para crear extensiones en ella; el dueño de la base lo tiene.
 - **Índices**: un índice normal no sirve para buscar texto en medio de un campo. Por eso no se crean índices

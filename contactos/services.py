@@ -1,14 +1,17 @@
 """Reglas de negocio de los contactos. Ninguna función conoce la petición web ni las plantillas."""
-from contextlib import contextmanager, nullcontext
+import re
+import unicodedata
+from contextlib import contextmanager, nullcontext, suppress
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import CharField, Exists, OuterRef, Q, Value
+from django.db.models.functions import Concat
 from django.utils import timezone
 
 from contactos import validadores
-from contactos.models import AuditoriaContacto, Contacto, ruta_de_foto
+from contactos.models import AuditoriaContacto, Contacto, Correo, Telefono, ruta_de_foto
 
 Accion = AuditoriaContacto.Accion
 
@@ -245,3 +248,35 @@ def eliminar_contacto(contacto_id, *, usuario, ip):
         contacto.updated_by = usuario
         contacto.save()
         _registrar(contacto, Accion.ELIMINAR, antes=antes, usuario=usuario, ip=ip)
+
+
+# --- Búsqueda --------------------------------------------------------------------------------
+
+
+def buscar_contactos(texto):
+    """Contactos vigentes con ese fragmento en algún dato. Sin texto, todos."""
+    texto = unicodedata.normalize("NFC", " ".join(texto.split()))
+    if not texto:
+        return Contacto.objects.all()
+
+    # Repetir los nombres al final permite buscar "rosa quispe" y también "quispe rosa".
+    contactos = Contacto.objects.alias(
+        nombre_completo=Concat(
+            "nombres", Value(" "), "apellidos", Value(" "), "nombres", output_field=CharField()
+        )
+    )
+    coincide = (
+        Q(nombre_completo__unaccent__icontains=texto)
+        | Q(razon_social__unaccent__icontains=texto)
+        | Q(numero_documento__contains=texto)
+        # Exists, y no un JOIN, para que un contacto con dos coincidencias salga una sola vez.
+        | Exists(Correo.objects.filter(contacto=OuterRef("pk"), email__unaccent__icontains=texto))
+    )
+    # Sin separadores puede no quedar nada que buscar, y eso coincidiría con todos los teléfonos.
+    if telefono := re.sub(r"[\s().-]", "", texto):
+        coincide_telefono = Q(numero__contains=telefono)
+        with suppress(ValidationError):
+            # Un número completo se busca como se guarda: "01 4567890" está como +5114567890.
+            coincide_telefono |= Q(numero=validadores.limpiar_telefono(texto)[0])
+        coincide |= Exists(Telefono.objects.filter(coincide_telefono, contacto=OuterRef("pk")))
+    return contactos.filter(coincide)
