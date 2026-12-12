@@ -5,6 +5,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from PIL import Image
 
+from contactos.models import Contacto
+
 # Las pruebas no escriben en la carpeta media/ del proyecto.
 fotos_en_memoria = override_settings(
     STORAGES={
@@ -22,3 +24,20 @@ def bytes_de_imagen(formato="JPEG", **opciones):
 
 def foto(contenido=None, nombre="foto.jpg"):
     return SimpleUploadedFile(nombre, bytes_de_imagen() if contenido is None else contenido)
+
+
+def guardar_contacto(usuario, **cambios):
+    """Guarda un contacto directamente, sin servicios ni auditoría."""
+    datos = {
+        "nombres": "Rosa",
+        "apellidos": "Quispe",
+        "tipo": "cliente",
+        "tipo_documento": "dni",
+        "numero_documento": "12345678",
+        "foto": "contactos/prueba.jpg",
+        "foto_mime": "image/jpeg",
+        "foto_bytes": 100,
+        "created_by": usuario,
+        "updated_by": usuario,
+    }
+    return Contacto.objects.create(**{**datos, **cambios})

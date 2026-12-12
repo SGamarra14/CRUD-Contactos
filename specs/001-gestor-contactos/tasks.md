@@ -88,7 +88,7 @@ con el mismo documento tras la advertencia; solo un administrador puede cambiar 
 
 ### Modelos
 
-- [ ] T020 [US2] Crear `Contacto`, `Telefono` y `Correo` en `contactos/models.py`, los managers `objects` y `todos`, y la migración con `UnaccentExtension`; probar cada restricción en `contactos/tests/test_modelos.py` (FR-009, FR-017, FR-022). Reglas en data-model.md:
+- [X] T020 [US2] Crear `Contacto`, `Telefono` y `Correo` en `contactos/models.py`, los managers `objects` y `todos`, y la migración con `UnaccentExtension`; probar cada restricción en `contactos/tests/test_modelos.py` (FR-009, FR-017, FR-022). Reglas en data-model.md:
   - `Contacto.nombres`, `Contacto.apellidos`, `Contacto.tipo`, `Contacto.tipo_documento`, `Contacto.numero_documento` y `Contacto.razon_social`
   - `Contacto.foto`, `Contacto.foto_mime` y `Contacto.foto_bytes`
   - `Contacto.created_by`, `Contacto.updated_by`, `Contacto.created_at`, `Contacto.updated_at` y `Contacto.deleted_at`
