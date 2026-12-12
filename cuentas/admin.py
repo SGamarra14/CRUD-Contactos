@@ -1,0 +1,175 @@
+"""Administración de cuentas. Todo cambio pasa por `cuentas.services`, que valida y audita."""
+from django.contrib import admin, messages
+from django.contrib.auth import logout
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import Group
+from django.core.exceptions import ValidationError
+from django.shortcuts import redirect
+from django.utils.html import format_html
+
+from config.ip import obtener_ip
+from cuentas import services
+from cuentas.forms import FormularioAlta, FormularioRol
+from cuentas.models import Usuario
+
+# Los grupos y permisos de Django no se usan: solo existen dos roles.
+admin.site.unregister(Group)
+
+
+class FiltroRol(admin.SimpleListFilter):
+    title = "rol"
+    parameter_name = "rol"
+
+    def lookups(self, request, model_admin):
+        return [("admin", "Administrador"), ("usuario", "Usuario")]
+
+    def queryset(self, request, queryset):
+        if self.value() is None:
+            return queryset
+        return queryset.filter(is_staff=self.value() == "admin")
+
+
+@admin.register(Usuario)
+class CuentaAdmin(UserAdmin):
+    list_display = ["email", "get_full_name", "rol", "estado", "intentos_fallidos", "last_login"]
+    list_filter = ["estado", FiltroRol]
+    # Sin buscador: el de Django pone el texto buscado en la dirección.
+    search_fields = []
+    ordering = ["email"]
+    filter_horizontal = []
+    actions = ["bloquear", "desbloquear", "desactivar", "reactivar"]
+
+    add_form = FormularioAlta
+    add_form_template = None
+    add_fieldsets = [
+        (
+            None,
+            {"fields": ["email", "first_name", "last_name", "is_staff", "password1", "password2"]},
+        )
+    ]
+
+    # Después del alta, aquí solo se cambia el rol.
+    form = FormularioRol
+    fieldsets = [
+        (None, {"fields": ["email", "get_full_name", "is_staff"]}),
+        ("Estado", {"fields": ["estado", "intentos_fallidos", "bloqueado_at", "last_login"]}),
+        ("Contraseña", {"fields": ["contrasena", "password_cambiado_at", "password_cambiado_por"]}),
+    ]
+
+    # --- Permisos: el sitio solo deja entrar a administradores y todos pueden lo mismo ---
+
+    def has_module_permission(self, request):
+        return True
+
+    def has_view_permission(self, request, obj=None):
+        return True
+
+    def has_add_permission(self, request):
+        return True
+
+    def has_change_permission(self, request, obj=None):
+        return True
+
+    def has_delete_permission(self, request, obj=None):
+        # Una cuenta se desactiva, no se borra: la auditoría la menciona.
+        return False
+
+    # --- Columnas y campos ---
+
+    @admin.display(description="rol", ordering="is_staff")
+    def rol(self, cuenta):
+        return "Administrador" if cuenta.is_staff else "Usuario"
+
+    @admin.display(description="contraseña")
+    def contrasena(self, cuenta):
+        return format_html('<a href="../password/">Cambiar contraseña</a>')
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj is None:
+            return []
+        campos = [campo for _, grupo in self.fieldsets for campo in grupo["fields"]]
+        return [campo for campo in campos if campo != "is_staff"]
+
+    # --- Guardado ---
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        # Un solo botón de guardar.
+        botones = {"show_save_and_continue": False, "show_save_and_add_another": False}
+        try:
+            return super().changeform_view(request, object_id, form_url, botones)
+        except ValidationError as error:
+            # Lo rechazó el servicio y la transacción ya se deshizo.
+            messages.error(request, " ".join(error.messages))
+            return redirect(request.path)
+
+    def save_model(self, request, cuenta, form, change):
+        contexto = {"actor": request.user, "ip": obtener_ip(request)}
+        if change:
+            services.cambiar_rol(cuenta.pk, es_admin=cuenta.is_staff, **contexto)
+        else:
+            datos = form.cleaned_data
+            creada = services.crear_cuenta(
+                correo=datos["email"],
+                contrasena=datos["password1"],
+                nombres=datos["first_name"],
+                apellidos=datos["last_name"],
+                es_admin=datos["is_staff"],
+                **contexto,
+            )
+            # El admin usa este objeto para mostrar la cuenta recién creada.
+            cuenta.pk = creada.pk
+
+    def response_add(self, request, cuenta, post_url_continue=None):
+        messages.success(request, f"Se creó la cuenta {cuenta}.")
+        return redirect("admin:cuentas_usuario_changelist")
+
+    def response_change(self, request, cuenta):
+        if cuenta == request.user and not cuenta.is_staff:
+            messages.success(request, "Ya no eres administrador.")
+            return redirect("contactos:listado")
+        messages.success(request, f"Se guardó el rol de {cuenta}.")
+        return redirect("admin:cuentas_usuario_changelist")
+
+    # El historial propio del admin no guarda la IP y se puede borrar: se usa AuditoriaCuenta.
+
+    def log_addition(self, *args):
+        pass
+
+    def log_change(self, *args):
+        pass
+
+    # --- Acciones del listado ---
+
+    def _aplicar(self, request, cuentas, operacion, participio):
+        hechas = 0
+        for cuenta in cuentas:
+            try:
+                operacion(cuenta.pk, actor=request.user, ip=obtener_ip(request))
+            except ValidationError as error:
+                messages.error(request, f"No se cambió {cuenta}. {' '.join(error.messages)}")
+            else:
+                hechas += 1
+        if hechas:
+            messages.success(request, f"Cuentas {participio}: {hechas}.")
+
+        request.user.refresh_from_db()
+        if not request.user.is_active:
+            # Se bloqueó o desactivó a sí mismo: su sesión ya no existe.
+            logout(request)
+            return redirect("entrar")
+
+    @admin.action(description="Bloquear")
+    def bloquear(self, request, cuentas):
+        return self._aplicar(request, cuentas, services.bloquear, "bloqueadas")
+
+    @admin.action(description="Desbloquear")
+    def desbloquear(self, request, cuentas):
+        return self._aplicar(request, cuentas, services.desbloquear, "desbloqueadas")
+
+    @admin.action(description="Desactivar")
+    def desactivar(self, request, cuentas):
+        return self._aplicar(request, cuentas, services.desactivar, "desactivadas")
+
+    @admin.action(description="Reactivar")
+    def reactivar(self, request, cuentas):
+        return self._aplicar(request, cuentas, services.reactivar, "reactivadas")

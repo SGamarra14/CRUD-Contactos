@@ -1,9 +1,10 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 from django.core.exceptions import ValidationError
 
 from config.ip import obtener_ip
 from cuentas import services
+from cuentas.models import Usuario
 
 
 class FormularioEntrar(AuthenticationForm):
@@ -36,3 +37,34 @@ class FormularioEntrar(AuthenticationForm):
             if acceso is services.Acceso.RECHAZADO:
                 raise ValidationError("Correo o contraseña incorrectos.")
         return self.cleaned_data
+
+
+ETIQUETAS = {"first_name": "Nombres", "last_name": "Apellidos", "is_staff": "Administrador"}
+AYUDAS = {"is_staff": "Puede gestionar cuentas, eliminar contactos y ver la auditoría."}
+
+
+class FormularioAlta(BaseUserCreationForm):
+    """Alta de cuentas. El formulario de Django ya pide la contraseña dos veces y la valida."""
+
+    class Meta:
+        model = Usuario
+        fields = ["email", "first_name", "last_name", "is_staff"]
+        labels = ETIQUETAS
+        help_texts = AYUDAS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
+
+    def clean_email(self):
+        # Antes de comprobar si ya existe, que distingue mayúsculas.
+        return self.cleaned_data["email"].lower()
+
+
+class FormularioRol(forms.ModelForm):
+    class Meta:
+        model = Usuario
+        fields = ["is_staff"]
+        labels = ETIQUETAS
+        help_texts = AYUDAS

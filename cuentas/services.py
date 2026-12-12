@@ -146,7 +146,7 @@ def _reservar(cuenta_id):
 
 def _exigir_estado(cuenta, *estados):
     if cuenta.estado not in estados:
-        raise ValidationError(f"No se puede: la cuenta está en estado {cuenta.estado}.")
+        raise ValidationError(f"La cuenta está en estado {cuenta.estado}.")
 
 
 def _exigir_otro_administrador(es_el_ultimo):
