@@ -24,8 +24,8 @@ Conviene usar dos navegadores: uno con el administrador y otro con el usuario de
 |---|-------|----------|
 | 1 | Admin: en Usuarios, crear una cuenta con rol de usuario | Queda sin permisos y se abre su matriz |
 | 2 | Usuario: iniciar sesión | Entra y ve que no tiene tableros asignados |
-| 3 | Admin: marcar solo *agregar* en Cliente y guardar | Se rechaza porque falta *ver*; no se guarda nada |
-| 4 | Admin: marcar *ver* en Cliente y guardar | Se guarda |
+| 3 | Admin: en la matriz, marcar *agregar* en Cliente; después, desmarcar *ver* | Primero se marca también *ver*, solo en Cliente; después se desmarcan las dos |
+| 4 | Admin: marcar solo *ver* en Cliente y guardar | Se guarda |
 | 5 | Usuario: recargar, sin volver a entrar | Aparece el tablero Clientes; no hay Proveedores ni botones de agregar, editar o eliminar |
 | 6 | Usuario: buscar en Clientes el nombre y el DNI del proveedor | Sin resultados |
 | 7 | Usuario: abrir `/contactos/<id del proveedor>/` y `/contactos/<id del proveedor>/foto/` | 404 en ambas, igual que con un número que no existe |

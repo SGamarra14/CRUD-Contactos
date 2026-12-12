@@ -64,7 +64,8 @@ Todas son solo para administradores; a los demás responden 403.
 | POST | `/usuarios/<id>/dar-admin/`, `/quitar-admin/` | Cambia el rol. Dar el rol retira los permisos asignados |
 
 - **Rechazos** (último administrador activo, estado que no corresponde): vuelve a la cuenta con el motivo, sin cambios.
-- **Matriz**: envía una lista `permisos` con los códigos marcados. Si falta *ver*, responde 200 con "Para agregar, editar o
+- **Matriz**: en la pantalla, marcar una acción marca *ver* de ese tipo, y desmarcar *ver* desmarca sus acciones. Envía una
+  lista `permisos` con los códigos marcados. Si falta *ver*, responde 200 con "Para agregar, editar o
   eliminar clientes hay que marcar también ver." y no guarda nada. Un código desconocido también se rechaza.
 - **Cuenta de administrador**: `/permisos/` explica que tiene todos los permisos y no muestra la matriz. Un POST se rechaza.
 - **Cuenta propia**: si el cambio cierra la sesión actual, redirige a `/entrar/`. Si la persona se quita el rol, redirige a

@@ -36,8 +36,8 @@ Documentos relacionados:
 **Performance Goals**: los de la 001: búsqueda en menos de 1 segundo con 5 000 contactos. Comprobar los permisos añade
 como máximo 2 consultas cortas por petición.
 
-**Constraints**: sin JavaScript nuevo; ningún dato personal en URLs ni logs; un permiso retirado deja de valer en la
-siguiente petición (FR-063)
+**Constraints**: un solo archivo nuevo de JavaScript, sin librerías (R18); ningún dato personal en URLs ni logs; un
+permiso retirado deja de valer en la siguiente petición (FR-063)
 
 **Scale/Scope**: decenas de cuentas, 8 permisos, 2 tableros y 5 pantallas de usuarios
 
@@ -51,7 +51,7 @@ siguiente petición (FR-063)
 | II. Integridad en dos niveles | La base de datos impide cambiar el tipo, repetir el DNI en un tipo, registrar permisos inexistentes y modificar la auditoría. "Una acción exige *ver*" cruza varias filas, y ningún `CHECK` puede comprobarlo: lo garantiza el servicio, y `puede` no concede nada a una combinación inválida (R18). |
 | III. Seguro por defecto | Una cuenta nueva no puede ver nada. Olvidar un filtro no muestra contactos, porque las vistas no tienen acceso al modelo (R19). |
 | IV. Monolito ordenado | `permisos.py` y `selectores.py` forman parte de la capa de servicios: reglas y lectura. Las vistas traducen el resultado a 404 o 403. |
-| V. Simplicidad | Sin dependencias, grupos ni JavaScript nuevos. Los registros de auditoría siguen en el admin de Django, en solo lectura (R23). |
+| V. Simplicidad | Sin dependencias ni grupos. El único JavaScript nuevo son unas líneas para las casillas de la matriz. Los registros de auditoría siguen en el admin de Django, en solo lectura (R23). |
 | VI. Pruebas | Matriz completa de permisos y una prueba por cada vía de acceso (ver "Pruebas"). |
 | VII. Agentes verificables | Cada fase termina con un resumen y revisión humana. |
 | VIII. Git como bitácora | El orden está pensado para commits pequeños que dejan las pruebas en verde. |
@@ -120,6 +120,7 @@ cuentas/
 ├── templates/cuentas/               + usuarios, usuario, usuario_formulario, permisos
 │                                    ~ cambiar_contrasena (diseño propio)
 └── tests/                           ~ las del admin pasan a las pantallas nuevas
+static/js/permisos.js                + marcar una acción marca ver; desmarcar ver desmarca las acciones
 templates/base.html                  ~ menú con los tableros y Usuarios
 ```
 
@@ -155,7 +156,8 @@ Primero la asignación y después las restricciones: así, en ningún commit que
 dárselo. Cada paso incluye sus pruebas.
 
 1. **Permisos**: `permisos.py`, `Meta.permissions`, migración y ayudas de prueba para dar permisos a una cuenta.
-2. **Asignación**: `AuditoriaPermisos` con su trigger, `asignar_permisos`, cambio de rol y pantalla con la matriz.
+2. **Asignación**: `AuditoriaPermisos` con su trigger, `asignar_permisos`, cambio de rol y pantalla con la matriz y su
+   `permisos.js`.
 3. **Selectores y reglas de acceso**: `selectores.py`, servicios y vistas con 404 y 403, también en fotos e historial.
 4. **Tableros**: rutas por tipo, búsqueda propia de cada uno, menú, inicio y mensaje sin tableros.
 5. **Tipo fijo**: formulario sin tipo, servicio de edición, rechazo de otro tipo y trigger.
@@ -172,9 +174,11 @@ dárselo. Cada paso incluye sus pruebas.
 | El tipo no cambia (SC-010) | POST con otro tipo como usuario y como administrador; y `UPDATE` directo, rechazado por la base de datos |
 | DNI (SC-012) | Ya cubierto en `test_repetidos.py` y `test_restaurar.py`; se adapta a los tableros |
 | Efecto inmediato (SC-013) | Dos peticiones con la misma sesión y un cambio de permisos entre ellas |
-| Matriz y registro (SC-014) | Acción sin *ver* rechazada; antes y después correctos; sin cambios no hay registro; el registro no se puede modificar |
+| Matriz y registro (SC-014) | Petición con una acción sin *ver*, rechazada; antes y después correctos; sin cambios no hay registro; el registro no se puede modificar |
 | Gestión de usuarios | Las reglas de cuentas de la 001, ahora sobre las pantallas nuevas |
 | Nada queda sin proteger | `test_acceso_global.py` recorre todas las rutas: una ruta nueva sin clasificar hace fallar la prueba |
+
+El ajuste automático de las casillas ocurre en el navegador, así que se comprueba en el recorrido manual de la fase.
 
 ## Complexity Tracking
 

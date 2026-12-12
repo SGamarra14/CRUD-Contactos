@@ -28,6 +28,10 @@ La numeración continúa la de la [001](../001-gestor-contactos/research.md), qu
 
 - **Decisión**: `asignar_permisos` rechaza la matriz completa si falta *ver* (FR-062). Además, `puede` exige *ver* en
   toda acción: aunque una combinación inválida llegara a la base de datos por otra vía, no concedería nada.
+- **En la pantalla** (FR-080), `permisos.js` marca *ver* al marcar una acción y desmarca las acciones al desmarcar *ver*.
+  Es solo una ayuda: si falla, el servidor rechaza la combinación y conserva lo marcado.
+- **Descartado: que el servidor añada *ver* por su cuenta.** Si alguien quitara *ver* y olvidara una acción marcada, el
+  servidor le devolvería el acceso que quería retirar.
 - **Base de datos**: cada permiso es una fila de una tabla de Django. La regla compara varias filas, y un `CHECK` solo
   ve una.
 - **Descartado**: un trigger diferido sobre la tabla de Django. Tendría que traducir identificadores de permisos a sus

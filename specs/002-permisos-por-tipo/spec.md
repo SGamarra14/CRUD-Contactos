@@ -18,6 +18,7 @@ numeración de requisitos y criterios continúa la de la 001, para que cada cód
 - P: ¿Qué pasa si el DNI ya existe en un contacto del otro tipo? → R: se guarda sin advertencia ni confirmación.
   La advertencia de la 001 se retiró.
 - P: ¿Se indica quién tiene un DNI repetido en el mismo tipo? → R: no; solo se dice que ya existe.
+- P: ¿Qué pasa en la matriz al marcar una acción? → R: se marca también *ver* de ese tipo.
 - P: ¿Con qué permisos quedan las cuentas de usuario que ya existen? → R: sin ninguno, como una cuenta nueva.
 
 ## Permisos
@@ -90,15 +91,19 @@ revisar que cada cambio quedó registrado.
    marcada.
 2. **Dado** la matriz de un usuario, **Cuando** marco *ver* y *agregar* en Cliente y guardo, **Entonces** esa persona
    puede ver y agregar clientes, y nada más.
-3. **Dado** la matriz de un usuario, **Cuando** intento guardar *agregar*, *editar* o *eliminar* de un tipo sin su
-   *ver*, **Entonces** no se guarda ningún cambio y un mensaje indica en qué tipo falta *ver*.
+3. **Dado** la matriz de un usuario sin casillas marcadas, **Cuando** marco *agregar*, *editar* o *eliminar* de un
+   tipo, **Entonces** se marca también *ver* de ese tipo, y el otro tipo no cambia.
 4. **Dado** que cambié los permisos de un usuario, **Cuando** abro el registro de cambios de permisos, **Entonces**
    veo quién hizo el cambio, a qué usuario, cuándo, desde qué IP, y los permisos antes y después.
 5. **Dado** una cuenta de administrador, **Cuando** la abro, **Entonces** se indica que tiene todos los permisos y no
    hay una matriz que editar.
-6. **Dado** un usuario sin rol de administrador, **Cuando** abre la dirección de la matriz o envía a mano una
+6. **Dado** un tipo con *ver* y otras acciones marcadas, **Cuando** desmarco *ver*, **Entonces** se desmarcan también
+   las acciones de ese tipo.
+7. **Dado** una petición enviada a mano con una acción sin su *ver*, **Cuando** llega al servidor, **Entonces** no se
+   guarda ningún cambio y un mensaje indica en qué tipo falta *ver*.
+8. **Dado** un usuario sin rol de administrador, **Cuando** abre la dirección de la matriz o envía a mano una
    petición para darse permisos, **Entonces** se rechaza y nada cambia.
-7. **Dado** una cuenta de usuario creada antes de esta función, **Cuando** la función se activa, **Entonces** queda
+9. **Dado** una cuenta de usuario creada antes de esta función, **Cuando** la función se activa, **Entonces** queda
    sin permisos hasta que un administrador se los asigne.
 
 ---
@@ -168,7 +173,8 @@ peticiones con una cuenta sin ese rol y comprobar que se rechazan.
 - **Dos administradores cambian a la vez los permisos del mismo usuario**: vale el último guardado, y el registro
   muestra ambos cambios con los permisos que había justo antes de cada uno.
 - **Guardar la matriz sin cambios**: no genera un registro.
-- **Quitar *ver* y dejar marcada otra acción del mismo tipo**: se rechaza igual que al asignar.
+- **La pantalla no puede ajustar las casillas**, por ejemplo, si falla su código: el servidor rechaza una acción sin
+  *ver* y conserva lo marcado para corregirlo.
 - **Historial o fotos anteriores de un contacto**: un usuario que puede ver el contacto recibe 403; uno que no puede
   verlo recibe 404, para no revelar que existe.
 - **Contacto eliminado**: quien lo eliminó deja de verlo, como cualquier otro usuario. Solo un administrador lo ve y
@@ -258,8 +264,9 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   desactivar, reactivar y asignar permisos. *Por qué*: quien administra no debe aprender otra herramienta para una
   tarea diaria.
 - **FR-080**: Los permisos DEBEN asignarse con una matriz de Cliente y Proveedor por ver, agregar, editar y eliminar,
-  que se guarda completa o no se guarda. *Por qué*: muestra de un vistazo todo lo que una persona puede hacer y evita
-  asignaciones a medias.
+  que se guarda completa o no se guarda. Al marcar una acción, la pantalla DEBE marcar también *ver* de ese tipo; al
+  desmarcar *ver*, DEBE desmarcar las acciones de ese tipo. *Por qué*: ahorra un paso y evita un error frecuente;
+  además, muestra de un vistazo todo lo que una persona puede hacer y evita asignaciones a medias.
 - **FR-081**: Esa pantalla DEBE aplicar todas las reglas de cuentas de la 001 (FR-031 a FR-043 y FR-054), incluida la
   que impide quitar el rol, bloquear o desactivar al último administrador activo. *Por qué*: cambia el lugar donde
   se gestionan las cuentas, no las reglas.
