@@ -5,14 +5,16 @@ from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.sessions.models import Session
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from cuentas.models import AuditoriaCuenta, Usuario
 
 Accion = AuditoriaCuenta.Accion
 Origen = AuditoriaCuenta.Origen
+Estado = Usuario.Estado
 
 MAXIMO_INTENTOS_FALLIDOS = 5
 
@@ -76,7 +78,7 @@ def cerrar_sesiones(cuenta):
 
 
 def _bloquear(cuenta, *, actor, ip, origen):
-    cuenta.estado = Usuario.Estado.BLOQUEADO
+    cuenta.estado = Estado.BLOQUEADO
     cuenta.bloqueado_at = timezone.now()
     cuenta.save(update_fields=["estado", "bloqueado_at", "intentos_fallidos"])
     cerrar_sesiones(cuenta)
@@ -99,7 +101,7 @@ def autenticar(*, correo, contrasena, ip):
 
     es_correcta = cuenta.check_password(contrasena)
 
-    if cuenta.estado == Usuario.Estado.ACTIVO:
+    if cuenta.estado == Estado.ACTIVO:
         if es_correcta:
             cuenta.intentos_fallidos = 0
             cuenta.save(update_fields=["intentos_fallidos"])
@@ -112,6 +114,105 @@ def autenticar(*, correo, contrasena, ip):
             cuenta.save(update_fields=["intentos_fallidos"])
         return Acceso.RECHAZADO, None
 
-    if cuenta.estado == Usuario.Estado.BLOQUEADO and es_correcta:
+    if cuenta.estado == Estado.BLOQUEADO and es_correcta:
         return Acceso.BLOQUEADA, None
     return Acceso.RECHAZADO, None
+
+
+# --- Operaciones de administración -----------------------------------------------------------
+# Las que no se pueden hacer lanzan ValidationError con el motivo y no cambian nada.
+
+
+def _reservar(cuenta_id):
+    """Reserva la cuenta y las de los administradores activos hasta el final de la transacción.
+
+    Devuelve la cuenta e indica si es la del último administrador activo. Reservarlas juntas, y
+    siempre en el mismo orden, hace que dos administradores que se desactivan a la vez pasen de uno
+    en uno: el segundo ya encuentra que es el último.
+    """
+    reservadas = (
+        Usuario.objects.select_for_update()
+        .filter(Q(pk=cuenta_id) | Q(is_staff=True, estado=Estado.ACTIVO))
+        .order_by("pk")
+    )
+    administradores, cuenta = [], None
+    for reservada in reservadas:
+        if reservada.pk == cuenta_id:
+            cuenta = reservada
+        if reservada.is_staff and reservada.estado == Estado.ACTIVO:
+            administradores.append(reservada)
+    return cuenta, administradores == [cuenta]
+
+
+def _exigir_estado(cuenta, *estados):
+    if cuenta.estado not in estados:
+        raise ValidationError(f"No se puede: la cuenta está en estado {cuenta.estado}.")
+
+
+def _exigir_otro_administrador(es_el_ultimo):
+    if es_el_ultimo:
+        raise ValidationError(
+            "Es el último administrador activo. Antes, da ese rol a otra cuenta activa."
+        )
+
+
+def _activar(cuenta):
+    cuenta.estado = Estado.ACTIVO
+    cuenta.bloqueado_at = None
+    cuenta.intentos_fallidos = 0
+    cuenta.save(update_fields=["estado", "bloqueado_at", "intentos_fallidos"])
+
+
+@transaction.atomic
+def bloquear(cuenta_id, *, actor, ip):
+    _exigir_permiso(actor, Origen.WEB)
+    cuenta, es_el_ultimo = _reservar(cuenta_id)
+    _exigir_estado(cuenta, Estado.ACTIVO)
+    _exigir_otro_administrador(es_el_ultimo)
+    _bloquear(cuenta, actor=actor, ip=ip, origen=Origen.WEB)
+
+
+@transaction.atomic
+def desbloquear(cuenta_id, *, actor=None, ip=None, origen=Origen.WEB):
+    _exigir_permiso(actor, origen)
+    cuenta, _ = _reservar(cuenta_id)
+    _exigir_estado(cuenta, Estado.BLOQUEADO)
+    _activar(cuenta)
+    _registrar(cuenta, Accion.DESBLOQUEAR, actor=actor, ip=ip, origen=origen)
+
+
+@transaction.atomic
+def desactivar(cuenta_id, *, actor, ip):
+    _exigir_permiso(actor, Origen.WEB)
+    cuenta, es_el_ultimo = _reservar(cuenta_id)
+    _exigir_estado(cuenta, Estado.ACTIVO, Estado.BLOQUEADO)
+    _exigir_otro_administrador(es_el_ultimo)
+    cuenta.estado = Estado.INACTIVO
+    cuenta.bloqueado_at = None
+    cuenta.save(update_fields=["estado", "bloqueado_at"])
+    cerrar_sesiones(cuenta)
+    _registrar(cuenta, Accion.DESACTIVAR, actor=actor, ip=ip, origen=Origen.WEB)
+
+
+@transaction.atomic
+def reactivar(cuenta_id, *, actor, ip):
+    _exigir_permiso(actor, Origen.WEB)
+    cuenta, _ = _reservar(cuenta_id)
+    _exigir_estado(cuenta, Estado.INACTIVO)
+    _activar(cuenta)
+    _registrar(cuenta, Accion.REACTIVAR, actor=actor, ip=ip, origen=Origen.WEB)
+
+
+@transaction.atomic
+def cambiar_rol(cuenta_id, *, es_admin, actor, ip):
+    """No cierra las sesiones: el rol se comprueba en cada petición, así que rige de inmediato."""
+    _exigir_permiso(actor, Origen.WEB)
+    cuenta, es_el_ultimo = _reservar(cuenta_id)
+    if cuenta.is_staff == es_admin:
+        return
+    if not es_admin:
+        _exigir_otro_administrador(es_el_ultimo)
+    cuenta.is_staff = es_admin
+    cuenta.save(update_fields=["is_staff"])
+    accion = Accion.DAR_ADMIN if es_admin else Accion.QUITAR_ADMIN
+    _registrar(cuenta, accion, actor=actor, ip=ip, origen=Origen.WEB)
