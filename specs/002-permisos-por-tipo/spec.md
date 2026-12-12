@@ -92,7 +92,7 @@ revisar que cada cambio quedó registrado.
    puede ver y agregar clientes, y nada más.
 3. **Dado** la matriz de un usuario, **Cuando** intento guardar *agregar*, *editar* o *eliminar* de un tipo sin su
    *ver*, **Entonces** no se guarda ningún cambio y un mensaje indica en qué tipo falta *ver*.
-4. **Dado** que cambié los permisos de un usuario, **Cuando** abro el registro de cambios de cuentas, **Entonces**
+4. **Dado** que cambié los permisos de un usuario, **Cuando** abro el registro de cambios de permisos, **Entonces**
    veo quién hizo el cambio, a qué usuario, cuándo, desde qué IP, y los permisos antes y después.
 5. **Dado** una cuenta de administrador, **Cuando** la abro, **Entonces** se indica que tiene todos los permisos y no
    hay una matriz que editar.
@@ -275,8 +275,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **FR-084**: Ese registro DEBE ser de solo inserción y guardarse en la misma operación que el cambio. Si no puede
   guardarse, el cambio NO DEBE aplicarse. *Por qué*: un registro que se puede alterar o que tiene huecos no sirve
   como prueba.
-- **FR-085**: Solo los administradores DEBEN ver la auditoría de contactos y el registro de cambios de cuentas y
-  permisos. *Por qué*: contienen datos personales y revelan cómo está organizado el acceso.
+- **FR-085**: Solo los administradores DEBEN ver la auditoría de contactos y los registros de cambios de
+  cuentas y de permisos. *Por qué*: contienen datos personales y revelan cómo está organizado el acceso.
 
 ### Requisitos de la 001 que cambian
 
@@ -288,7 +288,7 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 | FR-013 | El tipo sigue siendo obligatorio, pero lo determina el tablero (FR-073). |
 | FR-024 | Elimina quien tenga el permiso, no solo un administrador (FR-072). |
 | FR-027 y FR-029 | La búsqueda y el listado son de un solo tipo (FR-069). |
-| FR-040 | El registro de cuentas incluye los cambios de permisos (FR-083). |
+| FR-040 | Se mantiene; los cambios de permisos tienen su propio registro (FR-083). |
 | FR-048 | Al restaurar se aplica FR-077. |
 | FR-057 | Se mantiene, salvo el cambio de tipo, que deja de existir (FR-074). |
 
@@ -297,8 +297,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **Permiso**: autorización de un usuario para una acción (ver, agregar, editar o eliminar) sobre un tipo de contacto
   (cliente o proveedor). Un usuario tiene entre 0 y 8; un administrador no los necesita.
 - **Cuenta**: la de la 001, que ahora tiene permisos asignados.
-- **Registro de cambios de cuenta**: el de la 001, que ahora incluye los cambios de permisos, con los que había antes
-  y los que quedaron después.
+- **Registro de cambios de permisos**: describe una asignación: cuenta afectada, quién la hizo, fecha y hora, IP, y los
+  permisos antes y después. No se modifica. El registro de cambios de cuentas de la 001 sigue aparte.
 - **Contacto**: el de la 001, con un tipo que no cambia después de crearlo.
 
 ## Success Criteria *(mandatory)*
