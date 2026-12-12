@@ -1,15 +1,18 @@
 """Administración de cuentas. Todo cambio pasa por `cuentas.services`, que valida y audita."""
 from django.contrib import admin, messages
+from django.contrib.admin.utils import unquote
 from django.contrib.auth import logout
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect
+from django.utils.decorators import method_decorator
 from django.utils.html import format_html
+from django.views.decorators.debug import sensitive_post_parameters
 
 from config.ip import obtener_ip
 from cuentas import services
-from cuentas.forms import FormularioAlta, FormularioRol
+from cuentas.forms import FormularioAlta, FormularioContrasena, FormularioRol
 from cuentas.models import Usuario
 
 # Los grupos y permisos de Django no se usan: solo existen dos roles.
@@ -47,6 +50,9 @@ class CuentaAdmin(UserAdmin):
             {"fields": ["email", "first_name", "last_name", "is_staff", "password1", "password2"]},
         )
     ]
+
+    change_password_form = FormularioContrasena
+    change_user_password_template = "cuentas/cambiar_contrasena.html"
 
     # Después del alta, aquí solo se cambia el rol.
     form = FormularioRol
@@ -129,6 +135,29 @@ class CuentaAdmin(UserAdmin):
             return redirect("contactos:listado")
         messages.success(request, f"Se guardó el rol de {cuenta}.")
         return redirect("admin:cuentas_usuario_changelist")
+
+    @method_decorator(sensitive_post_parameters())
+    def user_change_password(self, request, id, form_url=""):
+        """Django muestra la pantalla y los errores; si la contraseña es válida, guarda el servicio.
+
+        Django, además, mantendría abierta la sesión de quien cambia su propia contraseña.
+        """
+        cuenta = self.get_object(request, unquote(id))
+        if cuenta and request.method == "POST":
+            formulario = self.change_password_form(cuenta, request.POST)
+            if formulario.is_valid():
+                services.cambiar_contrasena(
+                    cuenta.pk,
+                    contrasena=formulario.cleaned_data["password1"],
+                    actor=request.user,
+                    ip=obtener_ip(request),
+                )
+                messages.success(request, f"Se cambió la contraseña de {cuenta}.")
+                if cuenta == request.user:
+                    logout(request)
+                    return redirect("entrar")
+                return redirect("admin:cuentas_usuario_changelist")
+        return super().user_change_password(request, id, form_url)
 
     # El historial propio del admin no guarda la IP y se puede borrar: se usa AuditoriaCuenta.
 

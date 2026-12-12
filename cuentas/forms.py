@@ -1,5 +1,9 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
+from django.contrib.auth.forms import (
+    AdminPasswordChangeForm,
+    AuthenticationForm,
+    BaseUserCreationForm,
+)
 from django.core.exceptions import ValidationError
 
 from config.ip import obtener_ip
@@ -68,3 +72,13 @@ class FormularioRol(forms.ModelForm):
         fields = ["is_staff"]
         labels = ETIQUETAS
         help_texts = AYUDAS
+
+
+class FormularioContrasena(AdminPasswordChangeForm):
+    """El de Django, sin la opción de dejar la cuenta sin contraseña."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields.pop("usable_password", None)
+        self.fields["password1"].required = True
+        self.fields["password2"].required = True
