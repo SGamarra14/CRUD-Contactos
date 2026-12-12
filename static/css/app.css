@@ -539,3 +539,29 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* --- Matriz de permisos ---------------------------------------------------------------------- */
+
+.matriz .form-switch {
+  display: inline-block;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.matriz .form-switch .form-check-input {
+  float: none;
+  margin: 0;
+}
+
+/* En el celular deben verse las cinco columnas: una oculta escondería un permiso. */
+@media (max-width: 575px) {
+  .table.matriz th,
+  .table.matriz td {
+    padding-right: 0.125rem;
+    padding-left: 0.125rem;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load componentes %}
+{% load componentes static %}
 {% block titulo %}Usuarios{% endblock %}
 {% block encabezado %}Usuarios{% endblock %}
 {% block subtitulo %}{{ pagina.paginator.count }} cuenta{{ pagina.paginator.count|pluralize }}{% endblock %}
@@ -51,7 +51,7 @@
                     <button class="btn btn-icon btn-sm btn-outline-secondary" type="button" id="acciones-{{ cuenta.pk }}" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones para {{ cuenta.get_full_name|default:cuenta.email }}"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button>
                     <div class="dropdown-menu dropdown-menu-end" hx-boost="true" hx-push-url="false" hx-target="#ventana-contenido">
                       <a class="dropdown-item" href="{% url 'usuario_editar' cuenta.pk %}"><i class="ti ti-pencil" aria-hidden="true"></i>Editar</a>
-                      <a class="dropdown-item" href="{% url 'usuario_permisos' cuenta.pk %}" hx-boost="false"><i class="ti ti-lock-access" aria-hidden="true"></i>Permisos</a>
+                      <a class="dropdown-item" href="{% url 'usuario_permisos' cuenta.pk %}"><i class="ti ti-lock-access" aria-hidden="true"></i>Permisos</a>
                       <a class="dropdown-item" href="{% url 'usuario_contrasena' cuenta.pk %}"><i class="ti ti-key" aria-hidden="true"></i>Cambiar contraseña</a>
                       <div class="dropdown-divider"></div>
                       {% for nombre, operacion in operaciones.items %}
@@ -72,4 +72,8 @@
     {% endif %}
   </div>
   {% include "components/paginacion.html" %}
+{% endblock %}
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/permisos.js' %}" defer></script>
 {% endblock %}

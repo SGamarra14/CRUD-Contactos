@@ -39,7 +39,8 @@ class VentanasDeUsuarioTests(TestCase):
         self.assertEqual(eventos["aviso"], {"texto": texto, "nivel": nivel})
 
     def test_cada_pantalla_se_abre_como_ventana_o_como_pagina(self):
-        for ruta in ("/usuarios/nuevo/", self.ruta("editar"), self.ruta("contrasena")):
+        pantallas = [self.ruta(p) for p in ("editar", "contrasena", "permisos")]
+        for ruta in ("/usuarios/nuevo/", *pantallas):
             with self.subTest(ruta=ruta):
                 ventana = self.client.get(ruta, headers=HTMX)
                 self.assertNotContains(ventana, "<html")
@@ -50,11 +51,15 @@ class VentanasDeUsuarioTests(TestCase):
 
     # --- Alta y edición ---
 
-    def test_el_alta_de_un_usuario_continua_en_sus_permisos(self):
+    def test_el_alta_de_un_usuario_continua_en_sus_permisos_en_la_misma_ventana(self):
         respuesta = self.crear()
         cuenta = Usuario.objects.get(email="nueva@example.com")
         self.assertEqual(respuesta.status_code, 204)
-        self.assertEqual(respuesta["HX-Redirect"], f"/usuarios/{cuenta.pk}/permisos/")
+        siguiente = json.loads(respuesta["HX-Location"])
+        self.assertEqual(siguiente["path"], f"/usuarios/{cuenta.pk}/permisos/")
+        self.assertEqual(siguiente["target"], "#ventana-contenido")
+        # No se cierra, pero sí avisa y refresca la tabla.
+        self.assertEqual(set(json.loads(respuesta["HX-Trigger"])), {"vista-cambiada", "aviso"})
 
     def test_el_alta_de_un_administrador_cierra_y_avisa(self):
         self.assertAviso(self.crear(is_staff="on"), "Se creó la cuenta nueva@example.com.")
@@ -114,3 +119,31 @@ class VentanasDeUsuarioTests(TestCase):
         ruta = self.ruta("contrasena", self.admin)
         respuesta = self.enviar(ruta, password1=NUEVA, password2=NUEVA)
         self.assertEqual((respuesta.status_code, respuesta["HX-Redirect"]), (204, "/entrar/"))
+
+    # --- Permisos ---
+
+    def test_la_matriz_usa_interruptores_con_nombre(self):
+        ventana = self.client.get(self.ruta("permisos"), headers=HTMX)
+        self.assertContains(ventana, 'role="switch"', count=8)
+        self.assertContains(ventana, 'aria-label="Agregar clientes"')
+
+    def test_guardar_los_permisos_cierra_y_avisa(self):
+        respuesta = self.enviar(self.ruta("permisos"), permisos=["ver_cliente", "editar_cliente"])
+        self.assertAviso(respuesta, "Se guardaron los permisos de usuario@example.com.")
+        self.assertEqual(self.cuenta.user_permissions.count(), 2)
+
+    def test_una_accion_sin_ver_se_rechaza_y_conserva_lo_marcado(self):
+        respuesta = self.enviar(self.ruta("permisos"), permisos=["editar_cliente", "ver_proveedor"])
+        motivo = "Para agregar, editar o eliminar clientes hay que marcar también ver."
+        self.assertContains(respuesta, motivo, status_code=422)
+        self.assertContains(respuesta, " checked", count=2, status_code=422)
+        self.assertFalse(self.cuenta.user_permissions.exists())
+
+    def test_una_cuenta_de_administrador_no_tiene_matriz(self):
+        ruta = self.ruta("permisos", self.admin)
+        ventana = self.client.get(ruta, headers=HTMX)
+        self.assertContains(ventana, "tiene todos los permisos")
+        self.assertNotContains(ventana, "checkbox")
+        respuesta = self.enviar(ruta, permisos=["ver_cliente"])
+        motivo = "Un administrador ya tiene todos los permisos."
+        self.assertContains(respuesta, motivo, status_code=422)

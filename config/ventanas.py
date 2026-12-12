@@ -8,7 +8,7 @@ import json
 from django.contrib import messages
 from django.contrib.messages.storage.base import Message
 from django.http import HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect, render, resolve_url
 
 
 def es_ventana(request):
@@ -31,10 +31,30 @@ def terminar(request, texto, destino, *argumentos, nivel=messages.SUCCESS):
     if not es_ventana(request):
         messages.add_message(request, nivel, texto)
         return redirect(destino, *argumentos)
-    eventos = {
-        "ventana-cerrar": None,
-        "vista-cambiada": None,
-        "aviso": {"texto": texto, "nivel": Message(nivel, texto).level_tag},
-    }
+    return _con_aviso(texto, nivel, **{"ventana-cerrar": None})
+
+
+def continuar(request, texto, destino, *argumentos):
+    """Avisa del resultado y sigue en otra pantalla: en la misma ventana, o en otra página."""
+    if not es_ventana(request):
+        messages.success(request, texto)
+        return redirect(destino, *argumentos)
+    respuesta = _con_aviso(texto, messages.SUCCESS)
+    # Una redirección cambiaría toda la página. Esto hace que HTMX pida la dirección y la muestre ahí.
+    respuesta["HX-Location"] = json.dumps(
+        {
+            "path": resolve_url(destino, *argumentos),
+            "source": "#ventana",
+            "target": "#ventana-contenido",
+            "push": "false",
+        }
+    )
+    return respuesta
+
+
+def _con_aviso(texto, nivel, **eventos):
+    """Refresca la vista y muestra un aviso, además de los eventos que se indiquen."""
+    eventos["vista-cambiada"] = None
+    eventos["aviso"] = {"texto": texto, "nivel": Message(nivel, texto).level_tag}
     # json escribe las tildes escapadas: una cabecera solo admite ASCII con seguridad.
     return HttpResponse(status=204, headers={"HX-Trigger": json.dumps(eventos)})

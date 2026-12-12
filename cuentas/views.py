@@ -15,7 +15,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.ip import obtener_ip
-from config.ventanas import mostrar, terminar
+from config.ventanas import continuar, mostrar, terminar
 from contactos.permisos import es_admin
 from cuentas import selectores, services
 from cuentas.forms import (
@@ -207,8 +207,7 @@ def crear(request):
             if cuenta.is_staff:
                 return terminar(request, texto, "usuario", cuenta.pk)
             # Un usuario nuevo no puede ver nada hasta que se le asignen permisos.
-            messages.success(request, texto)
-            return redirect("usuario_permisos", cuenta.pk)
+            return continuar(request, texto, "usuario_permisos", cuenta.pk)
     contexto = {"formulario": formulario}
     con_errores = request.method == "POST"
     return mostrar(request, "cuentas/usuario_formulario.html", contexto, con_errores=con_errores)
@@ -306,11 +305,11 @@ def permisos(request, cuenta_id):
                 ip=obtener_ip(request),
             )
             if guardados:
-                messages.success(request, f"Se guardaron los permisos de {cuenta}.")
-                return redirect("usuario_permisos", cuenta.pk)
+                texto = f"Se guardaron los permisos de {cuenta}."
+                return terminar(request, texto, "usuario_permisos", cuenta.pk)
     else:
         asignados = cuenta.user_permissions.values_list("codename", flat=True)
         formulario = FormularioPermisos(initial={"permisos": list(asignados)})
-    return render(
-        request, "cuentas/permisos.html", {"cuenta": cuenta, "formulario": formulario}
-    )
+    contexto = {"cuenta": cuenta, "formulario": formulario}
+    con_errores = request.method == "POST"
+    return mostrar(request, "cuentas/permisos.html", contexto, con_errores=con_errores)

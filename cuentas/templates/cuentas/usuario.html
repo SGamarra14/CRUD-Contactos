@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load componentes %}
+{% load componentes static %}
 {% block titulo %}{{ cuenta }}{% endblock %}
 {% block encabezado %}{{ cuenta.get_full_name|default:cuenta.email }}{% endblock %}
 {% block subtitulo %}{{ cuenta.email }}{% endblock %}
@@ -9,7 +9,8 @@
   {% accion "administrar" "" ruta "Cambiar contraseña" "key" destino="ventana" %}
   {% url 'usuario_editar' cuenta.pk as ruta %}
   {% accion "administrar" "" ruta "Editar" "pencil" destino="ventana" %}
-  <a class="btn btn-primary" href="{% url 'usuario_permisos' cuenta.pk %}"><i class="ti ti-lock-access" aria-hidden="true"></i>Permisos</a>
+  {% url 'usuario_permisos' cuenta.pk as ruta %}
+  {% accion "administrar" "" ruta "Permisos" "lock-access" "btn-primary" destino="ventana" %}
 {% endblock %}
 {% block contenido %}
   <div class="card mb-3">
@@ -50,4 +51,8 @@
       <a href="{% url 'admin:cuentas_auditoriapermisos_changelist' %}?cuenta__id__exact={{ cuenta.pk }}">cambios de sus permisos</a>
     </div>
   </div>
+{% endblock %}
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'js/permisos.js' %}" defer></script>
 {% endblock %}

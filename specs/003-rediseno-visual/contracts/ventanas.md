@@ -18,6 +18,7 @@ Cómo se comunican el navegador y las vistas cuando una pantalla se abre en una 
 | Abrir | 200 | Encabezado, cuerpo y botones de la ventana; sin `<html>` |
 | Datos inválidos | 422 | El mismo formulario, con cada error junto a su campo y lo escrito, sin contraseñas |
 | Guardado | 204 | Vacío, con `HX-Trigger` |
+| Guardado, y sigue otra pantalla (permisos de un usuario nuevo) | 204 | Vacío, con `HX-Trigger` sin `ventana-cerrar`, y `HX-Location` con la dirección que se carga en la misma ventana |
 | Debe cambiar toda la página | 204 | Vacío, con `HX-Redirect`. El aviso se muestra en la página de destino |
 | Sin sesión | 204 | `HX-Redirect: /entrar/?next=<página donde estaba>` |
 | Contacto eliminado mientras tanto | 204 | `HX-Trigger`: cierra, refresca y avisa con un error |
