@@ -6,7 +6,9 @@ from django.test import SimpleTestCase
 class PlantillasBaseTests(SimpleTestCase):
     def test_las_paginas_de_error_estan_en_espanol(self):
         textos = {
+            "400.html": "No se pudo completar",
             "403.html": "No tienes permiso",
+            "403_csrf.html": "El formulario caducó",
             "404.html": "No encontramos esta página",
             "500.html": "Ocurrió un error",
         }

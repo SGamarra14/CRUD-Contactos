@@ -7,7 +7,18 @@
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
 </head>
 <body class="bg-body-tertiary">
-  {% block navegacion %}{% endblock %}
+  {% if user.is_authenticated %}
+    <nav class="navbar bg-white border-bottom">
+      <div class="container">
+        <a class="navbar-brand" href="{% url 'contactos:listado' %}">Gestor de contactos</a>
+        <form class="d-flex align-items-center gap-3" method="post" action="{% url 'salir' %}">
+          {% csrf_token %}
+          <span class="text-secondary small">{{ user.get_full_name|default:user.email }}</span>
+          <button class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
+        </form>
+      </div>
+    </nav>
+  {% endif %}
   <main class="container py-4">
     {% for mensaje in messages %}
       <div class="alert alert-{{ mensaje.level_tag }}" role="status">{{ mensaje }}</div>

@@ -45,7 +45,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Toda vista exige sesión, salvo las marcadas con @login_not_required.
-    "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    "config.middleware.SesionObligatoriaMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -94,8 +94,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 
-LOGIN_URL = "/entrar/"
-LOGIN_REDIRECT_URL = "/"
+LOGIN_URL = "entrar"
+LOGIN_REDIRECT_URL = "contactos:listado"
+LOGOUT_REDIRECT_URL = "entrar"
 
 # Administrador que crea el comando crear_usuario_prueba.
 SEED_ADMIN_EMAIL = env("SEED_ADMIN_EMAIL", default="")

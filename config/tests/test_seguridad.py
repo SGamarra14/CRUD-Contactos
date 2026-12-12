@@ -5,7 +5,7 @@ import sys
 from django.conf import settings
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.urls import path
+from django.urls import include, path
 
 from config.ip import obtener_ip
 from cuentas.tests.utiles import crear_usuario
@@ -16,7 +16,7 @@ def pagina_interna(request):
 
 
 # Rutas mínimas para probar la configuración sin depender de las pantallas del proyecto.
-urlpatterns = [path("interna/", pagina_interna)]
+urlpatterns = [path("interna/", pagina_interna), path("", include("cuentas.urls"))]
 
 
 @override_settings(ROOT_URLCONF="config.tests.test_seguridad")
@@ -26,6 +26,10 @@ class AccesoPorDefectoTests(TestCase):
         self.assertRedirects(
             respuesta, "/entrar/?next=/interna/", fetch_redirect_response=False
         )
+
+    def test_un_envio_sin_sesion_no_recuerda_la_direccion(self):
+        respuesta = self.client.post("/interna/")
+        self.assertRedirects(respuesta, "/entrar/", fetch_redirect_response=False)
 
     def test_con_sesion_se_puede_ver(self):
         self.client.force_login(crear_usuario())

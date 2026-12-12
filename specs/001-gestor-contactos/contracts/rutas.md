@@ -1,6 +1,7 @@
 # Contrato: rutas
 
-Toda ruta exige sesión salvo `/entrar/`. Sin sesión se redirige a `/entrar/?next=…`. Todo POST exige CSRF.
+Toda ruta exige sesión salvo `/entrar/`. Sin sesión se redirige a `/entrar/?next=…`
+(sin `next` si la petición era un POST). Todo POST exige CSRF.
 Ninguna URL contiene documentos, teléfonos, correos ni texto buscado; solo identificadores internos.
 
 **Permiso**: *pública*, *sesión* (cualquier cuenta activa) o *admin* (`is_staff`; si no, 403).
