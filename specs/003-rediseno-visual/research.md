@@ -105,7 +105,8 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
   marca (logo y nombre), el campo, el botón de acción y `vista`, que junto con `modal` son los marcos de R27.
 - **La cabecera de cada vista** no es un archivo aparte: está en `base.html`, y cada plantilla llena sus bloques (título,
   subtítulo y acciones). Con un `{% include %}`, los botones habrían tenido que pasarse como texto.
-- **Los avisos** salen abajo a la derecha: arriba, uno de error, que no se cierra solo, taparía la acción principal.
+- **Los avisos** salen abajo a la derecha: arriba, uno de error, que no se cierra solo, taparía la acción principal. En el
+  inicio de sesión van dentro de la tarjeta y no se cierran: explican por qué se volvió ahí.
 - **Con lógica** (etiquetas, avatar y acciones): *inclusion tags*. El resto, `{% include %}`.
 - **Avatar**: primera letra del nombre y del apellido; sin ellos, la del correo. Es decorativo, porque el nombre está al
   lado, y los lectores de pantalla lo omiten.
@@ -154,8 +155,8 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
 ## R35. Páginas de error
 
 - **403 y 404** usan `base.html`, con menú y sin ventana (R27).
-- **400, CSRF y 500** usan `base_minima.html`: Django las muestra sin sesión ni contexto, y la 500 puede deberse a la base
-  de datos. El inicio de sesión usa la misma base.
+- **400, CSRF y 500** usan `base_centrada.html`, una tarjeta sobre `base_minima.html`: Django las muestra sin sesión ni
+  contexto, y la 500 puede deberse a la base de datos. El inicio de sesión usa la misma tarjeta.
 
 ## R36. Panel técnico
 

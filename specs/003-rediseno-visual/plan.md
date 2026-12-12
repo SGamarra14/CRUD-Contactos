@@ -157,6 +157,7 @@ cuentas/
 └── tests/                           + búsqueda, confirmación, auditoría, ventanas; ~ las de la tabla
 templates/
 ├── base_minima.html                 + cabecera HTML y recursos, sin menú ni sesión
+├── base_centrada.html               + tarjeta sin menú: inicio de sesión y errores sin sesión
 ├── base.html                        ~ extiende la anterior: menú, avisos y ventana
 ├── 400, 403, 403_csrf, 404, 500     ~ mismo diseño
 ├── admin/base_site.html             ~ nombre, logo y colores

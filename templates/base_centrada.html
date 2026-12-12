@@ -1,0 +1,12 @@
+{# Una tarjeta con el nombre del sistema, sin menú: inicio de sesión y errores que se muestran sin sesión. #}
+{% extends "base_minima.html" %}
+{% block pagina %}
+  <div class="page page-center">
+    <main class="container-tight py-4">
+      <div class="mb-4">{% include "components/marca.html" %}</div>
+      <div class="card">
+        <div class="card-body">{% block tarjeta %}{% endblock %}</div>
+      </div>
+    </main>
+  </div>
+{% endblock %}

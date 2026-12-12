@@ -1,25 +1,20 @@
-{% extends "base.html" %}
+{% extends "base_centrada.html" %}
 {% block titulo %}Iniciar sesión{% endblock %}
-{% block cabecera %}{% endblock %}
-{% block contenido %}
-  <div class="mx-auto" style="max-width: 24rem">
-    <h1 class="h3 mb-3">Iniciar sesión</h1>
-    <form method="post" novalidate>
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ next }}">
-      {% for error in form.non_field_errors %}
-        <div class="alert alert-danger" role="alert">{{ error }}</div>
-      {% endfor %}
-      {% for campo in form %}
-        <div class="mb-3">
-          <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-          {{ campo }}
-          {% for error in campo.errors %}
-            <div class="text-danger small">{{ error }}</div>
-          {% endfor %}
-        </div>
-      {% endfor %}
-      <button class="btn btn-primary w-100">Entrar</button>
-    </form>
-  </div>
+{% block tarjeta %}
+  <h1 class="h2 text-center mb-4">Iniciar sesión</h1>
+  {# Al cambiar los datos propios se vuelve aquí: el aviso queda fijo porque explica por qué. #}
+  {% for mensaje in messages %}
+    <div class="alert alert-{{ mensaje.level_tag }}" role="status">{{ mensaje }}</div>
+  {% endfor %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% for error in form.non_field_errors %}
+      <div class="alert alert-danger" role="alert"><i class="ti ti-alert-circle alert-icon" aria-hidden="true"></i>{{ error }}</div>
+    {% endfor %}
+    {% for campo in form %}
+      <div class="mb-3">{% include "components/campo.html" %}</div>
+    {% endfor %}
+    <button class="btn btn-primary w-100 mt-2">Entrar</button>
+  </form>
 {% endblock %}

@@ -56,7 +56,7 @@ Sin tareas: el proyecto ya existe y no se añaden paquetes ni migraciones. Las l
 **Independent Test**: entrar con una cuenta sin permisos, una que solo ve clientes y un administrador; recorrer el menú
 con ratón, con teclado y a 360 px; provocar un 403 y un 404
 
-- [ ] T083 [P] [US1] Rediseñar `cuentas/templates/cuentas/entrar.html` sobre `base_minima.html` como tarjeta centrada, con los errores dentro y el correo conservado, sin cambiar los mensajes ni la vista; comprobar que `cuentas/tests/test_vistas.py` pasa sin ajustes (FR-100)
+- [X] T083 [P] [US1] Rediseñar `cuentas/templates/cuentas/entrar.html` sobre `base_minima.html` como tarjeta centrada, con los errores dentro y el correo conservado, sin cambiar los mensajes ni la vista; comprobar que `cuentas/tests/test_vistas.py` pasa sin ajustes (FR-100)
 - [ ] T084 [P] [US1] Rediseñar `contactos/templates/contactos/sin_tableros.html` y `templates/403.html` y `404.html` con el menú, y `templates/400.html`, `403_csrf.html` y `500.html` sobre `base_minima.html` (research.md R35); retirar `static/vendor/bootstrap/`; probar en `config/tests/test_identidad.py` que cada una tiene un botón para volver y que la 500 se muestra sin contexto ni base de datos; `contactos/tests/test_acceso_por_tipo.py`, que exige 404 idénticos, pasa sin ajustes (FR-101, FR-102)
 
 **Checkpoint**: primera historia completa, revisada en Edge en escritorio y a 360 px. Revisión humana y push.
