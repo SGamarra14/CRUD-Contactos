@@ -157,3 +157,50 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* --- Etiquetas de color -------------------------------------------------------------------- */
+
+.etiqueta {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  border-radius: 1rem;
+}
+
+.etiqueta-azul {
+  color: var(--gc-azul);
+  background: var(--gc-azul-fondo);
+}
+
+.etiqueta-violeta {
+  color: var(--gc-violeta);
+  background: var(--gc-violeta-fondo);
+}
+
+.etiqueta-verde {
+  color: var(--gc-verde);
+  background: var(--gc-verde-fondo);
+}
+
+.etiqueta-rojo {
+  color: var(--gc-rojo);
+  background: var(--gc-rojo-fondo);
+}
+
+.etiqueta-turquesa {
+  color: var(--gc-turquesa);
+  background: var(--gc-turquesa-fondo);
+}
+
+.etiqueta-gris {
+  color: var(--gc-gris);
+  background: var(--gc-gris-fondo);
+}
+
+.etiqueta-marino {
+  color: var(--gc-sobre-principal);
+  background: var(--gc-principal);
+}

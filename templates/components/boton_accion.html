@@ -1,0 +1,1 @@
+{% if permitida %}{% if solo_icono %}<a class="btn btn-icon btn-sm {{ clase }}" href="{{ ruta }}" aria-label="{{ texto }}" title="{{ texto }}" data-bs-toggle="tooltip"><i class="ti ti-{{ icono }}" aria-hidden="true"></i></a>{% else %}<a class="btn {{ clase }}" href="{{ ruta }}"><i class="ti ti-{{ icono }}" aria-hidden="true"></i>{{ texto }}</a>{% endif %}{% endif %}
