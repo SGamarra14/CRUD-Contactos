@@ -17,9 +17,9 @@
           <span class="form-label d-block">DNI</span>
           <span class="form-control-plaintext">{{ dni_actual }}</span>
           <div class="form-text">Solo un administrador puede cambiarlo.</div>
+          {% for error in formulario.dni.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
         </div>
       {% endif %}
-      <div class="col-12" id="advertencia" aria-live="polite" data-url="{% url 'contactos:comprobar_dni' %}" data-contacto="{{ contacto.pk|default:'' }}">{% include "contactos/_repetidos.html" %}</div>
       <div class="col-12">
         {% include "contactos/_campo.html" with campo=formulario.foto %}
         {% if contacto %}<div class="form-text">Si no eliges otra, se conserva la actual.</div>{% endif %}
@@ -36,5 +36,4 @@
 {% endblock %}
 {% block scripts %}
   <script src="{% static 'js/formsets.js' %}" defer></script>
-  <script src="{% static 'js/dni.js' %}" defer></script>
 {% endblock %}

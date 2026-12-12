@@ -27,19 +27,10 @@ class FotoNoDisponible(Exception):
 
 
 class DniOcupado(Exception):
-    """Otro contacto vigente del mismo tipo ya tiene el DNI. No se puede confirmar."""
+    """Otro contacto vigente del mismo tipo ya tiene el DNI. El mensaje no dice cuál."""
 
-    def __init__(self, contactos):
-        super().__init__("DNI ocupado")
-        self.contactos = contactos
-
-
-class DniRepetido(Exception):
-    """Otros contactos vigentes tienen el mismo DNI y falta confirmar que se quiere repetir."""
-
-    def __init__(self, contactos):
-        super().__init__("DNI repetido")
-        self.contactos = contactos
+    def __init__(self, tipo):
+        super().__init__(f"Ya existe un {validadores.Tipo(tipo).label.lower()} con este DNI.")
 
 
 # --- Limpieza de datos -----------------------------------------------------------------------
@@ -85,37 +76,20 @@ def _limpiar_correos(correos):
 # --- DNI repetido ----------------------------------------------------------------------------
 
 
-def buscar_ocupados(tipo, dni, *, contacto=None):
-    """Contactos vigentes del mismo tipo con ese DNI: impiden guardarlo otra vez.
+def _comprobar_dni(tipo, dni, *, contacto=None):
+    """Impide repetir el DNI entre contactos vigentes del mismo tipo.
 
-    `contacto` es el que se está editando.
+    `contacto` es el que se está editando. Debe llamarse dentro de la transacción que lo guarda.
     """
-    ocupados = Contacto.objects.filter(tipo=tipo, dni=dni)
-    return ocupados.exclude(pk=contacto.pk) if contacto else ocupados
-
-
-def buscar_repetidos(tipo, dni, *, contacto=None):
-    """Contactos vigentes con ese DNI.
-
-    Con ellos basta confirmar, si antes se comprobó que `buscar_ocupados` no encuentra ninguno.
-    `contacto` es el que se está editando: si conserva DNI y tipo, no hay nada que advertir.
-    """
-    if contacto and (contacto.tipo, contacto.dni) == (tipo, dni):
-        return Contacto.objects.none()
-    repetidos = Contacto.objects.filter(dni=dni)
-    return repetidos.exclude(pk=contacto.pk) if contacto else repetidos
-
-
-def _comprobar_dni(tipo, dni, confirmado, *, contacto=None):
-    """Debe llamarse dentro de la transacción que guarda el contacto."""
     # Quien guarde a la vez espera aquí hasta que esta transacción termine, y entonces ya ve su
     # resultado. El número solo identifica este turno de espera.
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [TURNO_PARA_DNI])
-    if ocupados := buscar_ocupados(tipo, dni, contacto=contacto):
-        raise DniOcupado(ocupados)
-    if not confirmado and (repetidos := buscar_repetidos(tipo, dni, contacto=contacto)):
-        raise DniRepetido(repetidos)
+    ocupados = Contacto.objects.filter(tipo=tipo, dni=dni)
+    if contacto:
+        ocupados = ocupados.exclude(pk=contacto.pk)
+    if ocupados.exists():
+        raise DniOcupado(tipo)
 
 
 # --- Piezas compartidas ----------------------------------------------------------------------
@@ -191,13 +165,10 @@ def _exigir_cuenta_activa(usuario):
 # --- Operaciones -----------------------------------------------------------------------------
 
 
-def crear_contacto(
-    *, datos, telefonos, correos, foto, usuario, ip, confirmar_repetido=False
-):
+def crear_contacto(*, datos, telefonos, correos, foto, usuario, ip):
     """Crea el contacto con sus teléfonos, correos y foto: se guarda todo o nada.
 
-    Lanza DniOcupado si otro contacto del mismo tipo tiene el DNI, y DniRepetido si lo tiene uno de
-    otro tipo y no se confirmó.
+    Lanza DniOcupado si otro contacto del mismo tipo tiene el DNI.
     """
     _exigir_cuenta_activa(usuario)
     datos = _limpiar_datos(datos)
@@ -207,7 +178,7 @@ def crear_contacto(
         raise ValidationError("Selecciona una foto.")
 
     with _foto_guardada(foto) as datos_foto, transaction.atomic():
-        _comprobar_dni(datos["tipo"], datos["dni"], confirmar_repetido)
+        _comprobar_dni(datos["tipo"], datos["dni"])
         contacto = Contacto.objects.create(
             **datos, **datos_foto, created_by=usuario, updated_by=usuario
         )
@@ -216,9 +187,7 @@ def crear_contacto(
     return contacto
 
 
-def editar_contacto(
-    contacto_id, *, datos, telefonos, correos, usuario, ip, foto=None, confirmar_repetido=False
-):
+def editar_contacto(contacto_id, *, datos, telefonos, correos, usuario, ip, foto=None):
     """Guarda todos los cambios o ninguno. Sin `foto`, conserva la actual.
 
     Solo un administrador puede cambiar el DNI. La foto reemplazada no se borra: sigue siendo
@@ -233,7 +202,7 @@ def editar_contacto(
         contacto = _reservar(contacto_id)
         if datos["dni"] != contacto.dni and not usuario.is_staff:
             raise PermissionDenied
-        _comprobar_dni(datos["tipo"], datos["dni"], confirmar_repetido, contacto=contacto)
+        _comprobar_dni(datos["tipo"], datos["dni"], contacto=contacto)
 
         antes = estado_completo(contacto)
         for campo, valor in {**datos, **datos_foto, "updated_by": usuario}.items():
@@ -259,10 +228,10 @@ def eliminar_contacto(contacto_id, *, usuario, ip):
         _registrar(contacto, Accion.ELIMINAR, antes=antes, usuario=usuario, ip=ip)
 
 
-def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
+def restaurar_contacto(contacto_id, *, usuario, ip):
     """Devuelve un contacto eliminado al listado con todos sus datos. Solo para administradores.
 
-    Como al crear, lanza DniOcupado o DniRepetido si otro contacto tiene su DNI.
+    Como al crear, lanza DniOcupado si otro contacto del mismo tipo tiene su DNI.
     """
     _exigir_cuenta_activa(usuario)
     if not usuario.is_staff:
@@ -270,7 +239,7 @@ def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
 
     with transaction.atomic():
         contacto = _reservar(contacto_id, Contacto.todos.filter(deleted_at__isnull=False))
-        _comprobar_dni(contacto.tipo, contacto.dni, confirmar_repetido)
+        _comprobar_dni(contacto.tipo, contacto.dni)
         antes = estado_completo(contacto)
         contacto.deleted_at = None
         contacto.updated_by = usuario

@@ -5,7 +5,7 @@ se perdían datos, había contactos repetidos y cualquiera podía ver todo.
 
 - **Contactos** con foto, DNI, y varios teléfonos y correos.
 - **Búsqueda** por cualquier fragmento, sin distinguir tildes.
-- **Advertencia** cuando un DNI ya está registrado.
+- **Sin duplicados**: no puede haber dos clientes ni dos proveedores con el mismo DNI.
 - **Dos roles**: usuario y administrador.
 - **Historial** de cada cambio y restauración de contactos eliminados.
 
@@ -106,7 +106,8 @@ Las principales, con su motivo. La lista completa está en la [especificación](
 | Nombres, apellidos, DNI, foto, un teléfono y un correo son obligatorios | Un contacto sin forma de identificarlo o de comunicarse con él no sirve |
 | El DNI es el único documento que se acepta, con 8 dígitos exactos | Un solo documento hace simple identificar a cada contacto |
 | El DNI es único por tipo: dos clientes o dos proveedores no pueden compartirlo. | Serían dos fichas de la misma persona |
-| Un cliente y un proveedor sí pueden compartirlo, tras ver una advertencia y confirmar | Cada contacto es cliente o proveedor, así que quien compra y vende tiene dos fichas; confirmar evita hacerlo por descuido |
+| Un cliente y un proveedor sí pueden compartirlo | Cada contacto es cliente o proveedor, así que quien compra y vende tiene dos fichas |
+| Al rechazar un DNI repetido no se dice quién lo tiene | Evita mostrar datos de otro contacto a quien solo está llenando un formulario |
 | Solo un administrador cambia el DNI de un contacto ya creado | El DNI identifica al contacto; cambiarlo sin control permitiría suplantarlo |
 | Solo un administrador elimina, y el contacto se puede restaurar | Eliminar afecta a todo el equipo, y un error no debe perder datos |
 | Los teléfonos se validan con el plan de numeración de su país | Un número que no existe no sirve para llamar |
@@ -140,9 +141,8 @@ Las alternativas descartadas están en [research.md](specs/001-gestor-contactos/
 - **Django 5.2 LTS.** Trae sesiones, protección CSRF, formularios y administración: casi todo lo que se necesita,
   con correcciones de seguridad por varios años.
 - **PostgreSQL también en desarrollo.** SQLite no impone las mismas restricciones ni ignora tildes al buscar.
-- **Plantillas de Django y Bootstrap local**, sin framework de JavaScript ni API. Solo hay dos archivos de
-  JavaScript: uno para las filas de teléfonos y correos, y otro para la advertencia. Si fallan, el servidor aplica
-  las mismas reglas.
+- **Plantillas de Django y Bootstrap local**, sin framework de JavaScript ni API. Solo hay un archivo de
+  JavaScript, para las filas de teléfonos y correos. Si falla, el servidor aplica las mismas reglas.
 
 ### Organización del código
 

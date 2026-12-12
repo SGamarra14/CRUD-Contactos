@@ -46,7 +46,6 @@ class RestaurarTests(TestCase):
         eliminado = services.estado_completo(Contacto.todos.get(pk=self.contacto.pk))
         pagina = self.client.get(self.ruta)
         self.assertContains(pagina, "Rosa Quispe")
-        self.assertNotContains(pagina, "confirmar_repetido")
         self.assertFalse(self.esta_vigente())
 
         respuesta = self.client.post(self.ruta, follow=True)
@@ -63,35 +62,25 @@ class RestaurarTests(TestCase):
 
     def test_no_se_restaura_si_otro_del_mismo_tipo_tiene_el_dni(self):
         otro = guardar_contacto(self.usuario, nombres="Luis", apellidos="Paredes")
-        for respuesta in (
-            self.client.get(self.ruta),
-            self.client.post(self.ruta, {"confirmar_repetido": "12345678"}),
-        ):
-            self.assertContains(respuesta, "Luis Paredes")
-            self.assertContains(respuesta, "Para restaurarlo, antes elimina el otro contacto")
-            self.assertNotContains(respuesta, "Restaurar</button>")
-            self.assertFalse(self.esta_vigente())
+        respuesta = self.client.post(self.ruta, follow=True)
+        self.assertRedirects(respuesta, "/contactos/eliminados/")
+        self.assertContains(
+            respuesta, "No se restauró el contacto. Ya existe un cliente con este DNI."
+        )
+        self.assertNotContains(respuesta, "Paredes")
+        self.assertFalse(self.esta_vigente())
+        self.assertFalse(AuditoriaContacto.objects.filter(accion="restaurar").exists())
 
         services.eliminar_contacto(otro.pk, usuario=self.admin, ip=IP)
         self.client.post(self.ruta)
         self.assertTrue(self.esta_vigente())
 
-    def test_con_el_dni_en_otro_tipo_solo_se_restaura_si_se_confirma(self):
-        guardar_contacto(self.usuario, nombres="Luis", apellidos="Paredes", tipo="proveedor")
-        for respuesta in (
-            self.client.get(self.ruta),
-            self.client.post(self.ruta),
-            self.client.post(self.ruta, {"confirmar_repetido": "87654321"}),
-        ):
-            self.assertContains(respuesta, "Luis Paredes")
-            self.assertContains(respuesta, 'value="12345678"')
-            self.assertContains(respuesta, "Confirmo que quiero restaurarlo")
-            self.assertFalse(self.esta_vigente())
-
-        self.client.post(self.ruta, {"confirmar_repetido": "12345678"})
+    def test_se_restaura_aunque_otro_de_distinto_tipo_tenga_el_dni(self):
+        guardar_contacto(self.usuario, tipo="proveedor")
+        self.client.post(self.ruta)
         self.assertTrue(self.esta_vigente())
 
-    def test_otro_eliminado_con_el_mismo_dni_no_advierte(self):
+    def test_otro_eliminado_con_el_mismo_dni_no_lo_impide(self):
         otro = guardar_contacto(self.usuario)
         services.eliminar_contacto(otro.pk, usuario=self.admin, ip=IP)
         self.client.post(self.ruta)

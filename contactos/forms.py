@@ -25,9 +25,6 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         error_messages={"required": "Selecciona una foto.", "empty": "El archivo está vacío."},
     )
 
-    # Lo envía la casilla de la advertencia; su valor es el DNI que se confirmó.
-    confirmar_repetido = forms.CharField(required=False)
-
     class Meta:
         model = Contacto
         fields = [
@@ -73,11 +70,6 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         return self.files.get("foto")
 
     @property
-    def repetido_confirmado(self):
-        """Confirmar un DNI y luego cambiarlo no vale como confirmación del nuevo."""
-        return self.cleaned_data["confirmar_repetido"] == self.cleaned_data["dni"]
-
-    @property
     def hay_que_elegir_la_foto_otra_vez(self):
         """El navegador no conserva el archivo elegido cuando el formulario vuelve con errores."""
         return self.foto_nueva is not None
@@ -98,18 +90,6 @@ class BuscarForm(forms.Form):
             }
         ),
     )
-
-
-class ComprobarDniForm(forms.Form):
-    """Lo que envía la pantalla mientras se llena el formulario."""
-
-    tipo = forms.ChoiceField(choices=validadores.Tipo.choices)
-    dni = forms.CharField()
-    # El contacto que se está editando, si lo hay.
-    contacto = forms.ModelChoiceField(Contacto.objects, required=False)
-
-    def clean_dni(self):
-        return validadores.limpiar_dni(self.cleaned_data["dni"])
 
 
 class TelefonoForm(ConEstilo, forms.Form):

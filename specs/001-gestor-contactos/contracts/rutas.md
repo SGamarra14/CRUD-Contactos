@@ -27,7 +27,6 @@ Ninguna URL contiene DNI, teléfonos, correos ni texto buscado; solo identificad
 | GET | `/contactos/?pagina=N` | sesión | Listado de 20 en 20, con la búsqueda guardada en la sesión |
 | POST | `/contactos/buscar/` | sesión | Guarda el texto (`texto`; vacío = limpiar) y redirige al listado |
 | GET, POST | `/contactos/nuevo/` | sesión | Formulario; crea y redirige a la ficha |
-| POST | `/contactos/comprobar-dni/` | sesión | Fragmento HTML con el impedimento o la advertencia, o vacío |
 | GET | `/contactos/<id>/` | sesión | Ficha; 404 si está eliminado |
 | GET, POST | `/contactos/<id>/editar/` | sesión | Formulario; 403 si un usuario normal envía otro DNI |
 | GET, POST | `/contactos/<id>/eliminar/` | admin | Confirmación; eliminación lógica |
@@ -36,25 +35,14 @@ Ninguna URL contiene DNI, teléfonos, correos ni texto buscado; solo identificad
 | GET | `/contactos/<id>/fotos/<uuid>/` | admin | Una foto actual o anterior; 404 si no es del historial de ese contacto |
 | GET, POST | `/contactos/<id>/fotos/<uuid>/borrar/` | admin | Confirmación; borra el archivo de una foto ya reemplazada |
 | GET | `/contactos/eliminados/` | admin | Listado de eliminados |
-| GET, POST | `/contactos/<id>/restaurar/` | admin | Confirmación, con el impedimento o la advertencia si el DNI se repite |
-
-### `POST /contactos/comprobar-dni/`
-
-- **Entrada**: `tipo` de contacto, `dni` y, al editar, `contacto` (su id).
-- **Salida**: 200 con HTML. Está vacío si no hay coincidencias o el DNI no es válido. Si las hay, muestra el nombre
-  de cada contacto, un enlace a su ficha en otra pestaña y, salvo que alguno sea del mismo tipo, la casilla
-  `confirmar_repetido`.
-
-### Confirmación de DNI repetido
-
-`confirmar_repetido` lleva el DNI confirmado. Si hay coincidencias de otro tipo y falta, o no corresponde al DNI
-enviado, el servidor no guarda: responde 200 con el formulario y la advertencia. Si el DNI es de un contacto del mismo
-tipo, no guarda aunque se confirme.
+| GET, POST | `/contactos/<id>/restaurar/` | admin | Confirmación; si otro contacto del mismo tipo tiene el DNI, no restaura y lo avisa |
 
 ### Errores al guardar
 
 Responde 200 con el formulario, los errores en español junto a cada campo y los textos conservados. Si se había
 elegido una foto, avisa que hay que volver a seleccionarla.
+
+Si otro contacto del mismo tipo tiene el DNI, el error del campo dice que ya existe, sin indicar cuál.
 
 Si otra persona eliminó el contacto durante la edición, no guarda y avisa que ya no está disponible.
 

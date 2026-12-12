@@ -7,7 +7,7 @@
 ## Summary
 
 Aplicación web para que una pequeña empresa gestione clientes y proveedores con acceso controlado, sin
-perder información y con advertencia de duplicados. Es un monolito Django con pantallas renderizadas en el
+perder información y sin duplicados. Es un monolito Django con pantallas renderizadas en el
 servidor y PostgreSQL. Las reglas viven en servicios, la base de datos impone las que puede y cada cambio se
 audita en la misma transacción.
 
@@ -119,7 +119,7 @@ contactos/
 templates/                  # base.html, 403.html, 404.html, 500.html
 static/
 ├── vendor/bootstrap/
-└── js/                     # dni.js (advertencia) y formsets.js (filas de teléfonos y correos)
+└── js/                     # formsets.js (filas de teléfonos y correos)
 media/                      # Fotos; no se versiona
 ```
 
@@ -147,8 +147,6 @@ Los servicios comprueban también lo que una llamada sin formulario podría salt
 **`contactos/services.py`**
 
 - `crear_contacto`, `editar_contacto`, `eliminar_contacto`, `restaurar_contacto`.
-- `buscar_ocupados`, `buscar_repetidos`: DNI en el mismo tipo o en otro; los usan el aviso del formulario y
-  el guardado.
 - `buscar_contactos`: listado y búsqueda.
 - `estado_completo`: diccionario que se guarda en la auditoría.
 
@@ -167,7 +165,7 @@ Cada paso incluye sus pruebas y cabe en uno o pocos commits.
 5. **Validadores**: nombres, DNI, teléfonos y fotos.
 6. **Crear y ver contactos**: con teléfonos, correos, foto y auditoría en la misma transacción, y la vista que
    sirve las fotos con sesión.
-7. **DNI repetido**: comprobación en el servicio, confirmación y advertencia al llenar el formulario.
+7. **DNI repetido**: comprobación en el servicio al guardar.
 8. **Editar y eliminar**: con los permisos sobre el DNI y la eliminación.
 9. **Búsqueda y paginación**.
 10. **Historial y restauración**: pantallas para el administrador.

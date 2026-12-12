@@ -61,7 +61,7 @@ class EliminarTests(TestCase):
         self.assertEqual((registro.datos_antes, registro.datos_despues), (antes, despues))
         self.assertEqual(registro.usuario, self.admin)
 
-    def test_su_dni_deja_de_generar_advertencias(self):
+    def test_su_dni_se_puede_volver_a_usar(self):
         self.eliminar()
         self.client.post("/contactos/nuevo/", formulario_enviado())
         self.assertEqual(Contacto.objects.count(), 1)

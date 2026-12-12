@@ -5,19 +5,13 @@ from django.contrib import messages
 from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from config.ip import obtener_ip
 from contactos import services
-from contactos.forms import (
-    BuscarForm,
-    ComprobarDniForm,
-    ContactoForm,
-    CorreoFormSet,
-    TelefonoFormSet,
-)
+from contactos.forms import BuscarForm, ContactoForm, CorreoFormSet, TelefonoFormSet
 from contactos.historial import entradas_de, fotos_de
 from contactos.models import Contacto
 
@@ -84,13 +78,6 @@ def _responder_foto(ruta, mime):
     return respuesta
 
 
-def _aviso_de_dni(tipo, dni, contacto=None):
-    """Contexto con el impedimento o la advertencia que corresponde a un DNI, si los hay."""
-    if ocupados := services.buscar_ocupados(tipo, dni, contacto=contacto):
-        return {"ocupados": ocupados}
-    return {"repetidos": services.buscar_repetidos(tipo, dni, contacto=contacto), "dni": dni}
-
-
 def _ya_no_disponible(request):
     messages.error(request, "Este contacto ya no está disponible. No se guardó ningún cambio.")
     return redirect("contactos:listado")
@@ -130,12 +117,9 @@ def _atender_formulario(request, *, guardar, mensaje, contacto=None):
                 foto=formulario.foto_nueva,
                 usuario=request.user,
                 ip=obtener_ip(request),
-                confirmar_repetido=formulario.repetido_confirmado,
             )
         except services.DniOcupado as error:
-            contexto["ocupados"] = error.contactos
-        except services.DniRepetido as error:
-            contexto.update(repetidos=error.contactos, dni=formulario.cleaned_data["dni"])
+            formulario.add_error("dni", str(error))
         except services.ContactoNoDisponible:
             return _ya_no_disponible(request)
         except ValidationError as error:
@@ -237,43 +221,16 @@ def eliminados(request):
 @solo_administradores
 @require_http_methods(["GET", "POST"])
 def restaurar(request, contacto_id):
-    contacto = Contacto.todos.filter(pk=contacto_id, deleted_at__isnull=False).first()
-    if contacto is None and request.method == "GET":
-        raise Http404
-    if request.method == "POST":
-        confirmado = contacto and request.POST.get("confirmar_repetido") == contacto.dni
-        try:
-            services.restaurar_contacto(
-                contacto_id,
-                usuario=request.user,
-                ip=obtener_ip(request),
-                confirmar_repetido=confirmado,
-            )
-        except services.ContactoNoDisponible:
-            messages.error(request, "Este contacto ya no está entre los eliminados.")
-            return redirect("contactos:eliminados")
-        except (services.DniOcupado, services.DniRepetido):
-            # Se vuelve a mostrar la página, que incluye el impedimento o la advertencia.
-            pass
-        else:
-            messages.success(request, "Contacto restaurado.")
-            return redirect("contactos:ficha", contacto_id)
-
-    contexto = {
-        "contacto": contacto,
-        "accion": "restaurarlo",
-        **_aviso_de_dni(contacto.tipo, contacto.dni),
-    }
-    return render(request, "contactos/restaurar.html", contexto)
-
-
-@require_POST
-def comprobar_dni(request):
-    """Fragmento HTML con el impedimento o la advertencia, o vacío si el DNI está libre."""
-    formulario = ComprobarDniForm(request.POST)
-    if not formulario.is_valid():
-        # Un DNI incompleto no es un error todavía: se está escribiendo.
-        return HttpResponse()
-    datos = formulario.cleaned_data
-    aviso = _aviso_de_dni(datos["tipo"], datos["dni"], datos["contacto"])
-    return render(request, "contactos/_repetidos.html", aviso)
+    if request.method == "GET":
+        contacto = get_object_or_404(Contacto.todos, pk=contacto_id, deleted_at__isnull=False)
+        return render(request, "contactos/restaurar.html", {"contacto": contacto})
+    try:
+        services.restaurar_contacto(contacto_id, usuario=request.user, ip=obtener_ip(request))
+    except services.ContactoNoDisponible:
+        messages.error(request, "Este contacto ya no está entre los eliminados.")
+    except services.DniOcupado as error:
+        messages.error(request, f"No se restauró el contacto. {error}")
+    else:
+        messages.success(request, "Contacto restaurado.")
+        return redirect("contactos:ficha", contacto_id)
+    return redirect("contactos:eliminados")

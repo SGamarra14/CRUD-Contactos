@@ -86,30 +86,28 @@ class EditarTests(TestCase):
         self.assertEqual(registro.datos_antes["dni"], "12345678")
         self.assertEqual(registro.datos_despues["dni"], "01234567")
 
-    def test_un_administrador_debe_confirmar_si_lo_cambia_por_uno_repetido(self):
-        guardar_contacto(
-            self.usuario, apellidos="Paredes", tipo="proveedor", dni="87654321"
-        )
+    def test_un_administrador_puede_cambiarlo_por_el_de_otro_de_distinto_tipo(self):
+        guardar_contacto(self.usuario, tipo="proveedor", dni="87654321")
         self.client.force_login(self.admin)
-        self.assertContains(self.enviar(dni="87654321"), "Paredes")
-        self.assertNadaCambio()
-        self.enviar(dni="87654321", confirmar_repetido="87654321")
+        self.enviar(dni="87654321")
         self.assertEqual(self.estado()["dni"], "87654321")
 
     def test_un_administrador_no_puede_cambiarlo_por_el_de_otro_del_mismo_tipo(self):
         guardar_contacto(self.usuario, apellidos="Paredes", dni="87654321")
         self.client.force_login(self.admin)
-        respuesta = self.enviar(dni="87654321", confirmar_repetido="87654321")
-        self.assertContains(respuesta, "ya lo tiene otro contacto del mismo tipo")
-        self.assertContains(respuesta, "Paredes")
+        respuesta = self.enviar(dni="87654321")
+        self.assertContains(respuesta, "Ya existe un cliente con este DNI.")
+        self.assertNotContains(respuesta, "Paredes")
         self.assertNadaCambio()
 
     def test_no_se_puede_cambiar_el_tipo_si_otro_de_ese_tipo_tiene_el_dni(self):
         guardar_contacto(self.usuario, apellidos="Paredes", tipo="proveedor")
-        self.assertContains(self.enviar(tipo="proveedor"), "Paredes")
+        respuesta = self.enviar(tipo="proveedor")
+        self.assertContains(respuesta, "Ya existe un proveedor con este DNI.")
+        self.assertNotContains(respuesta, "Paredes")
         self.assertNadaCambio()
 
-    def test_editar_sin_cambiar_un_dni_repetido_no_pide_confirmar(self):
+    def test_se_puede_editar_un_contacto_que_comparte_su_dni_con_otro_tipo(self):
         guardar_contacto(self.usuario, tipo="proveedor")
         self.assertEqual(self.enviar(nombres="Ana").status_code, 302)
 

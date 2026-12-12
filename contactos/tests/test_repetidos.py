@@ -21,89 +21,62 @@ class ServicioTests(TestCase):
     def setUp(self):
         self.usuario = crear_usuario()
 
-    def crear(self, confirmar_repetido=False, **cambios):
+    def crear(self, **cambios):
         return services.crear_contacto(
-            **datos_de_contacto(**cambios),
-            usuario=self.usuario,
-            ip="203.0.113.5",
-            confirmar_repetido=confirmar_repetido,
+            **datos_de_contacto(**cambios), usuario=self.usuario, ip="203.0.113.5"
         )
 
-    def test_en_el_mismo_tipo_no_se_puede_repetir_ni_confirmando(self):
-        existente = guardar_contacto(self.usuario)
+    def test_en_el_mismo_tipo_no_se_puede_repetir(self):
+        guardar_contacto(self.usuario)
         antes = fotos_guardadas()
         for tipo in ("cliente", "proveedor"):
             Contacto.objects.update(tipo=tipo)
             with self.subTest(tipo=tipo):
-                with self.assertRaises(services.DniOcupado) as contexto:
-                    self.crear(tipo=tipo, confirmar_repetido=True)
-                self.assertEqual(list(contexto.exception.contactos), [existente])
+                with self.assertRaisesMessage(
+                    services.DniOcupado, f"Ya existe un {tipo} con este DNI."
+                ):
+                    self.crear(tipo=tipo)
         self.assertEqual(Contacto.objects.count(), 1)
         self.assertEqual(fotos_guardadas(), antes)
 
-    def test_en_otro_tipo_sin_confirmar_no_guarda_e_indica_quien_lo_tiene(self):
-        existente = guardar_contacto(self.usuario)
-        antes = fotos_guardadas()
-        with self.assertRaises(services.DniRepetido) as contexto:
-            self.crear(tipo="proveedor")
-        self.assertEqual(list(contexto.exception.contactos), [existente])
-        self.assertEqual(Contacto.objects.count(), 1)
-        self.assertEqual(fotos_guardadas(), antes)
-
-    def test_cualquier_usuario_puede_confirmar_y_guardar(self):
+    def test_en_otro_tipo_se_puede_repetir(self):
         guardar_contacto(self.usuario)
-        self.crear(tipo="proveedor", confirmar_repetido=True)
+        self.crear(tipo="proveedor")
         self.assertEqual(Contacto.objects.filter(dni="12345678").count(), 2)
 
     def test_un_contacto_eliminado_no_impide_usar_su_dni(self):
         guardar_contacto(self.usuario, deleted_at=timezone.now())
         self.crear()
 
-    def test_un_dni_distinto_no_genera_advertencia(self):
-        guardar_contacto(self.usuario)
-        self.crear(dni="12345679")
-
 
 @fotos_en_memoria
-class PeticionDirectaTests(TestCase):
-    """Envía los datos al servidor sin pasar por la pantalla ni por su JavaScript."""
-
+class FormularioTests(TestCase):
     def setUp(self):
         self.usuario = crear_usuario()
         self.client.force_login(self.usuario)
         self.existente = guardar_contacto(self.usuario, nombres="Luis", apellidos="Paredes")
 
-    def enviar(self, **cambios):
-        datos = {"tipo": "proveedor", **cambios}
-        return self.client.post("/contactos/nuevo/", formulario_enviado(**datos))
+    def enviar(self, tipo):
+        return self.client.post("/contactos/nuevo/", formulario_enviado(tipo=tipo))
 
-    def test_en_el_mismo_tipo_explica_el_impedimento_sin_permitir_confirmar(self):
-        respuesta = self.enviar(tipo="cliente", confirmar_repetido="12345678")
-        self.assertContains(respuesta, "ya lo tiene otro contacto del mismo tipo")
-        self.assertContains(respuesta, "Luis Paredes")
-        self.assertContains(respuesta, f'href="/contactos/{self.existente.pk}/"')
-        self.assertNotContains(respuesta, 'name="confirmar_repetido"')
+    def test_en_el_mismo_tipo_lo_rechaza_sin_decir_quien_tiene_el_dni(self):
+        respuesta = self.enviar("cliente")
+        self.assertEqual(
+            respuesta.context["formulario"].errors, {"dni": ["Ya existe un cliente con este DNI."]}
+        )
+        self.assertContains(respuesta, "Ya existe un cliente con este DNI.")
+        self.assertNotContains(respuesta, "Paredes")
+        self.assertNotContains(respuesta, f"/contactos/{self.existente.pk}/")
         self.assertContains(respuesta, 'value="Quispe"')
         self.assertEqual(Contacto.objects.count(), 1)
 
-    def test_sin_confirmar_muestra_la_advertencia_y_no_guarda(self):
-        respuesta = self.enviar()
-        self.assertContains(respuesta, "Luis Paredes")
-        self.assertContains(respuesta, f'href="/contactos/{self.existente.pk}/"')
-        self.assertContains(respuesta, 'name="confirmar_repetido" value="12345678"')
-        self.assertContains(respuesta, 'value="Quispe"')
-        self.assertEqual(Contacto.objects.count(), 1)
-
-    def test_con_la_confirmacion_guarda(self):
-        respuesta = self.enviar(confirmar_repetido="12345678")
-        self.assertEqual(respuesta.status_code, 302)
+    def test_en_otro_tipo_lo_guarda_sin_avisar(self):
+        respuesta = self.client.post(
+            "/contactos/nuevo/", formulario_enviado(tipo="proveedor"), follow=True
+        )
+        self.assertContains(respuesta, "Contacto creado.")
+        self.assertNotContains(respuesta, "Paredes")
         self.assertEqual(Contacto.objects.count(), 2)
-
-    def test_confirmar_otro_dni_no_vale(self):
-        for valor in ("87654321", "on", "true"):
-            with self.subTest(valor=valor):
-                self.assertContains(self.enviar(confirmar_repetido=valor), "ya está registrado")
-        self.assertEqual(Contacto.objects.count(), 1)
 
 
 @fotos_en_memoria
@@ -117,8 +90,8 @@ class GuardadosSimultaneosTests(TransactionTestCase):
                     **datos_de_contacto(tipo=tipo), usuario=usuario, ip="203.0.113.5"
                 )
                 return "guardado"
-            except (services.DniOcupado, services.DniRepetido) as error:
-                return type(error).__name__
+            except services.DniOcupado:
+                return "rechazado"
             finally:
                 connection.close()
 
@@ -127,8 +100,8 @@ class GuardadosSimultaneosTests(TransactionTestCase):
 
     def test_en_el_mismo_tipo_solo_se_guarda_uno(self):
         resultados = self.crear_a_la_vez("cliente", "cliente", "cliente")
-        self.assertEqual(resultados, ["DniOcupado", "DniOcupado", "guardado"])
+        self.assertEqual(resultados, ["guardado", "rechazado", "rechazado"])
 
-    def test_en_otro_tipo_el_segundo_recibe_la_advertencia(self):
+    def test_en_otro_tipo_se_guardan_los_dos(self):
         resultados = self.crear_a_la_vez("cliente", "proveedor")
-        self.assertEqual(resultados, ["DniRepetido", "guardado"])
+        self.assertEqual(resultados, ["guardado", "guardado"])

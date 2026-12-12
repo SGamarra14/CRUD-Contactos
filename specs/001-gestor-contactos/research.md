@@ -32,16 +32,16 @@ Dependencias, todas aprobadas en el plan:
 ## R3. DNI repetido
 
 - **Decisión**: una restricción única `(tipo, dni)`, solo entre contactos no eliminados (FR-057). El servicio comprueba
-  antes lo mismo para explicar quién tiene el DNI.
-- **Entre un cliente y un proveedor** (FR-012), el servicio exige confirmación. La casilla lleva como valor el DNI
-  confirmado, y el servidor comprueba que coincida con el enviado. Así, confirmar un DNI y luego cambiarlo no vale
-  como confirmación del nuevo.
+  antes lo mismo para responder con un mensaje claro, que no dice qué contacto tiene el DNI.
 - **Concurrencia**: la comprobación toma primero un turno con `pg_advisory_xact_lock`, que PostgreSQL libera al
   terminar la transacción. Quien guarda a la vez espera unos milisegundos y ya ve el contacto del otro.
-- **Descartado**: depender solo de la restricción (el segundo guardado simultáneo mostraría un error, y no cubre la
-  advertencia entre tipos); un tipo "ambos", que se retiró el 2026-12-12.
+- **Descartado**: depender solo de la restricción (el segundo guardado simultáneo mostraría un error); un tipo
+  "ambos", que se retiró el 2026-12-12.
 
-## R4. Advertencia al llenar el formulario
+## R4. Advertencia al llenar el formulario (retirada)
+
+Se retiró el 2026-12-12: mostraba el nombre de otro contacto y un enlace a su ficha. El DNI se comprueba solo al
+guardar. Lo que sigue describe cómo funcionaba.
 
 - **Decisión**: `dni.js`, sin librerías, envía el tipo de contacto y el DNI por POST con CSRF cuando cambian. La vista
   devuelve un fragmento de HTML que se inserta bajo el campo.

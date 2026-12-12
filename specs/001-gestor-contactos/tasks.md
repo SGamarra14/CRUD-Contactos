@@ -192,6 +192,7 @@ añadieron sobre otros documentos
 - [X] T053 [US2] Limitar a proveedores la advertencia entre un DNI y el RUC que lo contiene, en `contactos/services.py`; pruebas en `contactos/tests/test_repetidos.py`, `test_editar.py` y `test_comprobar_documento.py` (FR-053)
 - [X] T054 [US2] Aceptar solo el DNI, único por tipo de contacto: reemplazar `tipo_documento`, `numero_documento` y `razon_social` por `dni` (data-model.md, `Contacto.dni`) en modelos, servicios, formularios, pantallas y búsqueda, con una migración que conserva los datos y un historial que lee los registros anteriores; pruebas en `contactos/tests/` (FR-011, FR-012, FR-057)
 - [X] T055 [US2] Eliminar el tipo "cliente y proveedor" en `contactos/validadores.py`, `contactos/models.py` (data-model.md, `Contacto.tipo`) y `contactos/services.py`, con una sola restricción única y una migración que se detiene si algún contacto lo usa; pruebas en `contactos/tests/` (FR-013, FR-057)
+- [X] T056 [US2] Retirar la advertencia que indica quién tiene un DNI repetido, con su consulta, su confirmación y `static/js/dni.js`, en `contactos/services.py`, `contactos/forms.py`, `contactos/views.py` y las plantillas; el rechazo en el mismo tipo no nombra a nadie; pruebas en `contactos/tests/test_repetidos.py`, `test_editar.py` y `test_restaurar.py` (FR-012, FR-057)
 
 **Checkpoint**: los cambios funcionan y la documentación los refleja. Revisión humana y push.
 

@@ -1,8 +1,0 @@
-<ul class="mb-0">
-  {% for otro in contactos %}
-    <li>
-      {{ otro }}, {{ otro.get_tipo_display|lower }}
-      <a href="{% url 'contactos:ficha' otro.pk %}" target="_blank" rel="noopener">Ver ficha</a>
-    </li>
-  {% endfor %}
-</ul>

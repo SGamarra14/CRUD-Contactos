@@ -95,7 +95,7 @@ Nunca contiene contraseñas, ni siquiera cifradas.
 
 **Servidor**
 
-- DNI repetido en otro tipo: exige confirmación al crear, al cambiar el DNI o el tipo y al restaurar.
+- DNI repetido en otro tipo: se permite.
 - Solo un administrador cambia `dni`, elimina y restaura.
 - Al menos un teléfono y un correo. Un `CHECK` no puede mirar otras tablas, así que lo garantiza el servicio
   dentro de la transacción.
