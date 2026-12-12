@@ -37,7 +37,7 @@ tareas de prueba separadas, salvo las que cruzan varias partes.
 - [X] T004 Crear `manage.py`, `config/settings.py`, `config/urls.py`, `config/wsgi.py` y las apps vacías `cuentas/` y `contactos/`; leer la configuración del entorno, usar español y `America/Lima`, y no arrancar con `DEBUG=False` y la `SECRET_KEY` de ejemplo; no ejecutar `migrate` hasta T008; pruebas en `config/tests/test_settings.py` (FR-049)
 - [X] T005 [P] Crear el formateador de logs sin mensajes de excepción en `config/registro.py` y activarlo en `config/settings.py` (research.md R13); pruebas en `config/tests/test_registro.py` (FR-030)
 - [X] T006 [P] Añadir Bootstrap 5 con su licencia en `static/vendor/bootstrap/` y crear `templates/base.html`, `templates/403.html`, `templates/404.html` y `templates/500.html` en español (FR-049)
-- [ ] T007 [P] Crear `README.md` con las secciones que exige el principio IX y registrar ya en "Cómo trabajé con la IA" las correcciones hechas durante la especificación y el plan
+- [X] T007 [P] Crear `README.md` con las secciones que exige el principio IX y registrar ya en "Cómo trabajé con la IA" las correcciones hechas durante la especificación y el plan
 
 ---
 
