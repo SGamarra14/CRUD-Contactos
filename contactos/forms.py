@@ -25,6 +25,9 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         error_messages={"required": "Selecciona una foto.", "empty": "El archivo está vacío."},
     )
 
+    # Lo envía la casilla de la advertencia; su valor es el documento que se confirmó.
+    confirmar_repetido = forms.CharField(required=False)
+
     class Meta:
         model = Contacto
         fields = [
@@ -83,6 +86,14 @@ class ContactoForm(ConEstilo, forms.ModelForm):
             self.cleaned_data[campo] = validador(*valores)
         except ValidationError as error:
             self.add_error(campo, error)
+
+    @property
+    def repetido_confirmado(self):
+        """Confirmar un documento y luego cambiarlo no vale como confirmación del nuevo."""
+        datos = self.cleaned_data
+        return datos["confirmar_repetido"] == validadores.clave_documento(
+            datos["tipo_documento"], datos["numero_documento"]
+        )
 
     @property
     def hay_que_elegir_la_foto_otra_vez(self):

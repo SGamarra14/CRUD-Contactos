@@ -10,6 +10,7 @@ from config.ip import obtener_ip
 from contactos import services
 from contactos.forms import ContactoForm, CorreoFormSet, TelefonoFormSet
 from contactos.models import Contacto
+from contactos.validadores import clave_documento
 
 CONTACTOS_POR_PAGINA = 20
 
@@ -39,6 +40,12 @@ def foto(request, contacto_id):
     return respuesta
 
 
+def _advertencia(repetidos, datos):
+    """Contexto de la plantilla que avisa de un documento repetido y pide confirmarlo."""
+    documento = clave_documento(datos["tipo_documento"], datos["numero_documento"])
+    return {"repetidos": repetidos, "documento": documento}
+
+
 @require_http_methods(["GET", "POST"])
 def crear(request):
     enviado = request.method == "POST"
@@ -46,6 +53,7 @@ def crear(request):
     formulario = ContactoForm(datos, archivos)
     telefonos = TelefonoFormSet(datos, prefix="telefonos")
     correos = CorreoFormSet(datos, prefix="correos")
+    contexto = {"formulario": formulario, "telefonos": telefonos, "correos": correos}
 
     # La lista evita detenerse en el primero que falla: se muestran todos los errores juntos.
     if enviado and all([f.is_valid() for f in (formulario, telefonos, correos)]):
@@ -57,12 +65,14 @@ def crear(request):
                 foto=formulario.cleaned_data["foto"],
                 usuario=request.user,
                 ip=obtener_ip(request),
+                confirmar_repetido=formulario.repetido_confirmado,
             )
+        except services.DocumentoRepetido as error:
+            contexto.update(_advertencia(error.contactos, formulario.cleaned_data))
         except ValidationError as error:
             formulario.add_error(None, error)
         else:
             messages.success(request, "Contacto creado.")
             return redirect("contactos:ficha", contacto.pk)
 
-    contexto = {"formulario": formulario, "telefonos": telefonos, "correos": correos}
     return render(request, "contactos/formulario.html", contexto)

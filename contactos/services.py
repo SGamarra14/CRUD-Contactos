@@ -4,11 +4,20 @@ from contextlib import contextmanager
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.db.models import Q
 
 from contactos import validadores
 from contactos.models import AuditoriaContacto, Contacto, ruta_de_foto
 
 Accion = AuditoriaContacto.Accion
+
+
+class DocumentoRepetido(Exception):
+    """Otros contactos vigentes tienen el mismo documento y falta confirmar que se quiere repetir."""
+
+    def __init__(self, contactos):
+        super().__init__("Documento repetido")
+        self.contactos = contactos
 
 
 # --- Limpieza de datos -----------------------------------------------------------------------
@@ -56,6 +65,36 @@ def _limpiar_correos(correos):
     if not limpios:
         raise ValidationError("Agrega al menos un correo.")
     return limpios
+
+
+# --- Documento repetido ----------------------------------------------------------------------
+
+
+def buscar_repetidos(tipo_documento, numero, *, contacto=None):
+    """Contactos vigentes con ese documento o uno equivalente (DNI y RUC que lo contiene).
+
+    `contacto` es el que se está editando: si conserva su documento, no hay nada que advertir.
+    """
+    if contacto and (contacto.tipo_documento, contacto.numero_documento) == (
+        tipo_documento,
+        numero,
+    ):
+        return Contacto.objects.none()
+    mismo_documento = Q()
+    for tipo, equivalente in validadores.documentos_equivalentes(tipo_documento, numero):
+        mismo_documento |= Q(tipo_documento=tipo, numero_documento=equivalente)
+    repetidos = Contacto.objects.filter(mismo_documento)
+    return repetidos.exclude(pk=contacto.pk) if contacto else repetidos
+
+
+def _exigir_confirmacion(datos, confirmado, *, contacto=None):
+    if confirmado:
+        return
+    repetidos = buscar_repetidos(
+        datos["tipo_documento"], datos["numero_documento"], contacto=contacto
+    )
+    if repetidos:
+        raise DocumentoRepetido(repetidos)
 
 
 # --- Piezas compartidas ----------------------------------------------------------------------
@@ -124,14 +163,20 @@ def _exigir_cuenta_activa(usuario):
 # --- Operaciones -----------------------------------------------------------------------------
 
 
-def crear_contacto(*, datos, telefonos, correos, foto, usuario, ip):
-    """Crea el contacto con sus teléfonos, correos y foto: se guarda todo o nada."""
+def crear_contacto(
+    *, datos, telefonos, correos, foto, usuario, ip, confirmar_repetido=False
+):
+    """Crea el contacto con sus teléfonos, correos y foto: se guarda todo o nada.
+
+    Lanza DocumentoRepetido si el documento ya existe y no se confirmó.
+    """
     _exigir_cuenta_activa(usuario)
     datos = _limpiar_datos(datos)
     telefonos = _limpiar_telefonos(telefonos)
     correos = _limpiar_correos(correos)
     if foto is None:
         raise ValidationError("Selecciona una foto.")
+    _exigir_confirmacion(datos, confirmar_repetido)
 
     with _foto_guardada(foto) as datos_foto, transaction.atomic():
         contacto = Contacto.objects.create(

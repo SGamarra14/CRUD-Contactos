@@ -12,6 +12,7 @@
       <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo %}</div>
       <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo_documento %}</div>
       <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.numero_documento %}</div>
+      <div class="col-12" id="advertencia" aria-live="polite">{% include "contactos/_repetidos.html" %}</div>
       <div class="col-12">{% include "contactos/_campo.html" with campo=formulario.razon_social %}</div>
       <div class="col-12">
         {% include "contactos/_campo.html" with campo=formulario.foto %}

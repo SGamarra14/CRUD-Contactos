@@ -112,6 +112,11 @@ def documentos_equivalentes(tipo_documento, numero):
     return equivalentes
 
 
+def clave_documento(tipo_documento, numero):
+    """Identifica un documento en la casilla que confirma un repetido: "dni:12345678"."""
+    return f"{tipo_documento}:{numero}"
+
+
 # --- Teléfonos y correos ---------------------------------------------------------------------
 
 
