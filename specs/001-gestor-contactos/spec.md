@@ -9,7 +9,8 @@
 **Input**: User description: "Construir un gestor de contactos web para una pequeña empresa que hoy guarda los datos de sus clientes y proveedores en hojas de cálculo. Problemas actuales: se pierden datos, hay contactos duplicados y cualquiera puede ver todo. El sistema debe permitir que solo personas autorizadas gestionen los contactos, sin duplicados y sin perder información."
 
 > **Ampliada por la [002](../002-permisos-por-tipo/spec.md), permisos por tipo de contacto.** Los apartados marcados con "→ 002" cambiaron allí; el
-> resto sigue vigente. Se conserva el texto original para que se vea cómo evolucionó el sistema.
+> resto sigue vigente. La [003](../003-rediseno-visual/spec.md) rediseña las pantallas y cambia las reglas de teléfonos
+> marcadas con "→ 003". Se conserva el texto original para que se vea cómo evolucionó el sistema.
 
 ## Clarifications
 
@@ -330,11 +331,13 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   empresa con cada contacto. → 002: lo determina el tablero desde el que se crea (FR-073).
 - **FR-014**: El sistema DEBE aceptar teléfonos de cualquier país. Si el número no empieza con "+", DEBE
   asumir Perú (+51). *Por qué*: hay contactos extranjeros, pero la mayoría son locales.
+  → 003: el prefijo se elige de una lista (FR-120).
 - **FR-015**: Los teléfonos DEBEN validarse según el plan de numeración de su país, no solo por la
   cantidad de dígitos. *Por qué*: un número con el largo correcto puede no existir.
 - **FR-016**: Los teléfonos DEBEN guardarse en formato internacional E.164 y no repetirse en el mismo
   contacto. *Por qué*: un formato único permite detectar el mismo número escrito de dos formas.
 - **FR-017**: Cada teléfono DEBE indicar si es móvil o fijo. *Por qué*: indica a cuál se puede escribir.
+  → 003: el sistema comprueba que coincida con el número (FR-121).
 - **FR-018**: Los correos DEBEN tener formato válido, guardarse en minúsculas y no repetirse en el mismo
   contacto. *Por qué*: las mayúsculas no distinguen correos en la práctica y generarían duplicados.
 - **FR-019**: Todo contacto DEBE tener siempre al menos un teléfono y al menos un correo, al crearlo y al
@@ -487,7 +490,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - El mismo teléfono o correo puede estar en contactos distintos, por ejemplo, la central de una empresa.
 - El sistema valida el formato del DNI, pero no consulta a RENIEC.
-- La persona que registra el teléfono indica si es móvil o fijo; el sistema no lo deduce.
+- La persona que registra el teléfono indica si es móvil o fijo; el sistema no lo deduce. → 003: pero
+  comprueba que coincida (FR-121).
 - La búsqueda también trata la ñ como n: `nunez` encuentra "Núñez". Los datos se guardan y muestran tal
   como se escribieron.
 - El listado muestra 20 contactos por página, ordenados por apellidos y nombres.
