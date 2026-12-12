@@ -1,0 +1,142 @@
+"""Reglas de negocio de los contactos. Ninguna función conoce la petición web ni las plantillas."""
+from contextlib import contextmanager
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.storage import default_storage
+from django.db import transaction
+
+from contactos import validadores
+from contactos.models import AuditoriaContacto, Contacto, ruta_de_foto
+
+Accion = AuditoriaContacto.Accion
+
+
+# --- Limpieza de datos -----------------------------------------------------------------------
+# El formulario ya valida para mostrar cada error en su campo. Aquí se repite con las mismas
+# funciones para que la regla se cumpla aunque el servicio se llame desde otro lugar.
+
+
+def _limpiar_datos(datos):
+    tipo, tipo_documento = datos["tipo"], datos["tipo_documento"]
+    if tipo not in validadores.Tipo.values:
+        raise ValidationError("Elige un tipo de contacto.")
+    numero = validadores.limpiar_documento(tipo_documento, datos["numero_documento"])
+    validadores.validar_documento_para_tipo(tipo, tipo_documento)
+    return {
+        "nombres": validadores.limpiar_nombre(datos["nombres"]),
+        "apellidos": validadores.limpiar_nombre(datos["apellidos"]),
+        "tipo": tipo,
+        "tipo_documento": tipo_documento,
+        "numero_documento": numero,
+        "razon_social": validadores.limpiar_razon_social(
+            tipo_documento, datos.get("razon_social", "")
+        ),
+    }
+
+
+def _limpiar_telefonos(telefonos):
+    """Convierte [{"numero", "tipo"}] en {número E.164: {"pais", "tipo"}}."""
+    limpios = {}
+    for telefono in telefonos:
+        numero, pais = validadores.limpiar_telefono(telefono["numero"])
+        if numero in limpios:
+            raise ValidationError("Hay un teléfono repetido.")
+        if telefono["tipo"] not in validadores.TipoTelefono.values:
+            raise ValidationError("Indica si el teléfono es móvil o fijo.")
+        limpios[numero] = {"pais": pais, "tipo": telefono["tipo"]}
+    if not limpios:
+        raise ValidationError("Agrega al menos un teléfono.")
+    return limpios
+
+
+def _limpiar_correos(correos):
+    limpios = [validadores.limpiar_correo(correo) for correo in correos]
+    if len(set(limpios)) < len(limpios):
+        raise ValidationError("Hay un correo repetido.")
+    if not limpios:
+        raise ValidationError("Agrega al menos un correo.")
+    return limpios
+
+
+# --- Piezas compartidas ----------------------------------------------------------------------
+
+
+@contextmanager
+def _foto_guardada(foto):
+    """Guarda el archivo y entrega los campos del contacto que lo describen.
+
+    Debe abarcar la transacción: si algo falla, la base de datos deshace sus cambios, pero no puede
+    borrar un archivo ya escrito.
+    """
+    mime = validadores.validar_foto(foto)
+    ruta = default_storage.save(ruta_de_foto(Contacto(foto_mime=mime), foto.name), foto)
+    try:
+        yield {"foto": ruta, "foto_mime": mime, "foto_bytes": foto.size}
+    except BaseException:
+        default_storage.delete(ruta)
+        raise
+
+
+def _guardar_medios(contacto, telefonos, correos):
+    """Deja en el contacto exactamente los teléfonos y correos indicados."""
+    contacto.telefonos.exclude(numero__in=telefonos).delete()
+    for numero, datos in telefonos.items():
+        contacto.telefonos.update_or_create(numero=numero, defaults=datos)
+    contacto.correos.exclude(email__in=correos).delete()
+    for correo in correos:
+        contacto.correos.get_or_create(email=correo)
+
+
+def estado_completo(contacto):
+    """Todos los datos del contacto, en el formato que guarda la auditoría."""
+    return {
+        "nombres": contacto.nombres,
+        "apellidos": contacto.apellidos,
+        "tipo": contacto.tipo,
+        "tipo_documento": contacto.tipo_documento,
+        "numero_documento": contacto.numero_documento,
+        "razon_social": contacto.razon_social,
+        "foto": contacto.foto.name,
+        "foto_mime": contacto.foto_mime,
+        "foto_bytes": contacto.foto_bytes,
+        "deleted_at": contacto.deleted_at and contacto.deleted_at.isoformat(),
+        "telefonos": list(contacto.telefonos.values("numero", "pais", "tipo")),
+        "correos": list(contacto.correos.values_list("email", flat=True)),
+    }
+
+
+def _registrar(contacto, accion, *, antes, usuario, ip):
+    AuditoriaContacto.objects.create(
+        contacto=contacto,
+        accion=accion,
+        datos_antes=antes,
+        datos_despues=estado_completo(contacto),
+        usuario=usuario,
+        ip=ip,
+    )
+
+
+def _exigir_cuenta_activa(usuario):
+    if not usuario.is_active:
+        raise PermissionDenied
+
+
+# --- Operaciones -----------------------------------------------------------------------------
+
+
+def crear_contacto(*, datos, telefonos, correos, foto, usuario, ip):
+    """Crea el contacto con sus teléfonos, correos y foto: se guarda todo o nada."""
+    _exigir_cuenta_activa(usuario)
+    datos = _limpiar_datos(datos)
+    telefonos = _limpiar_telefonos(telefonos)
+    correos = _limpiar_correos(correos)
+    if foto is None:
+        raise ValidationError("Selecciona una foto.")
+
+    with _foto_guardada(foto) as datos_foto, transaction.atomic():
+        contacto = Contacto.objects.create(
+            **datos, **datos_foto, created_by=usuario, updated_by=usuario
+        )
+        _guardar_medios(contacto, telefonos, correos)
+        _registrar(contacto, Accion.CREAR, antes=None, usuario=usuario, ip=ip)
+    return contacto
