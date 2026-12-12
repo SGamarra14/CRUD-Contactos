@@ -24,7 +24,7 @@ Dependencias, todas aprobadas en el plan:
 ## R2. Documento de identidad
 
 - **Decisión**: campos `tipo_documento` y `numero_documento`, más `razon_social` obligatoria solo con RUC.
-- **Por qué**: FR-011, FR-050 y FR-052 aceptan tres documentos. Reemplaza el campo `dni` del planteamiento
+- **Por qué**: FR-011, FR-050 y FR-052 aceptan cuatro documentos. Reemplaza el campo `dni` del planteamiento
   inicial.
 - **Dígito verificador del RUC**: se multiplican los 10 primeros dígitos por 5, 4, 3, 2, 7, 6, 5, 4, 3, 2; con
   la suma `s`, el dígito es `(11 - s % 11) % 10`. Se valida en el servidor; la base de datos comprueba longitud

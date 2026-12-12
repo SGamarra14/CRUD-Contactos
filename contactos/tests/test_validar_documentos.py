@@ -31,6 +31,8 @@ class DocumentoTests(SimpleTestCase):
         casos = [
             ("dni", "01234567"),
             ("ce", "001234567"),
+            ("pasaporte", "AB123"),
+            ("pasaporte", "012345678901"),
             ("ruc", "20123456786"),
             ("ruc", "10123456781"),
         ]
@@ -48,12 +50,20 @@ class DocumentoTests(SimpleTestCase):
             ("ce", "12345678"),
             ("ruc", "2012345678"),
             ("ruc", "30123456789"),
-            ("pasaporte", "12345678"),
+            ("pasaporte", "AB12"),
+            ("pasaporte", "AB12345678901"),
+            ("pasaporte", "AB 12345"),
+            ("pasaporte", "AB-12345"),
+            ("pasaporte", "ÑB12345"),
+            ("licencia", "12345678"),
             ("", "12345678"),
         ]
         for tipo, numero in casos:
             with self.subTest(tipo=tipo, numero=numero), self.assertRaises(ValidationError):
                 v.limpiar_documento(tipo, numero)
+
+    def test_el_pasaporte_se_guarda_en_mayusculas(self):
+        self.assertEqual(v.limpiar_documento("pasaporte", " ab123456 "), "AB123456")
 
     def test_rechaza_un_ruc_con_digito_verificador_incorrecto(self):
         with self.assertRaisesMessage(ValidationError, "El RUC no es válido"):
@@ -65,9 +75,9 @@ class DocumentoTests(SimpleTestCase):
             with self.subTest(tipo=tipo), self.assertRaises(ValidationError):
                 v.validar_documento_para_tipo(tipo, "ruc")
 
-    def test_dni_y_carne_se_aceptan_para_cualquier_tipo(self):
+    def test_los_documentos_personales_se_aceptan_para_cualquier_tipo(self):
         for tipo in v.Tipo.values:
-            for documento in ("dni", "ce"):
+            for documento in ("dni", "ce", "pasaporte"):
                 with self.subTest(tipo=tipo, documento=documento):
                     v.validar_documento_para_tipo(tipo, documento)
 
@@ -91,6 +101,10 @@ class EquivalenciaTests(SimpleTestCase):
         self.assertCountEqual(v.documentos_equivalentes(*ruc), [dni, ruc])
 
     def test_los_demas_documentos_solo_equivalen_a_si_mismos(self):
-        for documento in (("ce", "001234567"), ("ruc", "20123456786")):
+        for documento in (
+            ("ce", "001234567"),
+            ("pasaporte", "12345678"),
+            ("ruc", "20123456786"),
+        ):
             with self.subTest(documento=documento):
                 self.assertEqual(v.documentos_equivalentes(*documento), [documento])

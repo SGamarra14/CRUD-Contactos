@@ -76,8 +76,8 @@ Nunca contiene contraseñas, ni siquiera cifradas.
 |-------|------|--------|
 | nombres, apellidos | CharField(100) | Obligatorios; letras, espacios, apóstrofo y guion, con al menos una letra (Servidor) |
 | tipo | CharField | `cliente`, `proveedor`, `ambos` |
-| tipo_documento | CharField | `dni`, `ce`, `ruc` |
-| numero_documento | CharField(11) | Texto, para conservar los ceros iniciales |
+| tipo_documento | CharField | `dni`, `ce`, `pasaporte`, `ruc` |
+| numero_documento | CharField(12) | Texto, para conservar los ceros iniciales |
 | razon_social | CharField(200) | Vacía salvo con RUC |
 | foto | ImageField | Obligatoria; nombre UUID generado por el servidor |
 | foto_mime | CharField | `image/jpeg`, `image/png`, `image/webp` |
@@ -96,6 +96,7 @@ Nunca contiene contraseñas, ni siquiera cifradas.
   |----------------|------------------|
   | `dni` | 8 dígitos: `^[0-9]{8}$` |
   | `ce` | 9 dígitos: `^[0-9]{9}$` |
+  | `pasaporte` | 5 a 12 letras mayúsculas y números: `^[A-Z0-9]{5,12}$` |
   | `ruc` | Prefijo 10, 15, 16, 17 o 20, seguido de 9 dígitos |
 
 - `CHECK`: `ruc` solo si `tipo` es `proveedor`.

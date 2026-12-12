@@ -41,9 +41,7 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         ]
         help_texts = {"razon_social": "Obligatoria con RUC."}
         widgets = {
-            "numero_documento": forms.TextInput(
-                attrs={"inputmode": "numeric", "autocomplete": "off"}
-            ),
+            "numero_documento": forms.TextInput(attrs={"autocomplete": "off"}),
         }
 
     def __init__(self, *args, puede_cambiar_documento=True, **kwargs):

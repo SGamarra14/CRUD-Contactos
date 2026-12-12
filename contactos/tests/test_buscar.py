@@ -48,6 +48,14 @@ class BuscarContactosTests(TestCase):
     def test_por_documento(self):
         self.assertEncuentra(self.rosa, "12345678", "3456")
         self.assertEncuentra(self.nunez, "555666")
+        extranjero = guardar_contacto(
+            self.usuario,
+            nombres="Ana",
+            apellidos="Silva",
+            tipo_documento="pasaporte",
+            numero_documento="XK740912",
+        )
+        self.assertEncuentra(extranjero, "xk7409", "XK740912")
 
     def test_por_correo_sin_repetir_al_contacto(self):
         self.assertEncuentra(self.rosa, "rosa@", "VENTAS", "example.com")

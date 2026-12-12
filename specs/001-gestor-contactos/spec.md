@@ -33,6 +33,7 @@
 - P: ¿Se cierran las sesiones al corregirlos? → R: sí, todas las de esa cuenta.
 - P: ¿Se ven las fotos anteriores en el historial? → R: sí, solo las ve un administrador.
 - P: ¿Se pueden borrar fotos de forma definitiva? → R: sí, un administrador, y solo las ya reemplazadas.
+- P: ¿Se acepta el pasaporte como documento de identidad? → R: sí, para cualquier tipo de contacto.
 
 ## Roles
 
@@ -128,9 +129,9 @@ el contacto.
     otro, **Entonces** el cambio se rechaza.
 14. **Dado** un contacto con foto, **Cuando** lo edito sin elegir otra, **Entonces** conserva la actual.
 15. **Dado** un contacto de tipo cliente o ambos, **Cuando** intento registrarlo con RUC, **Entonces** se
-    rechaza y se indica que debe usar DNI o carné de extranjería.
-16. **Dado** un contacto de tipo proveedor, **Cuando** lo registro con DNI, carné de extranjería o RUC
-    válidos, **Entonces** se crea.
+    rechaza y se indica que debe usar DNI, carné de extranjería o pasaporte.
+16. **Dado** un contacto de tipo proveedor, **Cuando** lo registro con DNI, carné de extranjería,
+    pasaporte o RUC válidos, **Entonces** se crea.
 17. **Dado** un proveedor, **Cuando** ingreso el RUC `20123456780`, cuyo dígito verificador es incorrecto,
     **Entonces** se rechaza.
 18. **Dado** un usuario sin rol de administrador, **Cuando** edita un contacto, **Entonces** ve el
@@ -260,7 +261,7 @@ restaurarlo y comprobar que un usuario sin ese rol no puede hacer ninguna de las
 - **Error al escribir el documento al crear**: un usuario sin rol de administrador no puede corregirlo
   después; debe pedirlo a un administrador.
 - **Proveedor con RUC que pasa a ser también cliente**: un administrador debe cambiar antes, o en la misma
-  edición, el RUC por un DNI o carné de extranjería. La razón social se quita de la ficha y queda en el
+  edición, el RUC por un DNI, carné de extranjería o pasaporte. La razón social se quita de la ficha y queda en el
   historial.
 - **Cuenta inactiva con intentos fallidos**: sigue inactiva y no pasa a bloqueada; así, desbloquear
   nunca reactiva por error una cuenta dada de baja.
@@ -307,17 +308,18 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   solo letras (con tildes y ñ), espacios, apóstrofo y guion. *Por qué*: admite nombres reales como
   "Núñez", "D'Angelo" o "Ana-María" y detecta datos puestos en el campo equivocado.
 - **FR-011**: Todo contacto DEBE tener un solo documento de identidad, con su tipo y número. El DNI tiene
-  exactamente 8 dígitos; el carné de extranjería, exactamente 9 dígitos; el RUC, 11 dígitos con prefijo
-  (10, 15, 16, 17 o 20) y dígito verificador válidos. *Por qué*: identifica a cada contacto, y validar el
-  formato detecta errores al escribirlo.
+  exactamente 8 dígitos; el carné de extranjería, exactamente 9 dígitos; el pasaporte, entre
+  5 y 12 letras y números, guardados en mayúsculas; el RUC, 11 dígitos con prefijo (10, 15, 16, 17 o 20) y
+  dígito verificador válidos. *Por qué*: identifica a cada contacto, y validar el formato detecta errores al
+  escribirlo. El formato del pasaporte es amplio porque cada país usa el suyo.
 - **FR-050**: Los documentos aceptados DEBEN depender del tipo de contacto, al crearlo y al editarlo. *Por
   qué*: un proveedor puede facturar como empresa; a los clientes se los registra como personas.
 
-  | Tipo de contacto | DNI | Carné de extranjería | RUC |
-  |------------------|-----|----------------------|-----|
-  | Cliente | Sí | Sí | No |
-  | Proveedor | Sí | Sí | Sí |
-  | Ambos | Sí | Sí | No |
+  | Tipo de contacto | DNI | Carné de extranjería | Pasaporte | RUC |
+  |------------------|-----|----------------------|-----------|-----|
+  | Cliente | Sí | Sí | Sí | No |
+  | Proveedor | Sí | Sí | Sí | Sí |
+  | Ambos | Sí | Sí | Sí | No |
 
 - **FR-051**: Solo un administrador DEBE poder modificar el tipo o el número de documento de un contacto ya
   creado. Cualquier usuario lo ingresa al crear el contacto. *Por qué*: el documento identifica al contacto;
@@ -476,7 +478,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - Fuera de alcance: registro público, recuperación de contraseña por correo, importación desde hojas de
   cálculo, API pública y varias empresas en un mismo sistema.
-- Los únicos documentos aceptados son DNI, carné de extranjería y RUC. No se aceptan pasaportes ni otros.
+- Los únicos documentos aceptados son DNI, carné de extranjería, pasaporte y RUC.
+- No se registra el país que emitió el pasaporte.
 - El primer administrador se crea durante la instalación, según el README.
 
 **Sesión y cuentas**

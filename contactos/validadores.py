@@ -23,6 +23,7 @@ class Tipo(models.TextChoices):
 class TipoDocumento(models.TextChoices):
     DNI = "dni", "DNI"
     CE = "ce", "Carné de extranjería"
+    PASAPORTE = "pasaporte", "Pasaporte"
     RUC = "ruc", "RUC"
 
 
@@ -54,6 +55,11 @@ LARGO_RAZON_SOCIAL = 200
 FORMATOS_DOCUMENTO = {
     TipoDocumento.DNI: (r"[0-9]{8}", "El DNI tiene 8 dígitos."),
     TipoDocumento.CE: (r"[0-9]{9}", "El carné de extranjería tiene 9 dígitos."),
+    # Cada país usa su formato: solo se exige lo que todos cumplen.
+    TipoDocumento.PASAPORTE: (
+        r"[A-Z0-9]{5,12}",
+        "El pasaporte tiene entre 5 y 12 letras y números, sin espacios ni guiones.",
+    ),
     TipoDocumento.RUC: (
         r"(10|15|16|17|20)[0-9]{9}",
         "El RUC tiene 11 dígitos y empieza con 10, 15, 16, 17 o 20.",
@@ -70,7 +76,8 @@ def digito_verificador_ruc(diez_digitos):
 def limpiar_documento(tipo_documento, numero):
     if tipo_documento not in FORMATOS_DOCUMENTO:
         raise ValidationError("Elige un tipo de documento.")
-    numero = numero.strip()
+    # En mayúsculas, para que "ab123456" y "AB123456" sean el mismo pasaporte.
+    numero = numero.strip().upper()
     formato, mensaje = FORMATOS_DOCUMENTO[tipo_documento]
     if not re.fullmatch(formato, numero):
         raise ValidationError(mensaje)
@@ -82,7 +89,8 @@ def limpiar_documento(tipo_documento, numero):
 def validar_documento_para_tipo(tipo, tipo_documento):
     if tipo_documento == TipoDocumento.RUC and tipo != Tipo.PROVEEDOR:
         raise ValidationError(
-            "El RUC solo se acepta para proveedores. Usa DNI o carné de extranjería."
+            "El RUC solo se acepta para proveedores. "
+            "Usa DNI, carné de extranjería o pasaporte."
         )
 
 

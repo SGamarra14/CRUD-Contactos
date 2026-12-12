@@ -25,6 +25,7 @@ class ContactoTests(PruebaDeRestricciones):
 
     def test_acepta_los_documentos_permitidos(self):
         guardar_contacto(self.usuario, tipo_documento="ce", numero_documento="001234567")
+        guardar_contacto(self.usuario, tipo_documento="pasaporte", numero_documento="AB1234567890")
         guardar_contacto(
             self.usuario,
             tipo="proveedor",
@@ -46,7 +47,14 @@ class ContactoTests(PruebaDeRestricciones):
         self.assertContactoRechazado("contacto_tipo_valido", tipo="otro")
 
     def test_rechaza_documentos_con_formato_incorrecto(self):
-        casos = [("dni", "1234567"), ("dni", "1234567a"), ("ce", "12345678"), ("xyz", "12345678")]
+        casos = [
+            ("dni", "1234567"),
+            ("dni", "1234567a"),
+            ("ce", "12345678"),
+            ("pasaporte", "ab123456"),
+            ("pasaporte", "AB12"),
+            ("xyz", "12345678"),
+        ]
         for tipo, numero in casos:
             self.assertContactoRechazado(
                 "contacto_documento_valido", tipo_documento=tipo, numero_documento=numero

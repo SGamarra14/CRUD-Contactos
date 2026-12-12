@@ -35,8 +35,8 @@ class Contacto(models.Model):
     nombres = models.CharField(max_length=LARGO_NOMBRE)
     apellidos = models.CharField(max_length=LARGO_NOMBRE)
     tipo = models.CharField(max_length=10, choices=Tipo)
-    tipo_documento = models.CharField("tipo de documento", max_length=3, choices=TipoDocumento)
-    numero_documento = models.CharField("número de documento", max_length=11)
+    tipo_documento = models.CharField("tipo de documento", max_length=9, choices=TipoDocumento)
+    numero_documento = models.CharField("número de documento", max_length=12)
     razon_social = models.CharField(
         "razón social", max_length=LARGO_RAZON_SOCIAL, blank=True, default=""
     )
@@ -78,6 +78,7 @@ class Contacto(models.Model):
                 name="contacto_documento_valido",
                 condition=Q(tipo_documento="dni", numero_documento__regex=r"^[0-9]{8}$")
                 | Q(tipo_documento="ce", numero_documento__regex=r"^[0-9]{9}$")
+                | Q(tipo_documento="pasaporte", numero_documento__regex=r"^[A-Z0-9]{5,12}$")
                 | Q(
                     tipo_documento="ruc",
                     numero_documento__regex=r"^(10|15|16|17|20)[0-9]{9}$",

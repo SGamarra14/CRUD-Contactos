@@ -320,7 +320,7 @@ def buscar_contactos(texto):
     coincide = (
         Q(nombre_completo__unaccent__icontains=texto)
         | Q(razon_social__unaccent__icontains=texto)
-        | Q(numero_documento__contains=texto)
+        | Q(numero_documento__icontains=texto)
         # Exists, y no un JOIN, para que un contacto con dos coincidencias salga una sola vez.
         | Exists(Correo.objects.filter(contacto=OuterRef("pk"), email__unaccent__icontains=texto))
     )

@@ -51,6 +51,16 @@ class CrearTests(TestCase):
         for texto in esperados:
             self.assertContains(pagina, texto)
 
+    def test_acepta_un_pasaporte_para_cualquier_tipo_de_contacto(self):
+        for i, tipo in enumerate(("cliente", "proveedor", "ambos")):
+            with self.subTest(tipo=tipo):
+                respuesta = self.enviar(
+                    tipo=tipo, tipo_documento="pasaporte", numero_documento=f"ab12345{i}"
+                )
+                pagina = self.client.get(respuesta["Location"])
+                self.assertContains(pagina, "Pasaporte")
+                self.assertContains(pagina, f"AB12345{i}")
+
     def test_la_auditoria_guarda_quien_y_la_ip_de_la_peticion(self):
         self.client.post("/contactos/nuevo/", formulario_enviado(), REMOTE_ADDR="203.0.113.5")
         registro = AuditoriaContacto.objects.get()

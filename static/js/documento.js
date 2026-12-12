@@ -30,15 +30,17 @@ async function comprobar() {
   }
 }
 
-function mostrarRazonSocial() {
+function adaptarCampos() {
   razonSocial.hidden = tipo.value !== "ruc";
+  // En un teléfono, teclado de números salvo para el pasaporte, que puede llevar letras.
+  numero.inputMode = tipo.value === "pasaporte" ? "text" : "numeric";
 }
 
 if (tipo && numero) {
   tipo.addEventListener("change", comprobar);
   numero.addEventListener("change", comprobar);
-  tipo.addEventListener("change", mostrarRazonSocial);
-  mostrarRazonSocial();
+  tipo.addEventListener("change", adaptarCampos);
+  adaptarCampos();
   // Si la página vuelve con errores, la advertencia del documento ya escrito debe seguir visible.
   if (!advertencia.querySelector("input")) comprobar();
 }
