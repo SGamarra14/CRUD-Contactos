@@ -120,6 +120,23 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         return self.foto_nueva is not None
 
 
+class BuscarForm(forms.Form):
+    # Alcanza para el dato más largo que se puede buscar, un correo.
+    texto = forms.CharField(
+        label="Buscar contactos",
+        required=False,
+        max_length=254,
+        widget=forms.TextInput(
+            attrs={
+                "type": "search",
+                "class": "form-control",
+                "placeholder": "Nombre, razón social, documento, teléfono o correo",
+                "autocomplete": "off",
+            }
+        ),
+    )
+
+
 class ComprobarDocumentoForm(forms.Form):
     """Lo que envía la pantalla mientras se llena el formulario."""
 

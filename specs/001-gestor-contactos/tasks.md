@@ -124,7 +124,7 @@ con el mismo documento tras la advertencia; solo un administrador puede cambiar 
 **Independent Test**: con contactos de prueba, buscar fragmentos de cada campo y recorrer las páginas
 
 - [X] T030 [US3] Implementar `buscar_contactos` en `contactos/services.py` (research.md R6); probar en `contactos/tests/test_buscar.py` cada campo, el nombre completo, mayúsculas, tildes, ñ, teléfonos con separadores, comodines como `%`, la ausencia de repetidos y los eliminados (FR-027, FR-028)
-- [ ] T031 [US3] Crear la vista POST de búsqueda en `contactos/views.py`, guardar el texto en la sesión y añadir buscador, botón "Limpiar" y mensaje sin resultados en `contactos/templates/contactos/listado.html`; probar en `contactos/tests/test_vista_buscar.py` la paginación con búsqueda y que el texto no aparece en la URL (FR-029, FR-030)
+- [X] T031 [US3] Crear la vista POST de búsqueda en `contactos/views.py`, guardar el texto en la sesión y añadir buscador, botón "Limpiar" y mensaje sin resultados en `contactos/templates/contactos/listado.html`; probar en `contactos/tests/test_vista_buscar.py` la paginación con búsqueda y que el texto no aparece en la URL (FR-029, FR-030)
 - [ ] T032 [US3] Probar en `contactos/tests/test_rendimiento.py` que la búsqueda por cada campo tarda menos de 1 segundo con 5 000 contactos; si no, evaluar `pg_trgm` y documentarlo en `specs/001-gestor-contactos/research.md` (SC-006)
 
 **Checkpoint**: todas las historias P1 funcionan. Revisión humana y push.

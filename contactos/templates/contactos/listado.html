@@ -5,6 +5,14 @@
     <h1 class="h3 mb-0">Contactos</h1>
     <a class="btn btn-primary" href="{% url 'contactos:crear' %}">Nuevo contacto</a>
   </div>
+  <form method="post" action="{% url 'contactos:buscar' %}" role="search" class="input-group mb-3">
+    {% csrf_token %}
+    <label class="visually-hidden" for="{{ buscador.texto.id_for_label }}">{{ buscador.texto.label }}</label>
+    {{ buscador.texto }}
+    <button class="btn btn-outline-primary">Buscar</button>
+    {# Se envía después del campo, así que su valor vacío es el que cuenta. #}
+    {% if texto %}<button class="btn btn-outline-secondary" name="texto" value="">Limpiar</button>{% endif %}
+  </form>
   {% if pagina.object_list %}
     <div class="table-responsive bg-white border rounded">
       <table class="table table-hover align-middle mb-0">
@@ -34,6 +42,8 @@
       </table>
     </div>
     {% include "contactos/_paginacion.html" %}
+  {% elif texto %}
+    <p>Ningún contacto coincide con «{{ texto }}».</p>
   {% else %}
     <p>Todavía no hay contactos.</p>
   {% endif %}

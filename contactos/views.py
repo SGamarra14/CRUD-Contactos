@@ -2,7 +2,7 @@
 from functools import partial
 
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from config.ip import obtener_ip
 from contactos import services
 from contactos.forms import (
+    BuscarForm,
     ComprobarDocumentoForm,
     ContactoForm,
     CorreoFormSet,
@@ -20,13 +21,30 @@ from contactos.models import Contacto
 from contactos.validadores import TipoDocumento, clave_documento
 
 CONTACTOS_POR_PAGINA = 20
+TEXTO_BUSCADO = "texto_buscado"
 
 
 @require_GET
 def listado(request):
-    contactos = Contacto.objects.prefetch_related("telefonos", "correos")
-    pagina = Paginator(contactos, CONTACTOS_POR_PAGINA).get_page(request.GET.get("pagina"))
-    return render(request, "contactos/listado.html", {"pagina": pagina})
+    texto = request.session.get(TEXTO_BUSCADO, "")
+    contactos = services.buscar_contactos(texto).prefetch_related("telefonos", "correos")
+    contexto = {
+        "pagina": Paginator(contactos, CONTACTOS_POR_PAGINA).get_page(request.GET.get("pagina")),
+        "texto": texto,
+        "buscador": BuscarForm(initial={"texto": texto}),
+    }
+    return render(request, "contactos/listado.html", contexto)
+
+
+@require_POST
+def buscar(request):
+    """Guarda el texto en la sesión: en la dirección quedaría en el historial y en los registros."""
+    formulario = BuscarForm(request.POST)
+    if not formulario.is_valid():
+        # El campo de la pantalla no permite enviar un texto inválido.
+        raise BadRequest
+    request.session[TEXTO_BUSCADO] = formulario.cleaned_data["texto"]
+    return redirect("contactos:listado")
 
 
 @require_GET

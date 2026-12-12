@@ -6,6 +6,7 @@ app_name = "contactos"
 
 urlpatterns = [
     path("", views.listado, name="listado"),
+    path("buscar/", views.buscar, name="buscar"),
     path("nuevo/", views.crear, name="crear"),
     path("comprobar-documento/", views.comprobar_documento, name="comprobar_documento"),
     path("<int:contacto_id>/", views.ficha, name="ficha"),
