@@ -86,3 +86,23 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Las fotos no tienen una URL pública (no se define MEDIA_URL): las sirve una vista con sesión.
 MEDIA_ROOT = BASE_DIR / "media"
+
+# --- Logs ------------------------------------------------------------------------------------
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "sin_datos": {
+            "()": "config.registro.FormateadorSinDatos",
+            "format": "{asctime} {levelname} {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "consola": {"class": "logging.StreamHandler", "formatter": "sin_datos"},
+    },
+    "root": {"handlers": ["consola"], "level": "INFO"},
+    # Sin handlers propios, los mensajes de Django llegan a "root" y usan el mismo formato.
+    "loggers": {"django": {"handlers": [], "level": "INFO", "propagate": True}},
+}
