@@ -9,15 +9,12 @@ se perdían datos, había contactos repetidos y cualquiera podía ver todo.
 - **Permisos por tipo**: cada usuario ve solo los tableros que le asignan, Clientes o Proveedores, y hace en cada uno
   solo lo permitido. Los administradores pueden todo.
 - **Gestión de usuarios**: buscarlos, filtrarlos por estado y cambiar todo desde una sola tabla.
-- **Historial** de cada cambio y restauración de contactos eliminados.
+- **Historial** de cada contacto y restauración de los eliminados.
+- **Auditoría**: los administradores filtran los cambios por fecha, autor y acción, y ven el antes y el después.
 - **Ventanas**: los contactos y los usuarios se crean, editan y eliminan o bloquean sin salir de su tabla, también desde
   el celular.
 
 Hecho con Django 5.2 LTS, PostgreSQL 16, Tabler (Bootstrap 5) y HTMX.
-
-> **Estado del rediseño.** Todas las pantallas propias tienen el diseño nuevo. Por falta de tiempo, las auditorías se
-> siguen consultando en `/admin/`, con su aspecto original. El detalle está en
-> [lo pendiente](#qué-mejoraría-con-más-tiempo).
 
 ## Cómo levantar el proyecto
 
@@ -90,7 +87,7 @@ Crean su propia base de datos y la borran al terminar. Muestran muchos avisos, c
 provocan errores a propósito; lo que cuenta es que la salida incluya `OK`. También hay listas de validación manual de
 [la primera entrega](specs/001-gestor-contactos/quickstart.md#validación-manual), de
 [los permisos](specs/002-permisos-por-tipo/quickstart.md#validación-manual) y del
-[rediseño](specs/003-rediseno-visual/quickstart.md); esta última incluye pasos de las pantallas pendientes.
+[rediseño](specs/003-rediseno-visual/quickstart.md).
 
 ### Si el único administrador se bloquea
 
@@ -198,6 +195,7 @@ Las alternativas descartadas están en research.md, del [gestor](specs/001-gesto
 | `validadores.py` | Comprobar y limpiar cada dato. Lo usan el formulario y el servicio |
 | `permisos.py` | Decidir quién puede hacer qué con cada tipo. Es el único lugar que lo decide |
 | `selectores.py` | Leer contactos. Cada consulta recibe a la persona y entrega solo lo que puede ver |
+| `auditoria.py` | Leer las auditorías de contactos, permisos y cuentas con una misma forma |
 | `services.py` | Reglas de negocio, transacciones y auditoría. Comprueban el permiso antes de cambiar nada |
 | `models.py` | Datos y restricciones de la base de datos |
 | `prefijos.py` | Países y prefijos telefónicos de la lista |
@@ -205,7 +203,8 @@ Las alternativas descartadas están en research.md, del [gestor](specs/001-gesto
 | `config/ventanas.py` | Responder como página o como ventana, para que las vistas no lo repitan |
 
 La aplicación `cuentas` contiene el acceso, los usuarios y la asignación de permisos; `contactos`, los contactos;
-`config`, la configuración. El administrador de Django, en `/admin/`, solo sirve para consultar las auditorías.
+`config`, la configuración. El administrador de Django, en `/admin/`, queda como panel técnico: muestra los registros de
+auditoría tal como se guardaron y no permite cambiar nada.
 
 ### Modelo de datos
 
@@ -257,9 +256,8 @@ Desarrollé el proyecto con Claude Code y Spec Kit, en este orden:
    cada fase se detuvo, y nada se subió sin mi aprobación.
 
 Los [permisos por tipo de contacto](specs/002-permisos-por-tipo/spec.md) llegaron después de la primera entrega y
-repitieron los pasos 2 a 4 bajo la misma constitución. El [rediseño visual](specs/003-rediseno-visual/spec.md), también,
-pero se quedó sin tiempo: se entregan tres de sus cinco historias, y sus
-[tareas](specs/003-rediseno-visual/tasks.md) muestran cuáles faltan.
+repitieron los pasos 2 a 4 bajo la misma constitución. El [rediseño visual](specs/003-rediseno-visual/spec.md), también.
+Como sus cinco historias son independientes, se entregó por partes, sin esperar a tenerlas todas.
 
 ### Propuestas del agente que corregí o descarté
 
@@ -299,18 +297,12 @@ En los permisos, además, quitó a propósito el filtro por tipo y la comprobaci
 pruebas fallaban.
 
 En el rediseño, una prueba anterior avisó de que el nuevo inicio de sesión ya no mostraba un mensaje. El navegador reveló
-lo que ninguna prueba podía ver: avisos que tapaban botones, y errores de formulario que no recibían el foco.
+lo que ninguna prueba podía ver: avisos que tapaban botones, errores de formulario que no recibían el foco y, en el
+celular, una columna de permisos que quedaba fuera de la vista. Al final, el agente repitió el recorrido completo en
+escritorio y a 360 px, solo con el teclado y sin JavaScript. También comparó las pruebas anteriores con las actuales, para
+confirmar que solo cambió lo aprobado en el plan.
 
 ## Qué mejoraría con más tiempo
-
-Primero, terminar el [rediseño](specs/003-rediseno-visual/tasks.md), tareas T097 a T105:
-
-- **Auditoría**: pantalla propia con filtros y el antes y el después lado a lado. Hoy se consulta en `/admin/`.
-- **Panel técnico**: darle los colores y la fuente del sistema.
-- **Cierre**: las comprobaciones finales de todo el rediseño, como la lista completa de accesibilidad y las rutas
-  pedidas desde una ventana.
-
-Después:
 
 - **Despliegue.** Hoy solo está preparado para desarrollo. Faltan un servidor de aplicaciones, HTTPS, archivos
   estáticos y copias de seguridad. Detrás de un proxy también habría que configurar cómo se obtiene la IP.

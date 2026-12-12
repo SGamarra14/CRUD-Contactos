@@ -11,9 +11,6 @@ no hay tareas de prueba separadas, salvo las que cruzan varias partes.
 **Organization**: las tareas se agrupan por historia de usuario, en el orden de implementación del plan. La numeración
 continúa la de la 002, que termina en T078.
 
-**Estado al 2026-12-12**: terminadas T079 a T096 (base, US1, US2 y US3). T097 a T105 no se hicieron por falta de tiempo, salvo
-la actualización del README para lo entregado, que es parte de T103.
-
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: puede hacerse en paralelo (archivos distintos y sin depender de tareas pendientes)
@@ -134,10 +131,10 @@ abrir su detalle
 **Purpose**: comprobar lo que cruza todo el sistema y cerrar la documentación
 
 - [X] T101 [P] Probar en `config/tests/test_acceso_htmx.py` que toda ruta registrada, pedida con `HX-Request`, responde el mismo 403 o 404 que sin ella a una cuenta sin permisos, una con todos y un administrador, y que sin sesión responde `HX-Redirect` (FR-099, FR-119)
-- [ ] T102 [P] Completar `config/tests/test_identidad.py`: ninguna plantilla contiene códigos de color, atributos `style` ni comprobaciones de rol o permisos, y toda pantalla con sesión usa la cabecera común (FR-086, FR-087, FR-094, SC-016)
-- [ ] T103 [P] Actualizar `README.md` (stack y CDN, pantallas, reglas de teléfonos, seguridad de las ventanas, trabajo con la IA) y marcar con "→ 003" lo que cambia en `specs/001-gestor-contactos/contracts/rutas.md`, `specs/002-permisos-por-tipo/research.md` (R23) y `specs/002-permisos-por-tipo/contracts/rutas.md` (principio IX)
-- [ ] T104 Recorrer en Edge, sobre una base temporal, los 18 pasos de `specs/003-rediseno-visual/quickstart.md` y sus tres repeticiones: solo teclado, a 360 px y sin JavaScript; medir el contraste de cada pantalla; buscar un cambio concreto entre 1 000 registros de auditoría; corregir lo que falle (FR-090, FR-091, SC-019, SC-020, SC-021, SC-023)
-- [ ] T105 Comparar las pruebas que existían antes de T079 con las actuales y comprobar que solo cambió lo que enumera `specs/003-rediseno-visual/plan.md`, "Excepciones" (FR-119, SC-024)
+- [X] T102 [P] Completar `config/tests/test_identidad.py`: ninguna plantilla contiene códigos de color, atributos `style` ni comprobaciones de rol o permisos, y toda pantalla con sesión usa la cabecera común (FR-086, FR-087, FR-094, SC-016)
+- [X] T103 [P] Actualizar `README.md` (stack y CDN, pantallas, reglas de teléfonos, seguridad de las ventanas, trabajo con la IA) y marcar con "→ 003" lo que cambia en `specs/001-gestor-contactos/contracts/rutas.md`, `specs/002-permisos-por-tipo/research.md` (R23) y `specs/002-permisos-por-tipo/contracts/rutas.md` (principio IX)
+- [X] T104 Recorrer en Edge, sobre una base temporal, los 18 pasos de `specs/003-rediseno-visual/quickstart.md` y sus tres repeticiones: solo teclado, a 360 px y sin JavaScript; medir el contraste de cada pantalla; buscar un cambio concreto entre 1 000 registros de auditoría; corregir lo que falle (FR-090, FR-091, SC-019, SC-020, SC-021, SC-023)
+- [X] T105 Comparar las pruebas que existían antes de T079 con las actuales y comprobar que solo cambió lo que enumera `specs/003-rediseno-visual/plan.md`, "Excepciones" (FR-119, SC-024)
 
 **Checkpoint**: entrega final. Revisión humana y push.
 
