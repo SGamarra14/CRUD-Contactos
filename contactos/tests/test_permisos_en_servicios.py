@@ -4,7 +4,12 @@ from django.test import TestCase
 from contactos import services
 from contactos.models import AuditoriaContacto, Contacto
 from contactos.permisos import CODIGOS
-from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria, fotos_guardadas
+from contactos.tests.utiles import (
+    datos_de_contacto,
+    datos_editados,
+    fotos_en_memoria,
+    fotos_guardadas,
+)
 from cuentas.tests.utiles import crear_admin, crear_usuario
 
 IP = "198.51.100.9"
@@ -34,7 +39,7 @@ class PermisosEnServiciosTests(TestCase):
         if accion == "agregar":
             services.crear_contacto(**datos_de_contacto(tipo=tipo, dni="87654321"), **contexto)
         elif accion == "editar":
-            datos = datos_de_contacto(tipo=tipo, nombres="Ana", foto=None)
+            datos = datos_editados(dni=contacto.dni, nombres="Ana")
             services.editar_contacto(contacto.pk, **datos, **contexto)
         else:
             services.eliminar_contacto(contacto.pk, **contexto)
@@ -90,7 +95,7 @@ class PermisosEnServiciosTests(TestCase):
         self.assertEqual(self.todo(), antes)
 
     def test_editar_no_incluye_cambiar_el_dni(self):
-        datos = datos_de_contacto(dni="87654321", foto=None)
+        datos = datos_editados(dni="87654321")
         contacto, antes = self.contactos["cliente"], self.todo()
         with self.assertRaises(PermissionDenied):
             services.editar_contacto(contacto.pk, **datos, usuario=self.con(CODIGOS), ip=IP)

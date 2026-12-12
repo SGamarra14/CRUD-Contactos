@@ -101,12 +101,13 @@ class EditarTests(TestCase):
         self.assertNotContains(respuesta, "Paredes")
         self.assertNadaCambio()
 
-    def test_no_se_puede_cambiar_el_tipo_si_otro_de_ese_tipo_tiene_el_dni(self):
-        guardar_contacto(self.usuario, apellidos="Paredes", tipo="proveedor")
-        respuesta = self.enviar(tipo="proveedor")
-        self.assertContains(respuesta, "Ya existe un proveedor con este DNI.")
-        self.assertNotContains(respuesta, "Paredes")
-        self.assertNadaCambio()
+    def test_muestra_el_tipo_pero_no_permite_elegirlo(self):
+        for cuenta in (self.usuario, self.admin):
+            with self.subTest(cuenta=cuenta.email):
+                self.client.force_login(cuenta)
+                pagina = self.client.get(self.ruta)
+                self.assertContains(pagina, "Editar cliente")
+                self.assertNotContains(pagina, 'name="tipo"')
 
     def test_se_puede_editar_un_contacto_que_comparte_su_dni_con_otro_tipo(self):
         guardar_contacto(self.usuario, tipo="proveedor")

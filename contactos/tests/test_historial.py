@@ -4,7 +4,7 @@ from unittest.mock import patch
 from django.test import TestCase
 
 from contactos import services
-from contactos.tests.utiles import crear_editor, datos_de_contacto, fotos_en_memoria
+from contactos.tests.utiles import crear_editor, datos_de_contacto, datos_editados, fotos_en_memoria
 from cuentas.tests.utiles import crear_admin
 
 
@@ -23,7 +23,7 @@ class HistorialTests(TestCase):
         self.client.force_login(self.admin)
 
     def editar(self, **cambios):
-        datos = datos_de_contacto(**{"foto": None, **cambios})
+        datos = datos_editados(**cambios)
         services.editar_contacto(
             self.contacto.pk, **datos, usuario=self.admin, ip="203.0.113.5"
         )

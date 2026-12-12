@@ -19,13 +19,28 @@ class CrearTests(TestCase):
         self.client.force_login(self.usuario)
 
     def enviar(self, **cambios):
-        return self.client.post("/contactos/nuevo/", formulario_enviado(**cambios))
+        return self.client.post("/contactos/cliente/nuevo/", formulario_enviado(**cambios))
 
     def test_el_formulario_empieza_con_una_fila_de_cada_medio(self):
-        pagina = self.client.get("/contactos/nuevo/")
+        pagina = self.client.get("/contactos/cliente/nuevo/")
         self.assertContains(pagina, 'name="telefonos-0-numero"')
         self.assertContains(pagina, 'name="correos-0-email"')
         self.assertContains(pagina, 'enctype="multipart/form-data"')
+
+    def test_el_tipo_es_el_del_tablero_y_no_se_elige(self):
+        for tipo in ("cliente", "proveedor"):
+            with self.subTest(tipo=tipo):
+                ruta = f"/contactos/{tipo}/nuevo/"
+                pagina = self.client.get(ruta)
+                self.assertContains(pagina, f"Nuevo {tipo}")
+                self.assertContains(pagina, f'href="/contactos/{tipo}/">Cancelar<')
+                self.assertNotContains(pagina, 'name="tipo"')
+                self.client.post(ruta, formulario_enviado())
+                self.assertEqual(Contacto.objects.filter(tipo=tipo).count(), 1)
+                self.assertEqual(AuditoriaContacto.objects.first().datos_despues["tipo"], tipo)
+
+    def test_ya_no_existe_una_direccion_sin_tablero(self):
+        self.assertEqual(self.client.get("/contactos/nuevo/").status_code, 404)
 
     def test_crea_el_contacto_y_muestra_su_ficha(self):
         respuesta = self.enviar(
@@ -52,7 +67,7 @@ class CrearTests(TestCase):
             self.assertContains(pagina, texto)
 
     def test_la_auditoria_guarda_quien_y_la_ip_de_la_peticion(self):
-        self.client.post("/contactos/nuevo/", formulario_enviado(), REMOTE_ADDR="203.0.113.5")
+        self.client.post("/contactos/cliente/nuevo/", formulario_enviado(), REMOTE_ADDR="203.0.113.5")
         registro = AuditoriaContacto.objects.get()
         self.assertEqual((registro.usuario, registro.ip), (self.usuario, "203.0.113.5"))
 

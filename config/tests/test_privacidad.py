@@ -26,13 +26,12 @@ class LogsSinDatosPersonalesTests(TestCase):
         self.usuario = crear_editor()
 
     def crear(self, cliente):
-        return cliente.post("/contactos/nuevo/", formulario_enviado())
+        return cliente.post("/contactos/cliente/nuevo/", formulario_enviado())
 
     def test_un_error_de_la_base_de_datos_no_escribe_los_datos_rechazados(self):
         dni_invalido = {
             "nombres": "Rosa",
             "apellidos": "Quispe",
-            "tipo": "cliente",
             "dni": DNI,
         }
         casos = [

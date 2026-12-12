@@ -14,6 +14,7 @@ from contactos import selectores, services
 from contactos.forms import BuscarForm, ContactoForm, CorreoFormSet, TelefonoFormSet
 from contactos.historial import entradas_de, fotos_de
 from contactos.permisos import Accion, acciones_de, es_admin, puede, tipos_visibles
+from contactos.validadores import Tipo
 
 CONTACTOS_POR_PAGINA = 20
 
@@ -116,11 +117,11 @@ def _ya_no_disponible(request, contacto_id):
     return redirect("contactos:tablero", contacto.tipo)
 
 
-def _atender_formulario(request, *, guardar, mensaje, contacto=None):
+def _atender_formulario(request, *, tipo, guardar, mensaje, contacto=None):
     """Muestra o procesa el formulario, el mismo para crear y para editar."""
     enviado = request.method == "POST"
     datos, archivos = (request.POST, request.FILES) if enviado else (None, None)
-    contexto = {"contacto": contacto}
+    contexto = {"tipo": tipo, "contacto": contacto}
     telefonos_actuales = correos_actuales = None
     if contacto:
         # Antes de llenar el formulario, que modifica el objeto en memoria.
@@ -164,9 +165,14 @@ def _atender_formulario(request, *, guardar, mensaje, contacto=None):
 
 
 @require_http_methods(["GET", "POST"])
-def crear(request):
+def crear(request, tipo):
+    """El tipo del contacto es el del tablero desde el que se crea."""
+    _exigir(request.user, Accion.AGREGAR, tipo)
     return _atender_formulario(
-        request, guardar=services.crear_contacto, mensaje="Contacto creado."
+        request,
+        tipo=tipo,
+        guardar=partial(services.crear_contacto, tipo=tipo),
+        mensaje="Contacto creado.",
     )
 
 
@@ -180,6 +186,7 @@ def editar(request, contacto_id):
         raise
     return _atender_formulario(
         request,
+        tipo=Tipo(contacto.tipo),
         guardar=partial(services.editar_contacto, contacto_id),
         mensaje="Cambios guardados.",
         contacto=contacto,

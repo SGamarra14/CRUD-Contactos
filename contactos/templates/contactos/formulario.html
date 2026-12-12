@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% load static %}
-{% block titulo %}{% if contacto %}Editar contacto{% else %}Nuevo contacto{% endif %}{% endblock %}
+{% block titulo %}{% if contacto %}Editar{% else %}Nuevo{% endif %} {{ tipo.label|lower }}{% endblock %}
 {% block contenido %}
-  <h1 class="h3 mb-3">{% if contacto %}Editar contacto{% else %}Nuevo contacto{% endif %}</h1>
+  <h1 class="h3 mb-3">{% if contacto %}Editar{% else %}Nuevo{% endif %} {{ tipo.label|lower }}</h1>
   <form method="post" enctype="multipart/form-data" class="bg-white border rounded p-3">
     {% csrf_token %}
     {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
     <div class="row g-3 mb-3">
       <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.nombres %}</div>
       <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.apellidos %}</div>
-      <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.tipo %}</div>
+      <div class="col-md-6">
+        <span class="form-label d-block">Tipo</span>
+        <span class="form-control-plaintext">{{ tipo.label }}</span>
+      </div>
       {% if formulario.puede_cambiar_dni %}
         <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.dni %}</div>
       {% else %}
@@ -31,7 +34,7 @@
     {% include "contactos/_filas.html" with filas=telefonos titulo="Teléfonos" %}
     {% include "contactos/_filas.html" with filas=correos titulo="Correos" %}
     <button class="btn btn-primary">Guardar</button>
-    <a class="btn btn-link" href="{% if contacto %}{% url 'contactos:ficha' contacto.pk %}{% else %}{% url 'contactos:inicio' %}{% endif %}">Cancelar</a>
+    <a class="btn btn-link" href="{% if contacto %}{% url 'contactos:ficha' contacto.pk %}{% else %}{% url 'contactos:tablero' tipo %}{% endif %}">Cancelar</a>
   </form>
 {% endblock %}
 {% block scripts %}

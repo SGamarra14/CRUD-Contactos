@@ -29,7 +29,7 @@ class AuditoriaCompletaTests(TestCase):
             return f"fotos/{PurePosixPath(creacion.datos_despues['foto']).stem}/borrar"
 
         operaciones = [
-            ("crear", lambda: self.client.post("/contactos/nuevo/", formulario_enviado())),
+            ("crear", lambda: self.client.post("/contactos/cliente/nuevo/", formulario_enviado())),
             (
                 "editar",
                 lambda: self.client.post(
@@ -55,10 +55,10 @@ class AuditoriaCompletaTests(TestCase):
                 self.assertEqual((registro.usuario, registro.ip), (self.admin, "127.0.0.1"))
 
     def test_lo_que_no_cambia_nada_no_deja_registro(self):
-        self.client.post("/contactos/nuevo/", formulario_enviado())
+        self.client.post("/contactos/cliente/nuevo/", formulario_enviado())
         ruta = f"/contactos/{Contacto.objects.get().pk}/"
         for accion in ("", "editar/", "eliminar/", "historial/"):
             self.assertEqual(self.client.get(ruta + accion).status_code, 200)
         self.client.post(f"{ruta}editar/", formulario_enviado(nombres=""))
-        self.client.post("/contactos/nuevo/", formulario_enviado())
+        self.client.post("/contactos/cliente/nuevo/", formulario_enviado())
         self.assertEqual(AuditoriaContacto.objects.count(), 1)

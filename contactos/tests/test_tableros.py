@@ -92,5 +92,6 @@ class TablerosTests(TestCase):
 
     def test_el_boton_de_nuevo_depende_del_permiso_de_ese_tipo(self):
         self.entrar("ver_cliente", "ver_proveedor", "agregar_proveedor")
-        self.assertNotContains(self.client.get("/contactos/cliente/"), "Nuevo contacto")
-        self.assertContains(self.client.get("/contactos/proveedor/"), "Nuevo contacto")
+        self.assertNotContains(self.client.get("/contactos/cliente/"), "/nuevo/")
+        pagina = self.client.get("/contactos/proveedor/")
+        self.assertContains(pagina, 'href="/contactos/proveedor/nuevo/">Nuevo proveedor<')

@@ -9,11 +9,14 @@ from contactos.models import Contacto
 from contactos.tests.utiles import (
     crear_editor,
     datos_de_contacto,
+    datos_editados,
     formulario_enviado,
+    foto,
     fotos_en_memoria,
     fotos_guardadas,
     guardar_contacto,
 )
+from cuentas.tests.utiles import crear_admin
 
 
 @fotos_en_memoria
@@ -27,16 +30,15 @@ class ServicioTests(TestCase):
         )
 
     def test_en_el_mismo_tipo_no_se_puede_repetir(self):
-        guardar_contacto(self.usuario)
         antes = fotos_guardadas()
         for tipo in ("cliente", "proveedor"):
-            Contacto.objects.update(tipo=tipo)
+            guardar_contacto(self.usuario, tipo=tipo)
             with self.subTest(tipo=tipo):
                 with self.assertRaisesMessage(
                     services.DniOcupado, f"Ya existe un {tipo} con este DNI."
                 ):
                     self.crear(tipo=tipo)
-        self.assertEqual(Contacto.objects.count(), 1)
+                self.assertEqual(Contacto.objects.filter(tipo=tipo).count(), 1)
         self.assertEqual(fotos_guardadas(), antes)
 
     def test_en_otro_tipo_se_puede_repetir(self):
@@ -48,6 +50,25 @@ class ServicioTests(TestCase):
         guardar_contacto(self.usuario, deleted_at=timezone.now())
         self.crear()
 
+    def test_editar_o_eliminar_uno_no_afecta_al_otro_con_el_mismo_dni(self):
+        admin = crear_admin()
+        contexto = {"usuario": admin, "ip": "203.0.113.5"}
+        cliente, proveedor = (self.crear(tipo=tipo) for tipo in ("cliente", "proveedor"))
+        antes = services.estado_completo(proveedor)
+        nuevos = datos_editados(
+            nombres="Otra",
+            dni="87654321",
+            correos=["otra@example.com"],
+            telefonos=[{"numero": "912345678", "tipo": "movil"}],
+            foto=foto(),
+        )
+        services.editar_contacto(cliente.pk, **nuevos, **contexto)
+        services.eliminar_contacto(cliente.pk, **contexto)
+        self.assertEqual(
+            services.estado_completo(Contacto.objects.get(pk=proveedor.pk)), antes
+        )
+        self.assertEqual(proveedor.auditoria.count(), 1)
+
 
 @fotos_en_memoria
 class FormularioTests(TestCase):
@@ -57,7 +78,7 @@ class FormularioTests(TestCase):
         self.existente = guardar_contacto(self.usuario, nombres="Luis", apellidos="Paredes")
 
     def enviar(self, tipo):
-        return self.client.post("/contactos/nuevo/", formulario_enviado(tipo=tipo))
+        return self.client.post(f"/contactos/{tipo}/nuevo/", formulario_enviado(), follow=True)
 
     def test_en_el_mismo_tipo_lo_rechaza_sin_decir_quien_tiene_el_dni(self):
         respuesta = self.enviar("cliente")
@@ -71,9 +92,7 @@ class FormularioTests(TestCase):
         self.assertEqual(Contacto.objects.count(), 1)
 
     def test_en_otro_tipo_lo_guarda_sin_avisar(self):
-        respuesta = self.client.post(
-            "/contactos/nuevo/", formulario_enviado(tipo="proveedor"), follow=True
-        )
+        respuesta = self.enviar("proveedor")
         self.assertContains(respuesta, "Contacto creado.")
         self.assertNotContains(respuesta, "Paredes")
         self.assertEqual(Contacto.objects.count(), 2)

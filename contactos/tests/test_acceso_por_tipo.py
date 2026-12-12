@@ -65,10 +65,13 @@ class AccesoPorTipoTests(TestCase):
         if accion == "ver":
             respuesta = self.client.get(self.ruta(tipo))
             return respuesta.status_code, FRAGMENTOS[tipo][1] in respuesta.content.decode()
+        if accion == "agregar":
+            envio = formulario_enviado(dni="87654321")
+            respuesta = self.client.post(f"/contactos/{tipo}/nuevo/", envio)
+            creado = Contacto.objects.filter(tipo=tipo, dni="87654321").exists()
+            return respuesta.status_code, creado
         if accion == "editar":
-            envio = formulario_enviado(
-                tipo=tipo, dni=DATOS[tipo]["dni"], nombres="Cambiado", foto=None
-            )
+            envio = formulario_enviado(dni=DATOS[tipo]["dni"], nombres="Cambiado", foto=None)
             respuesta = self.client.post(self.ruta(tipo, "editar/"), envio)
             return respuesta.status_code, Contacto.objects.get(pk=pk).nombres == "Cambiado"
         respuesta = self.client.post(self.ruta(tipo, "eliminar/"))
@@ -77,20 +80,34 @@ class AccesoPorTipoTests(TestCase):
     # --- Matriz ---
 
     def test_concedida_se_completa_con_solo_ver_y_esa_accion(self):
+        estados = {"ver": 200, "agregar": 302, "editar": 302, "eliminar": 302}
         for tipo in OTRO:
-            for accion, estado in {"ver": 200, "editar": 302, "eliminar": 302}.items():
+            for accion, estado in estados.items():
                 with self.subTest(tipo=tipo, accion=accion):
                     self.entrar({f"ver_{tipo}", f"{accion}_{tipo}"})
                     self.assertEqual(self.hacer(accion, tipo), (estado, True))
 
     def test_denegada_se_rechaza_aunque_tenga_todos_los_demas(self):
         registros = AuditoriaContacto.objects.count()
+        estados = {"ver": 404, "agregar": 403, "editar": 403, "eliminar": 403}
         for tipo in OTRO:
-            for accion, estado in {"ver": 404, "editar": 403, "eliminar": 403}.items():
+            for accion, estado in estados.items():
                 with self.subTest(tipo=tipo, accion=accion):
                     self.entrar(set(CODIGOS) - {f"{accion}_{tipo}"})
                     self.assertEqual(self.hacer(accion, tipo), (estado, False))
         self.assertEqual(AuditoriaContacto.objects.count(), registros)
+
+    def test_el_formulario_de_nuevo_tambien_exige_el_permiso(self):
+        for permisos, estado in (
+            (set(CODIGOS) - {"agregar_cliente"}, 403),
+            (set(CODIGOS) - {"ver_cliente"}, 404),
+            ({"ver_cliente", "agregar_cliente"}, 200),
+        ):
+            with self.subTest(estado=estado):
+                self.entrar(permisos)
+                self.assertEqual(self.client.get("/contactos/cliente/nuevo/").status_code, estado)
+                if estado != 200:
+                    self.assertEqual(self.hacer("agregar", "cliente"), (estado, False))
 
     # --- Nada del otro tipo ---
 

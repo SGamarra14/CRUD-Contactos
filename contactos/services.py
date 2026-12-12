@@ -37,12 +37,9 @@ class DniOcupado(Exception):
 
 
 def _limpiar_datos(datos):
-    if datos["tipo"] not in validadores.Tipo.values:
-        raise ValidationError("Elige un tipo de contacto.")
     return {
         "nombres": validadores.limpiar_nombre(datos["nombres"]),
         "apellidos": validadores.limpiar_nombre(datos["apellidos"]),
-        "tipo": datos["tipo"],
         "dni": validadores.limpiar_dni(datos["dni"]),
     }
 
@@ -166,22 +163,24 @@ def _exigir(permitido):
 # --- Operaciones -----------------------------------------------------------------------------
 
 
-def crear_contacto(*, datos, telefonos, correos, foto, usuario, ip):
+def crear_contacto(*, tipo, datos, telefonos, correos, foto, usuario, ip):
     """Crea el contacto con sus teléfonos, correos y foto: se guarda todo o nada.
 
     Lanza DniOcupado si otro contacto del mismo tipo tiene el DNI.
     """
+    if tipo not in validadores.Tipo.values:
+        raise ValidationError("Elige un tipo de contacto.")
+    _exigir(puede(usuario, Permiso.AGREGAR, tipo))
     datos = _limpiar_datos(datos)
-    _exigir(puede(usuario, Permiso.AGREGAR, datos["tipo"]))
     telefonos = _limpiar_telefonos(telefonos)
     correos = _limpiar_correos(correos)
     if foto is None:
         raise ValidationError("Selecciona una foto.")
 
     with _foto_guardada(foto) as datos_foto, transaction.atomic():
-        _comprobar_dni(datos["tipo"], datos["dni"])
+        _comprobar_dni(tipo, datos["dni"])
         contacto = Contacto.objects.create(
-            **datos, **datos_foto, created_by=usuario, updated_by=usuario
+            tipo=tipo, **datos, **datos_foto, created_by=usuario, updated_by=usuario
         )
         _guardar_medios(contacto, telefonos, correos)
         _registrar(contacto, Accion.CREAR, antes=None, usuario=usuario, ip=ip)
@@ -191,8 +190,8 @@ def crear_contacto(*, datos, telefonos, correos, foto, usuario, ip):
 def editar_contacto(contacto_id, *, datos, telefonos, correos, usuario, ip, foto=None):
     """Guarda todos los cambios o ninguno. Sin `foto`, conserva la actual.
 
-    Solo un administrador puede cambiar el DNI. La foto reemplazada no se borra: sigue siendo
-    parte del historial.
+    Solo un administrador puede cambiar el DNI, y nadie el tipo. La foto reemplazada no se
+    borra: sigue siendo parte del historial.
     """
     datos = _limpiar_datos(datos)
     telefonos = _limpiar_telefonos(telefonos)
@@ -202,7 +201,7 @@ def editar_contacto(contacto_id, *, datos, telefonos, correos, usuario, ip, foto
         contacto = _reservar(contacto_id, selectores.vigentes(usuario))
         _exigir(puede(usuario, Permiso.EDITAR, contacto.tipo))
         _exigir(datos["dni"] == contacto.dni or es_admin(usuario))
-        _comprobar_dni(datos["tipo"], datos["dni"], contacto=contacto)
+        _comprobar_dni(contacto.tipo, datos["dni"], contacto=contacto)
 
         antes = estado_completo(contacto)
         for campo, valor in {**datos, **datos_foto, "updated_by": usuario}.items():

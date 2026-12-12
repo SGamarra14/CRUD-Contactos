@@ -5,7 +5,7 @@
     <h1 class="h3 mb-0">{{ tipo.plural }}</h1>
     <div class="d-flex gap-2">
       {% if user.is_staff %}<a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}">Eliminados</a>{% endif %}
-      {% if "agregar" in acciones %}<a class="btn btn-primary" href="{% url 'contactos:crear' %}">Nuevo contacto</a>{% endif %}
+      {% if "agregar" in acciones %}<a class="btn btn-primary" href="{% url 'contactos:crear' tipo %}">Nuevo {{ tipo.label|lower }}</a>{% endif %}
     </div>
   </div>
   <form method="post" action="{% url 'contactos:buscar' tipo %}" role="search" class="input-group mb-3">

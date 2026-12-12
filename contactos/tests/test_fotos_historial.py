@@ -10,6 +10,7 @@ from contactos.tests.utiles import (
     bytes_de_imagen,
     crear_editor,
     datos_de_contacto,
+    datos_editados,
     foto,
     fotos_en_memoria,
 )
@@ -32,7 +33,7 @@ class ConFotoReemplazada(TestCase):
         self.client.force_login(self.admin)
 
     def editar(self, **cambios):
-        datos = datos_de_contacto(**{"foto": None, **cambios})
+        datos = datos_editados(**cambios)
         services.editar_contacto(self.contacto.pk, **datos, usuario=self.usuario, ip=IP)
 
     def ruta(self, archivo, contacto=None):

@@ -19,7 +19,7 @@ PARA_CUALQUIER_CUENTA = {
     "/contactos/",
     "/contactos/<tipo:tipo>/",
     "/contactos/<tipo:tipo>/buscar/",
-    "/contactos/nuevo/",
+    "/contactos/<tipo:tipo>/nuevo/",
     "/contactos/<int:contacto_id>/",
     "/contactos/<int:contacto_id>/foto/",
     "/contactos/<int:contacto_id>/editar/",

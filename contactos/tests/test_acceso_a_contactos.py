@@ -7,6 +7,7 @@ from contactos import services, views
 from contactos.models import AuditoriaContacto, Contacto
 from contactos.tests.utiles import (
     datos_de_contacto,
+    datos_editados,
     formulario_enviado,
     foto,
     fotos_en_memoria,
@@ -26,7 +27,7 @@ class AccesoAContactosTests(TestCase):
         self.foto_anterior = PurePosixPath(self.contacto.foto.name).stem
         # Una foto reemplazada, para probar también las rutas de fotos anteriores.
         services.editar_contacto(
-            self.contacto.pk, **datos_de_contacto(foto=foto()), usuario=self.admin, ip=IP
+            self.contacto.pk, **datos_editados(foto=foto()), usuario=self.admin, ip=IP
         )
 
     def entrar(self, *permisos):

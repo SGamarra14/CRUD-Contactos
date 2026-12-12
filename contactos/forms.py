@@ -30,7 +30,6 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         fields = [
             "nombres",
             "apellidos",
-            "tipo",
             "dni",
             "foto",
         ]

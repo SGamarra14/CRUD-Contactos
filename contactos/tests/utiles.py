@@ -55,10 +55,10 @@ def datos_de_contacto(**cambios):
     datos = {
         "nombres": "Rosa",
         "apellidos": "Quispe",
-        "tipo": "cliente",
         "dni": "12345678",
     }
     medios = {
+        "tipo": "cliente",
         "telefonos": [{"numero": "987 654 321", "tipo": "movil"}],
         "correos": ["rosa@example.com"],
         "foto": foto(),
@@ -66,6 +66,13 @@ def datos_de_contacto(**cambios):
     for clave, valor in cambios.items():
         (medios if clave in medios else datos)[clave] = valor
     return {"datos": datos, **medios}
+
+
+def datos_editados(**cambios):
+    """Lo mismo para `services.editar_contacto`: sin tipo, y sin foto nueva salvo que se indique."""
+    datos = datos_de_contacto(**{"foto": None, **cambios})
+    del datos["tipo"]
+    return datos
 
 
 def fotos_guardadas():
@@ -85,7 +92,6 @@ def formulario_enviado(**cambios):
     datos = {
         "nombres": "Rosa",
         "apellidos": "Quispe",
-        "tipo": "cliente",
         "dni": "12345678",
         "foto": foto(),
         **filas("telefonos", {"numero": "987 654 321", "tipo": "movil"}),

@@ -68,7 +68,7 @@ class EliminarTests(TestCase):
 
     def test_su_dni_se_puede_volver_a_usar(self):
         self.eliminar()
-        self.client.post("/contactos/nuevo/", formulario_enviado())
+        self.client.post("/contactos/cliente/nuevo/", formulario_enviado())
         self.assertEqual(Contacto.objects.count(), 1)
 
     def test_eliminarlo_dos_veces_avisa_y_registra_una_sola(self):

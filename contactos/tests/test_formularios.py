@@ -9,7 +9,6 @@ class ContactoFormTests(TestCase):
         datos = {
             "nombres": "Rosa",
             "apellidos": "Quispe",
-            "tipo": "cliente",
             "dni": "12345678",
         }
         archivo = cambios.pop("foto", foto())
