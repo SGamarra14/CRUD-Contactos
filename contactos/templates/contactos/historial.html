@@ -4,7 +4,10 @@
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Historial de {{ contacto }}</h1>
     {% if contacto.deleted_at %}
-      <a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}">Volver a eliminados</a>
+      <div class="d-flex gap-2">
+        <a class="btn btn-primary" href="{% url 'contactos:restaurar' contacto.pk %}">Restaurar</a>
+        <a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}">Volver a eliminados</a>
+      </div>
     {% else %}
       <a class="btn btn-outline-secondary" href="{% url 'contactos:ficha' contacto.pk %}">Volver a la ficha</a>
     {% endif %}

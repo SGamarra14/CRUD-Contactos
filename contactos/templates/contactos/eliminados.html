@@ -27,6 +27,7 @@
               <td>{{ contacto.deleted_at|date:"d/m/Y H:i" }}<div class="text-secondary small">{{ contacto.updated_by }}</div></td>
               <td class="text-end">
                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'contactos:historial' contacto.pk %}">Historial</a>
+                <a class="btn btn-outline-primary btn-sm" href="{% url 'contactos:restaurar' contacto.pk %}">Restaurar</a>
               </td>
             </tr>
           {% endfor %}

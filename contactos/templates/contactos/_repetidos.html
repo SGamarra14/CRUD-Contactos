@@ -12,7 +12,7 @@
     </ul>
     <div class="form-check">
       <input class="form-check-input" type="checkbox" id="confirmar_repetido" name="confirmar_repetido" value="{{ documento }}" required>
-      <label class="form-check-label" for="confirmar_repetido">Confirmo que quiero registrarlo de todos modos</label>
+      <label class="form-check-label" for="confirmar_repetido">Confirmo que quiero {{ accion|default:"registrarlo" }} de todos modos</label>
     </div>
   </div>
 {% endif %}

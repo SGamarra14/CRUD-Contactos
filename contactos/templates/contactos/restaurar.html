@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Restaurar contacto{% endblock %}
+{% block contenido %}
+  <h1 class="h3 mb-3">Restaurar contacto</h1>
+  <form method="post" class="bg-white border rounded p-3">
+    {% csrf_token %}
+    <p>¿Restaurar a <strong>{{ contacto }}</strong>, con {{ contacto.get_tipo_documento_display }} {{ contacto.numero_documento }}? Volverá al listado con todos sus datos.</p>
+    <img class="rounded border mb-3" style="max-width: 12rem; max-height: 12rem"
+         src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}">
+    <div class="mb-3">{% include "contactos/_repetidos.html" %}</div>
+    <button class="btn btn-primary">Restaurar</button>
+    <a class="btn btn-link" href="{% url 'contactos:eliminados' %}">Cancelar</a>
+  </form>
+{% endblock %}

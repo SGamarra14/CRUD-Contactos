@@ -17,7 +17,7 @@ Accion = AuditoriaContacto.Accion
 
 
 class ContactoNoDisponible(Exception):
-    """El contacto no existe o fue eliminado por otra persona mientras tanto."""
+    """El contacto no existe, u otra persona lo eliminó o restauró mientras tanto."""
 
 
 class DocumentoRepetido(Exception):
@@ -163,9 +163,13 @@ def _registrar(contacto, accion, *, antes, usuario, ip):
     )
 
 
-def _reservar(contacto_id):
-    """Contacto vigente, reservado hasta el final de la transacción."""
-    contacto = Contacto.objects.select_for_update().filter(pk=contacto_id).first()
+def _reservar(contacto_id, *, eliminado=False):
+    """Contacto vigente o eliminado, reservado hasta el final de la transacción."""
+    contacto = (
+        Contacto.todos.select_for_update()
+        .filter(pk=contacto_id, deleted_at__isnull=not eliminado)
+        .first()
+    )
     if contacto is None:
         raise ContactoNoDisponible
     return contacto
@@ -248,6 +252,29 @@ def eliminar_contacto(contacto_id, *, usuario, ip):
         contacto.updated_by = usuario
         contacto.save()
         _registrar(contacto, Accion.ELIMINAR, antes=antes, usuario=usuario, ip=ip)
+
+
+def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
+    """Devuelve un contacto eliminado al listado con todos sus datos. Solo para administradores.
+
+    Lanza DocumentoRepetido si otro contacto vigente ya tiene su documento y no se confirmó.
+    """
+    _exigir_cuenta_activa(usuario)
+    if not usuario.is_staff:
+        raise PermissionDenied
+
+    with transaction.atomic():
+        contacto = _reservar(contacto_id, eliminado=True)
+        documento = {
+            "tipo_documento": contacto.tipo_documento,
+            "numero_documento": contacto.numero_documento,
+        }
+        _exigir_confirmacion(documento, confirmar_repetido)
+        antes = estado_completo(contacto)
+        contacto.deleted_at = None
+        contacto.updated_by = usuario
+        contacto.save()
+        _registrar(contacto, Accion.RESTAURAR, antes=antes, usuario=usuario, ip=ip)
 
 
 # --- Búsqueda --------------------------------------------------------------------------------

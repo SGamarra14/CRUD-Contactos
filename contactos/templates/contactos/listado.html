@@ -3,7 +3,10 @@
 {% block contenido %}
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Contactos</h1>
-    <a class="btn btn-primary" href="{% url 'contactos:crear' %}">Nuevo contacto</a>
+    <div class="d-flex gap-2">
+      {% if user.is_staff %}<a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}">Eliminados</a>{% endif %}
+      <a class="btn btn-primary" href="{% url 'contactos:crear' %}">Nuevo contacto</a>
+    </div>
   </div>
   <form method="post" action="{% url 'contactos:buscar' %}" role="search" class="input-group mb-3">
     {% csrf_token %}

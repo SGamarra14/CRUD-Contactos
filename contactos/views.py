@@ -195,6 +195,46 @@ def eliminados(request):
     return render(request, "contactos/eliminados.html", {"pagina": pagina})
 
 
+@solo_administradores
+@require_http_methods(["GET", "POST"])
+def restaurar(request, contacto_id):
+    contacto = Contacto.todos.filter(pk=contacto_id, deleted_at__isnull=False).first()
+    if contacto is None and request.method == "GET":
+        raise Http404
+    if request.method == "POST":
+        confirmado = contacto and request.POST.get("confirmar_repetido") == clave_documento(
+            contacto.tipo_documento, contacto.numero_documento
+        )
+        try:
+            services.restaurar_contacto(
+                contacto_id,
+                usuario=request.user,
+                ip=obtener_ip(request),
+                confirmar_repetido=confirmado,
+            )
+        except services.ContactoNoDisponible:
+            messages.error(request, "Este contacto ya no está entre los eliminados.")
+            return redirect("contactos:eliminados")
+        except services.DocumentoRepetido:
+            # Se vuelve a mostrar la página, que incluye la advertencia.
+            pass
+        else:
+            messages.success(request, "Contacto restaurado.")
+            return redirect("contactos:ficha", contacto_id)
+
+    repetidos = services.buscar_repetidos(contacto.tipo_documento, contacto.numero_documento)
+    documento = {
+        "tipo_documento": contacto.tipo_documento,
+        "numero_documento": contacto.numero_documento,
+    }
+    contexto = {
+        "contacto": contacto,
+        "accion": "restaurarlo",
+        **_advertencia(repetidos, documento),
+    }
+    return render(request, "contactos/restaurar.html", contexto)
+
+
 @require_POST
 def comprobar_documento(request):
     """Fragmento HTML con la advertencia, o vacío si no hay nada que advertir."""
