@@ -32,7 +32,7 @@ tareas de prueba separadas, salvo las que cruzan varias partes.
 **Purpose**: proyecto que arranca, con configuración segura desde el primer commit
 
 - [X] T001 Crear `.gitignore` (`.env`, `.venv/`, `media/`, `__pycache__/`, `staticfiles/`), configurar el remoto `origin` y versionar `.claude/`, `.specify/`, `specs/` y `.env.example` en commits separados por tema; comprobar antes que ningún archivo contiene secretos
-- [ ] T002 Crear `requirements.txt` con las seis dependencias de research.md R1 en versiones fijadas e instalarlas en `.venv`
+- [X] T002 Crear `requirements.txt` con las seis dependencias de research.md R1 en versiones fijadas e instalarlas en `.venv`
 - [ ] T003 [P] Crear `docker-compose.yml` solo con PostgreSQL 16: variables `POSTGRES_*`, puerto publicado únicamente en `127.0.0.1`, volumen y comprobación de salud
 - [ ] T004 Crear `manage.py`, `config/settings.py`, `config/urls.py`, `config/wsgi.py` y las apps vacías `cuentas/` y `contactos/`; leer la configuración del entorno, usar español y `America/Lima`, y no arrancar con `DEBUG=False` y la `SECRET_KEY` de ejemplo; no ejecutar `migrate` hasta T008; pruebas en `config/tests/test_settings.py` (FR-049)
 - [ ] T005 [P] Crear el formateador de logs sin mensajes de excepción en `config/registro.py` y activarlo en `config/settings.py` (research.md R13); pruebas en `config/tests/test_registro.py` (FR-030)
