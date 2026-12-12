@@ -1,4 +1,4 @@
-"""Convierte los registros de auditoría en datos legibles para la pantalla de historial."""
+"""Convierte los registros de auditoría de un contacto en datos legibles para las pantallas."""
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
@@ -81,38 +81,39 @@ def fotos_de(contacto):
     return fotos
 
 
-def _filas_de(registro):
-    """Estado completo antes y después, salvo la foto, indicando qué datos cambiaron."""
-    filas = []
-    for etiqueta, mostrar in DATOS:
-        antes = mostrar(registro.datos_antes) if registro.datos_antes else ""
-        despues = mostrar(registro.datos_despues)
-        filas.append(
-            {
-                "etiqueta": etiqueta,
-                "antes": antes if isinstance(antes, list) else [antes],
-                "despues": despues if isinstance(despues, list) else [despues],
-                "cambio": antes != despues,
-            }
-        )
-    return filas
+def fila(etiqueta, antes, despues):
+    """Un dato antes y después. Una lista ocupa una línea por elemento."""
+    return {
+        "etiqueta": etiqueta,
+        "antes": antes if isinstance(antes, list) else [antes],
+        "despues": despues if isinstance(despues, list) else [despues],
+        "cambio": antes != despues,
+    }
+
+
+def _entrada(registro, fotos):
+    """Estado completo antes y después, indicando qué datos cambiaron."""
+    antes, despues = registro.datos_antes, registro.datos_despues
+    foto_antes = fotos[_id_de_foto(antes["foto"])] if antes else None
+    foto_despues = fotos[_id_de_foto(despues["foto"])]
+    return {
+        "registro": registro,
+        "filas": [
+            fila(etiqueta, mostrar(antes) if antes else "", mostrar(despues))
+            for etiqueta, mostrar in DATOS
+        ],
+        "foto_antes": foto_antes,
+        "foto_despues": foto_despues,
+        "cambio_la_foto": foto_antes != foto_despues,
+    }
 
 
 def entradas_de(contacto):
     """Cada cambio del contacto, del más reciente al más antiguo, listo para la plantilla."""
     fotos = fotos_de(contacto)
-    entradas = []
-    for registro in contacto.auditoria.select_related("usuario"):
-        antes, despues = registro.datos_antes, registro.datos_despues
-        foto_antes = fotos[_id_de_foto(antes["foto"])] if antes else None
-        foto_despues = fotos[_id_de_foto(despues["foto"])]
-        entradas.append(
-            {
-                "registro": registro,
-                "filas": _filas_de(registro),
-                "foto_antes": foto_antes,
-                "foto_despues": foto_despues,
-                "cambio_la_foto": foto_antes != foto_despues,
-            }
-        )
-    return entradas
+    return [_entrada(r, fotos) for r in contacto.auditoria.select_related("usuario")]
+
+
+def entrada_de(registro):
+    """Un solo cambio, con la misma forma que los del historial."""
+    return _entrada(registro, fotos_de(registro.contacto))
