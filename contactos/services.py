@@ -15,7 +15,7 @@ from contactos.historial import fotos_de
 from contactos.models import AuditoriaContacto, Contacto, Correo, Telefono, ruta_de_foto
 
 Accion = AuditoriaContacto.Accion
-TURNO_PARA_DOCUMENTOS = 1
+TURNO_PARA_DNI = 1
 
 
 class ContactoNoDisponible(Exception):
@@ -26,19 +26,19 @@ class FotoNoDisponible(Exception):
     """La foto no es de este contacto, es la actual o ya se borró."""
 
 
-class DocumentoOcupado(Exception):
-    """Otro contacto vigente del mismo tipo ya tiene el documento. No se puede confirmar."""
+class DniOcupado(Exception):
+    """Otro contacto vigente del mismo tipo ya tiene el DNI. No se puede confirmar."""
 
     def __init__(self, contactos):
-        super().__init__("Documento ocupado")
+        super().__init__("DNI ocupado")
         self.contactos = contactos
 
 
-class DocumentoRepetido(Exception):
-    """Otros contactos vigentes tienen el mismo documento y falta confirmar que se quiere repetir."""
+class DniRepetido(Exception):
+    """Otros contactos vigentes tienen el mismo DNI y falta confirmar que se quiere repetir."""
 
     def __init__(self, contactos):
-        super().__init__("Documento repetido")
+        super().__init__("DNI repetido")
         self.contactos = contactos
 
 
@@ -48,20 +48,13 @@ class DocumentoRepetido(Exception):
 
 
 def _limpiar_datos(datos):
-    tipo, tipo_documento = datos["tipo"], datos["tipo_documento"]
-    if tipo not in validadores.Tipo.values:
+    if datos["tipo"] not in validadores.Tipo.values:
         raise ValidationError("Elige un tipo de contacto.")
-    numero = validadores.limpiar_documento(tipo_documento, datos["numero_documento"])
-    validadores.validar_documento_para_tipo(tipo, tipo_documento)
     return {
         "nombres": validadores.limpiar_nombre(datos["nombres"]),
         "apellidos": validadores.limpiar_nombre(datos["apellidos"]),
-        "tipo": tipo,
-        "tipo_documento": tipo_documento,
-        "numero_documento": numero,
-        "razon_social": validadores.limpiar_razon_social(
-            tipo_documento, datos.get("razon_social", "")
-        ),
+        "tipo": datos["tipo"],
+        "dni": validadores.limpiar_dni(datos["dni"]),
     }
 
 
@@ -89,58 +82,40 @@ def _limpiar_correos(correos):
     return limpios
 
 
-# --- Documento repetido ----------------------------------------------------------------------
+# --- DNI repetido ----------------------------------------------------------------------------
 
 
-def buscar_ocupados(tipo, tipo_documento, numero, *, contacto=None):
-    """Contactos vigentes del mismo tipo con ese documento: impiden guardarlo otra vez.
+def buscar_ocupados(tipo, dni, *, contacto=None):
+    """Contactos vigentes del mismo tipo con ese DNI: impiden guardarlo otra vez.
 
     `contacto` es el que se está editando.
     """
-    ocupados = Contacto.objects.filter(
-        tipo__in=validadores.tipos_que_coinciden(tipo),
-        tipo_documento=tipo_documento,
-        numero_documento=numero,
-    )
+    ocupados = Contacto.objects.filter(tipo__in=validadores.tipos_que_coinciden(tipo), dni=dni)
     return ocupados.exclude(pk=contacto.pk) if contacto else ocupados
 
 
-def buscar_repetidos(tipo, tipo_documento, numero, *, contacto=None):
-    """Contactos vigentes con ese documento o, entre proveedores, uno equivalente (DNI y RUC).
+def buscar_repetidos(tipo, dni, *, contacto=None):
+    """Contactos vigentes con ese DNI.
 
     Con ellos basta confirmar, si antes se comprobó que `buscar_ocupados` no encuentra ninguno.
-    `contacto` es el que se está editando: si conserva documento y tipo, no hay nada que advertir.
+    `contacto` es el que se está editando: si conserva DNI y tipo, no hay nada que advertir.
     """
-    if contacto and (contacto.tipo, contacto.tipo_documento, contacto.numero_documento) == (
-        tipo,
-        tipo_documento,
-        numero,
-    ):
+    if contacto and (contacto.tipo, contacto.dni) == (tipo, dni):
         return Contacto.objects.none()
-    mismo_documento = Q(tipo_documento=tipo_documento, numero_documento=numero)
-    proveedores = validadores.tipos_que_coinciden(validadores.Tipo.PROVEEDOR)
-    if tipo in proveedores:
-        for equivalente in validadores.documentos_equivalentes(tipo_documento, numero):
-            mismo_documento |= Q(
-                tipo__in=proveedores,
-                tipo_documento=equivalente[0],
-                numero_documento=equivalente[1],
-            )
-    repetidos = Contacto.objects.filter(mismo_documento)
+    repetidos = Contacto.objects.filter(dni=dni)
     return repetidos.exclude(pk=contacto.pk) if contacto else repetidos
 
 
-def _comprobar_documento(datos, confirmado, *, contacto=None):
+def _comprobar_dni(tipo, dni, confirmado, *, contacto=None):
     """Debe llamarse dentro de la transacción que guarda el contacto."""
     # Quien guarde a la vez espera aquí hasta que esta transacción termine, y entonces ya ve su
     # resultado. El número solo identifica este turno de espera.
     with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [TURNO_PARA_DOCUMENTOS])
-    documento = datos["tipo"], datos["tipo_documento"], datos["numero_documento"]
-    if ocupados := buscar_ocupados(*documento, contacto=contacto):
-        raise DocumentoOcupado(ocupados)
-    if not confirmado and (repetidos := buscar_repetidos(*documento, contacto=contacto)):
-        raise DocumentoRepetido(repetidos)
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [TURNO_PARA_DNI])
+    if ocupados := buscar_ocupados(tipo, dni, contacto=contacto):
+        raise DniOcupado(ocupados)
+    if not confirmado and (repetidos := buscar_repetidos(tipo, dni, contacto=contacto)):
+        raise DniRepetido(repetidos)
 
 
 # --- Piezas compartidas ----------------------------------------------------------------------
@@ -178,9 +153,7 @@ def estado_completo(contacto):
         "nombres": contacto.nombres,
         "apellidos": contacto.apellidos,
         "tipo": contacto.tipo,
-        "tipo_documento": contacto.tipo_documento,
-        "numero_documento": contacto.numero_documento,
-        "razon_social": contacto.razon_social,
+        "dni": contacto.dni,
         "foto": contacto.foto.name,
         "foto_mime": contacto.foto_mime,
         "foto_bytes": contacto.foto_bytes,
@@ -223,8 +196,8 @@ def crear_contacto(
 ):
     """Crea el contacto con sus teléfonos, correos y foto: se guarda todo o nada.
 
-    Lanza DocumentoOcupado si otro contacto del mismo tipo tiene el documento, y DocumentoRepetido
-    si lo tiene uno de otro tipo y no se confirmó.
+    Lanza DniOcupado si otro contacto del mismo tipo tiene el DNI, y DniRepetido si lo tiene uno de
+    otro tipo y no se confirmó.
     """
     _exigir_cuenta_activa(usuario)
     datos = _limpiar_datos(datos)
@@ -234,7 +207,7 @@ def crear_contacto(
         raise ValidationError("Selecciona una foto.")
 
     with _foto_guardada(foto) as datos_foto, transaction.atomic():
-        _comprobar_documento(datos, confirmar_repetido)
+        _comprobar_dni(datos["tipo"], datos["dni"], confirmar_repetido)
         contacto = Contacto.objects.create(
             **datos, **datos_foto, created_by=usuario, updated_by=usuario
         )
@@ -248,7 +221,7 @@ def editar_contacto(
 ):
     """Guarda todos los cambios o ninguno. Sin `foto`, conserva la actual.
 
-    Solo un administrador puede cambiar el documento. La foto reemplazada no se borra: sigue siendo
+    Solo un administrador puede cambiar el DNI. La foto reemplazada no se borra: sigue siendo
     parte del historial.
     """
     _exigir_cuenta_activa(usuario)
@@ -258,13 +231,9 @@ def editar_contacto(
 
     with _foto_guardada(foto) if foto else nullcontext({}) as datos_foto, transaction.atomic():
         contacto = _reservar(contacto_id)
-        cambia_el_documento = (contacto.tipo_documento, contacto.numero_documento) != (
-            datos["tipo_documento"],
-            datos["numero_documento"],
-        )
-        if cambia_el_documento and not usuario.is_staff:
+        if datos["dni"] != contacto.dni and not usuario.is_staff:
             raise PermissionDenied
-        _comprobar_documento(datos, confirmar_repetido, contacto=contacto)
+        _comprobar_dni(datos["tipo"], datos["dni"], confirmar_repetido, contacto=contacto)
 
         antes = estado_completo(contacto)
         for campo, valor in {**datos, **datos_foto, "updated_by": usuario}.items():
@@ -293,7 +262,7 @@ def eliminar_contacto(contacto_id, *, usuario, ip):
 def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
     """Devuelve un contacto eliminado al listado con todos sus datos. Solo para administradores.
 
-    Como al crear, lanza DocumentoOcupado o DocumentoRepetido si otro contacto tiene su documento.
+    Como al crear, lanza DniOcupado o DniRepetido si otro contacto tiene su DNI.
     """
     _exigir_cuenta_activa(usuario)
     if not usuario.is_staff:
@@ -301,12 +270,7 @@ def restaurar_contacto(contacto_id, *, usuario, ip, confirmar_repetido=False):
 
     with transaction.atomic():
         contacto = _reservar(contacto_id, Contacto.todos.filter(deleted_at__isnull=False))
-        documento = {
-            "tipo": contacto.tipo,
-            "tipo_documento": contacto.tipo_documento,
-            "numero_documento": contacto.numero_documento,
-        }
-        _comprobar_documento(documento, confirmar_repetido)
+        _comprobar_dni(contacto.tipo, contacto.dni, confirmar_repetido)
         antes = estado_completo(contacto)
         contacto.deleted_at = None
         contacto.updated_by = usuario
@@ -354,8 +318,7 @@ def buscar_contactos(texto):
     )
     coincide = (
         Q(nombre_completo__unaccent__icontains=texto)
-        | Q(razon_social__unaccent__icontains=texto)
-        | Q(numero_documento__icontains=texto)
+        | Q(dni__contains=texto)
         # Exists, y no un JOIN, para que un contacto con dos coincidencias salga una sola vez.
         | Exists(Correo.objects.filter(contacto=OuterRef("pk"), email__unaccent__icontains=texto))
     )

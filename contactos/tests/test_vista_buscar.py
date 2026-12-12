@@ -10,7 +10,7 @@ class BuscarTests(TestCase):
         self.client.force_login(self.usuario)
         self.rosa = guardar_contacto(self.usuario)
         guardar_contacto(
-            self.usuario, nombres="Luis", apellidos="Paredes", numero_documento="87654321"
+            self.usuario, nombres="Luis", apellidos="Paredes", dni="87654321"
         )
 
     def buscar(self, texto):
@@ -24,7 +24,7 @@ class BuscarTests(TestCase):
 
     def test_el_texto_no_aparece_en_ninguna_direccion(self):
         for i in range(25):
-            guardar_contacto(self.usuario, numero_documento=f"123456{i:02}")
+            guardar_contacto(self.usuario, dni=f"123456{i:02}")
         respuesta = self.buscar("123456")
         self.assertEqual(respuesta.redirect_chain, [("/contactos/", 302)])
         self.assertNotRegex(respuesta.content.decode(), r'(href|action)="[^"]*123456')
@@ -32,7 +32,7 @@ class BuscarTests(TestCase):
     def test_la_busqueda_se_conserva_al_cambiar_de_pagina(self):
         esperados = {self.rosa.pk}
         for i in range(24):
-            esperados.add(guardar_contacto(self.usuario, numero_documento=f"400000{i:02}").pk)
+            esperados.add(guardar_contacto(self.usuario, dni=f"400000{i:02}").pk)
         self.buscar("quispe")
         vistos = []
         for numero in (1, 2):

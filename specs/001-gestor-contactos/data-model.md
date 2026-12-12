@@ -76,9 +76,7 @@ Nunca contiene contraseñas, ni siquiera cifradas.
 |-------|------|--------|
 | nombres, apellidos | CharField(100) | Obligatorios; letras, espacios, apóstrofo y guion, con al menos una letra (Servidor) |
 | tipo | CharField | `cliente`, `proveedor`, `ambos` |
-| tipo_documento | CharField | `dni`, `ce`, `pasaporte`, `ruc` |
-| numero_documento | CharField(12) | Texto, para conservar los ceros iniciales |
-| razon_social | CharField(200) | Vacía salvo con RUC |
+| dni | CharField(8) | Texto, para conservar los ceros iniciales |
 | foto | ImageField | Obligatoria; nombre UUID generado por el servidor |
 | foto_mime | CharField | `image/jpeg`, `image/png`, `image/webp` |
 | foto_bytes | PositiveInteger | Entre 1 y 2 097 152 |
@@ -90,36 +88,28 @@ Nunca contiene contraseñas, ni siquiera cifradas.
 
 - `CHECK`: `nombres`, `apellidos` y `foto` no están vacíos.
 - `CHECK` de valores de `tipo` y `foto_mime`, y rango de `foto_bytes`.
-- `CHECK` de formato del documento:
-
-  | tipo_documento | numero_documento |
-  |----------------|------------------|
-  | `dni` | 8 dígitos: `^[0-9]{8}$` |
-  | `ce` | 9 dígitos: `^[0-9]{9}$` |
-  | `pasaporte` | 5 a 12 letras mayúsculas y números: `^[A-Z0-9]{5,12}$` |
-  | `ruc` | Prefijo 10, 15, 16, 17 o 20, seguido de 9 dígitos |
-
-- `CHECK`: `ruc` solo si `tipo` es `proveedor`.
-- `CHECK`: `razon_social` tiene texto si y solo si `tipo_documento` es `ruc`.
-- Dos `UNIQUE (tipo_documento, numero_documento)` parciales, solo entre contactos no eliminados (FR-057):
+- `CHECK` de formato de `dni`: 8 dígitos, `^[0-9]{8}$`.
+- Dos `UNIQUE (dni)` parciales, solo entre contactos no eliminados (FR-057):
 
   | Restricción | Se aplica a |
   |-------------|-------------|
-  | `contacto_documento_unico_cliente` | `cliente` y `ambos` |
-  | `contacto_documento_unico_proveedor` | `proveedor` y `ambos` |
+  | `contacto_dni_unico_cliente` | `cliente` y `ambos` |
+  | `contacto_dni_unico_proveedor` | `proveedor` y `ambos` |
 
-  La migración que las crea falla si ya hay repetidos del mismo tipo: hay que corregirlos antes.
-- Índice `(tipo_documento, numero_documento)` para buscar el documento en cualquier tipo de contacto.
+- Índice `(dni)` para buscarlo en cualquier tipo de contacto.
 - Índice `(apellidos, nombres, id)` para el orden del listado.
 
 **Servidor**
 
-- Dígito verificador del RUC.
-- Documento repetido en otro tipo: exige confirmación al crear, al cambiar el documento o el tipo y al restaurar.
-- Solo un administrador cambia `tipo_documento` o `numero_documento`, elimina y restaura.
+- DNI repetido en otro tipo: exige confirmación al crear, al cambiar el DNI o el tipo y al restaurar.
+- Solo un administrador cambia `dni`, elimina y restaura.
 - Al menos un teléfono y un correo. Un `CHECK` no puede mirar otras tablas, así que lo garantiza el servicio
   dentro de la transacción.
-- Al cambiar de RUC a otro documento, `razon_social` se vacía; el valor anterior queda en la auditoría.
+
+**Migración a solo DNI**
+
+`0007_solo_dni` elimina `tipo_documento` y `razon_social` y renombra `numero_documento` como `dni`. Si algún contacto,
+aun eliminado, tiene otro documento, se detiene sin cambiar nada. No se puede revertir.
 
 **Managers**
 
@@ -179,9 +169,7 @@ teléfono o correo de una ficha sí se borra su fila, y el valor queda en la aud
   "nombres": "Rosa",
   "apellidos": "Quispe",
   "tipo": "proveedor",
-  "tipo_documento": "ruc",
-  "numero_documento": "20123456786",
-  "razon_social": "Servicios 3 Hermanos S.A.C.",
+  "dni": "12345678",
   "foto": "contactos/0b0e6c1e-5d0a-4c53-9f0e-2f6f0c7a9d11.jpg",
   "foto_mime": "image/jpeg",
   "foto_bytes": 184320,
@@ -190,6 +178,9 @@ teléfono o correo de una ficha sí se borra su fila, y el valor queda en la aud
   "correos": ["rosa@example.com"]
 }
 ```
+
+Los registros anteriores a la migración tienen `tipo_documento`, `numero_documento` y `razon_social` en lugar de `dni`.
+Como la auditoría no se modifica, `historial.py` lee las dos estructuras.
 
 ## Transacciones y bloqueos
 

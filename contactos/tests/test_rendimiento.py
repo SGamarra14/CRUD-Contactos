@@ -13,14 +13,6 @@ APELLIDOS = ["Quispe Mamani", "Núñez", "Pérez Díaz", "Huamán", "García", "
 
 
 def contacto_de_ejemplo(i, usuario):
-    datos = {"tipo": "cliente", "tipo_documento": "dni", "numero_documento": f"{40000000 + i}"}
-    if i % 3 == 0:
-        datos = {
-            "tipo": "proveedor",
-            "tipo_documento": "ruc",
-            "numero_documento": f"{20500000000 + i}",
-            "razon_social": f"Comercialización y Servicios {i} S.A.C.",
-        }
     return Contacto(
         nombres=NOMBRES[i % len(NOMBRES)],
         apellidos=APELLIDOS[i % len(APELLIDOS)],
@@ -29,7 +21,8 @@ def contacto_de_ejemplo(i, usuario):
         foto_bytes=100,
         created_by=usuario,
         updated_by=usuario,
-        **datos,
+        tipo="proveedor" if i % 3 == 0 else "cliente",
+        dni=f"{40000000 + i}",
     )
 
 
@@ -57,8 +50,7 @@ class RendimientoTests(TestCase):
         busquedas = {
             "nombre": ("maria quispe", 90),
             "apellido": ("nunez", CANTIDAD // len(APELLIDOS)),
-            "razón social": ("servicios 4998", 1),
-            "documento": ("40004999", 1),
+            "DNI": ("40004999", 1),
             "teléfono": ("900 004 999", 1),
             "correo": ("persona4999@", 1),
             "coincide con todos": ("example", CANTIDAD),

@@ -13,14 +13,13 @@ from config.ip import obtener_ip
 from contactos import services
 from contactos.forms import (
     BuscarForm,
-    ComprobarDocumentoForm,
+    ComprobarDniForm,
     ContactoForm,
     CorreoFormSet,
     TelefonoFormSet,
 )
 from contactos.historial import entradas_de, fotos_de
 from contactos.models import Contacto
-from contactos.validadores import TipoDocumento, clave_documento
 
 CONTACTOS_POR_PAGINA = 20
 TEXTO_BUSCADO = "texto_buscado"
@@ -85,18 +84,11 @@ def _responder_foto(ruta, mime):
     return respuesta
 
 
-def _advertencia(repetidos, datos):
-    """Contexto de la plantilla que avisa de un documento repetido y pide confirmarlo."""
-    documento = clave_documento(datos["tipo_documento"], datos["numero_documento"])
-    return {"repetidos": repetidos, "documento": documento}
-
-
-def _aviso_de_documento(datos, contacto=None):
-    """Contexto con el impedimento o la advertencia que corresponde a un documento, si los hay."""
-    documento = datos["tipo"], datos["tipo_documento"], datos["numero_documento"]
-    if ocupados := services.buscar_ocupados(*documento, contacto=contacto):
+def _aviso_de_dni(tipo, dni, contacto=None):
+    """Contexto con el impedimento o la advertencia que corresponde a un DNI, si los hay."""
+    if ocupados := services.buscar_ocupados(tipo, dni, contacto=contacto):
         return {"ocupados": ocupados}
-    return _advertencia(services.buscar_repetidos(*documento, contacto=contacto), datos)
+    return {"repetidos": services.buscar_repetidos(tipo, dni, contacto=contacto), "dni": dni}
 
 
 def _ya_no_disponible(request):
@@ -112,10 +104,7 @@ def _atender_formulario(request, *, guardar, mensaje, contacto=None):
     telefonos_actuales = correos_actuales = None
     if contacto:
         # Antes de llenar el formulario, que modifica el objeto en memoria.
-        contexto["documento_actual"] = (
-            f"{contacto.get_tipo_documento_display()} {contacto.numero_documento}"
-        )
-        contexto["tiene_ruc"] = contacto.tipo_documento == TipoDocumento.RUC
+        contexto["dni_actual"] = contacto.dni
         if not enviado:
             # Al recibir el formulario, una fila igual a su valor inicial se tomaría por vacía.
             telefonos_actuales = list(contacto.telefonos.values("numero", "tipo"))
@@ -125,7 +114,7 @@ def _atender_formulario(request, *, guardar, mensaje, contacto=None):
         datos,
         archivos,
         instance=contacto,
-        puede_cambiar_documento=contacto is None or request.user.is_staff,
+        puede_cambiar_dni=contacto is None or request.user.is_staff,
     )
     telefonos = TelefonoFormSet(datos, prefix="telefonos", initial=telefonos_actuales)
     correos = CorreoFormSet(datos, prefix="correos", initial=correos_actuales)
@@ -143,10 +132,10 @@ def _atender_formulario(request, *, guardar, mensaje, contacto=None):
                 ip=obtener_ip(request),
                 confirmar_repetido=formulario.repetido_confirmado,
             )
-        except services.DocumentoOcupado as error:
+        except services.DniOcupado as error:
             contexto["ocupados"] = error.contactos
-        except services.DocumentoRepetido as error:
-            contexto.update(_advertencia(error.contactos, formulario.cleaned_data))
+        except services.DniRepetido as error:
+            contexto.update(repetidos=error.contactos, dni=formulario.cleaned_data["dni"])
         except services.ContactoNoDisponible:
             return _ya_no_disponible(request)
         except ValidationError as error:
@@ -252,9 +241,7 @@ def restaurar(request, contacto_id):
     if contacto is None and request.method == "GET":
         raise Http404
     if request.method == "POST":
-        confirmado = contacto and request.POST.get("confirmar_repetido") == clave_documento(
-            contacto.tipo_documento, contacto.numero_documento
-        )
+        confirmado = contacto and request.POST.get("confirmar_repetido") == contacto.dni
         try:
             services.restaurar_contacto(
                 contacto_id,
@@ -265,34 +252,28 @@ def restaurar(request, contacto_id):
         except services.ContactoNoDisponible:
             messages.error(request, "Este contacto ya no está entre los eliminados.")
             return redirect("contactos:eliminados")
-        except (services.DocumentoOcupado, services.DocumentoRepetido):
+        except (services.DniOcupado, services.DniRepetido):
             # Se vuelve a mostrar la página, que incluye el impedimento o la advertencia.
             pass
         else:
             messages.success(request, "Contacto restaurado.")
             return redirect("contactos:ficha", contacto_id)
 
-    documento = {
-        "tipo": contacto.tipo,
-        "tipo_documento": contacto.tipo_documento,
-        "numero_documento": contacto.numero_documento,
-    }
     contexto = {
         "contacto": contacto,
         "accion": "restaurarlo",
-        **_aviso_de_documento(documento),
+        **_aviso_de_dni(contacto.tipo, contacto.dni),
     }
     return render(request, "contactos/restaurar.html", contexto)
 
 
 @require_POST
-def comprobar_documento(request):
-    """Fragmento HTML con el impedimento o la advertencia, o vacío si el documento está libre."""
-    formulario = ComprobarDocumentoForm(request.POST)
+def comprobar_dni(request):
+    """Fragmento HTML con el impedimento o la advertencia, o vacío si el DNI está libre."""
+    formulario = ComprobarDniForm(request.POST)
     if not formulario.is_valid():
-        # Un documento incompleto no es un error todavía: se está escribiendo.
+        # Un DNI incompleto no es un error todavía: se está escribiendo.
         return HttpResponse()
     datos = formulario.cleaned_data
-    return render(
-        request, "contactos/_repetidos.html", _aviso_de_documento(datos, datos["contacto"])
-    )
+    aviso = _aviso_de_dni(datos["tipo"], datos["dni"], datos["contacto"])
+    return render(request, "contactos/_repetidos.html", aviso)

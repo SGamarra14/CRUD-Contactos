@@ -9,21 +9,17 @@
     <div class="row g-3 mb-3">
       <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.nombres %}</div>
       <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.apellidos %}</div>
-      <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo %}</div>
-      {% if formulario.puede_cambiar_documento %}
-        <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo_documento %}</div>
-        <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.numero_documento %}</div>
+      <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.tipo %}</div>
+      {% if formulario.puede_cambiar_dni %}
+        <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.dni %}</div>
       {% else %}
-        <div class="col-md-8">
-          <span class="form-label d-block">Documento de identidad</span>
-          <span class="form-control-plaintext">{{ documento_actual }}</span>
+        <div class="col-md-6">
+          <span class="form-label d-block">DNI</span>
+          <span class="form-control-plaintext">{{ dni_actual }}</span>
           <div class="form-text">Solo un administrador puede cambiarlo.</div>
         </div>
       {% endif %}
-      <div class="col-12" id="advertencia" aria-live="polite" data-url="{% url 'contactos:comprobar_documento' %}" data-contacto="{{ contacto.pk|default:'' }}">{% include "contactos/_repetidos.html" %}</div>
-      {% if formulario.puede_cambiar_documento or tiene_ruc %}
-        <div class="col-12" id="razon-social">{% include "contactos/_campo.html" with campo=formulario.razon_social %}</div>
-      {% endif %}
+      <div class="col-12" id="advertencia" aria-live="polite" data-url="{% url 'contactos:comprobar_dni' %}" data-contacto="{{ contacto.pk|default:'' }}">{% include "contactos/_repetidos.html" %}</div>
       <div class="col-12">
         {% include "contactos/_campo.html" with campo=formulario.foto %}
         {% if contacto %}<div class="form-text">Si no eliges otra, se conserva la actual.</div>{% endif %}
@@ -40,5 +36,5 @@
 {% endblock %}
 {% block scripts %}
   <script src="{% static 'js/formsets.js' %}" defer></script>
-  <script src="{% static 'js/documento.js' %}" defer></script>
+  <script src="{% static 'js/dni.js' %}" defer></script>
 {% endblock %}

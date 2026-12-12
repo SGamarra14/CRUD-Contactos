@@ -11,7 +11,7 @@
         <thead>
           <tr>
             <th scope="col">Contacto</th>
-            <th scope="col">Documento</th>
+            <th scope="col">DNI</th>
             <th scope="col">Eliminado</th>
             <th scope="col"><span class="visually-hidden">Acciones</span></th>
           </tr>
@@ -21,9 +21,8 @@
             <tr>
               <td>
                 {{ contacto.apellidos }}, {{ contacto.nombres }}
-                {% if contacto.razon_social %}<div class="text-secondary small">{{ contacto.razon_social }}</div>{% endif %}
               </td>
-              <td>{{ contacto.get_tipo_documento_display }} {{ contacto.numero_documento }}</td>
+              <td>{{ contacto.dni }}</td>
               <td>{{ contacto.deleted_at|date:"d/m/Y H:i" }}<div class="text-secondary small">{{ contacto.updated_by }}</div></td>
               <td class="text-end">
                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'contactos:historial' contacto.pk %}">Historial</a>

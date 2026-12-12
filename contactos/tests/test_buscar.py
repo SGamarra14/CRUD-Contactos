@@ -20,10 +20,9 @@ class BuscarContactosTests(TestCase):
             nombres="José",
             apellidos="Núñez D'Angelo",
             tipo="proveedor",
-            tipo_documento="ruc",
-            numero_documento="20555666777",
-            razon_social="Construcción 100% Perú_SAC",
+            dni="45556667",
         )
+        cls.nunez.correos.create(email="100%_peru@example.org")
 
     def assertEncuentra(self, contacto, *textos):
         for texto in textos:
@@ -42,20 +41,9 @@ class BuscarContactosTests(TestCase):
     def test_por_nombre_completo_en_cualquier_orden(self):
         self.assertEncuentra(self.rosa, "rosa quispe", "quispe rosa", "  rosa   quispe ")
 
-    def test_por_razon_social(self):
-        self.assertEncuentra(self.nunez, "construcción", "CONSTRUCCION")
-
-    def test_por_documento(self):
+    def test_por_dni(self):
         self.assertEncuentra(self.rosa, "12345678", "3456")
         self.assertEncuentra(self.nunez, "555666")
-        extranjero = guardar_contacto(
-            self.usuario,
-            nombres="Ana",
-            apellidos="Silva",
-            tipo_documento="pasaporte",
-            numero_documento="XK740912",
-        )
-        self.assertEncuentra(extranjero, "xk7409", "XK740912")
 
     def test_por_correo_sin_repetir_al_contacto(self):
         self.assertEncuentra(self.rosa, "rosa@", "VENTAS", "example.com")
@@ -73,12 +61,12 @@ class BuscarContactosTests(TestCase):
         # La misma tilde, pero separada de la letra.
         self.assertEncuentra(self.nunez, "josé")
         otro = guardar_contacto(
-            self.usuario, nombres="Ana", apellidos="Perez", numero_documento="87654321"
+            self.usuario, nombres="Ana", apellidos="Perez", dni="87654321"
         )
         self.assertEncuentra(otro, "pérez")
 
     def test_los_comodines_de_la_base_de_datos_se_buscan_tal_cual(self):
-        self.assertEncuentra(self.nunez, "100%", "perú_sac")
+        self.assertEncuentra(self.nunez, "100%", "_peru")
         self.assertNoEncuentra("r%a", "ros_", "\\")
 
     def test_un_texto_que_solo_tiene_separadores_no_devuelve_todo(self):

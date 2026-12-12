@@ -61,11 +61,11 @@ class RestaurarTests(TestCase):
         )
         self.assertEqual((registro.usuario, registro.ip), (self.admin, "127.0.0.1"))
 
-    def test_no_se_restaura_si_otro_del_mismo_tipo_tiene_el_documento(self):
+    def test_no_se_restaura_si_otro_del_mismo_tipo_tiene_el_dni(self):
         otro = guardar_contacto(self.usuario, nombres="Luis", apellidos="Paredes")
         for respuesta in (
             self.client.get(self.ruta),
-            self.client.post(self.ruta, {"confirmar_repetido": "dni:12345678"}),
+            self.client.post(self.ruta, {"confirmar_repetido": "12345678"}),
         ):
             self.assertContains(respuesta, "Luis Paredes")
             self.assertContains(respuesta, "Para restaurarlo, antes elimina el otro contacto")
@@ -76,34 +76,22 @@ class RestaurarTests(TestCase):
         self.client.post(self.ruta)
         self.assertTrue(self.esta_vigente())
 
-    def test_con_el_documento_en_otro_tipo_solo_se_restaura_si_se_confirma(self):
+    def test_con_el_dni_en_otro_tipo_solo_se_restaura_si_se_confirma(self):
         guardar_contacto(self.usuario, nombres="Luis", apellidos="Paredes", tipo="proveedor")
         for respuesta in (
             self.client.get(self.ruta),
             self.client.post(self.ruta),
-            self.client.post(self.ruta, {"confirmar_repetido": "dni:87654321"}),
+            self.client.post(self.ruta, {"confirmar_repetido": "87654321"}),
         ):
             self.assertContains(respuesta, "Luis Paredes")
-            self.assertContains(respuesta, 'value="dni:12345678"')
+            self.assertContains(respuesta, 'value="12345678"')
             self.assertContains(respuesta, "Confirmo que quiero restaurarlo")
             self.assertFalse(self.esta_vigente())
 
-        self.client.post(self.ruta, {"confirmar_repetido": "dni:12345678"})
+        self.client.post(self.ruta, {"confirmar_repetido": "12345678"})
         self.assertTrue(self.esta_vigente())
 
-    def test_entre_proveedores_advierte_si_un_ruc_contiene_su_dni(self):
-        Contacto.todos.update(tipo="proveedor")
-        guardar_contacto(
-            self.usuario,
-            tipo="proveedor",
-            tipo_documento="ruc",
-            numero_documento="10123456781",
-            razon_social="Servicios S.A.C.",
-        )
-        self.assertContains(self.client.post(self.ruta), "Servicios S.A.C.")
-        self.assertFalse(self.esta_vigente())
-
-    def test_otro_eliminado_con_el_mismo_documento_no_advierte(self):
+    def test_otro_eliminado_con_el_mismo_dni_no_advierte(self):
         otro = guardar_contacto(self.usuario)
         services.eliminar_contacto(otro.pk, usuario=self.admin, ip=IP)
         self.client.post(self.ruta)

@@ -21,11 +21,11 @@ Las rutas y los mensajes exactos están en [contracts/rutas.md](contracts/rutas.
 | 2 | En una ventana privada, abrir `/contactos/` y la dirección de una foto | Ambas llevan al inicio de sesión |
 | 3 | Crear un cliente con DNI `12345678`, foto, teléfono `987 654 321` y un correo | Se crea; el teléfono aparece como `+51987654321` |
 | 4 | Crear otro contacto con el mismo DNI, primero de tipo cliente y luego de tipo proveedor | Como cliente, se rechaza e indica quién lo tiene; como proveedor, aparece la advertencia y solo guarda si se confirma |
-| 5 | Crear un proveedor con RUC `10123456781` | Aparece la advertencia, porque contiene el DNI del proveedor del paso 4 |
-| 6 | Registrar un cliente con RUC | Se rechaza |
+| 5 | Crear un contacto de tipo cliente y proveedor con ese DNI | Se rechaza e indica quiénes lo tienen |
+| 6 | Crear un contacto con un DNI de 7 dígitos | Se rechaza |
 | 7 | Subir un archivo de texto renombrado a `foto.jpg` | Se rechaza |
 | 8 | Buscar un apellido con y sin tilde, y parte de un teléfono | Lo encuentra; la URL no contiene el texto |
-| 9 | En `/admin/`, crear una cuenta sin rol de administrador y entrar con ella en otro navegador | Puede crear y editar; no ve eliminar ni historial, y no puede cambiar el documento |
+| 9 | En `/admin/`, crear una cuenta sin rol de administrador y entrar con ella en otro navegador | Puede crear y editar; no ve eliminar ni historial, y no puede cambiar el DNI |
 | 10 | Con esa cuenta, abrir `/contactos/<id>/eliminar/` | Responde 403 |
 | 11 | Como administrador, desactivar esa cuenta mientras tiene la sesión abierta | Su siguiente acción la lleva al inicio de sesión |
 | 12 | Como administrador, eliminar un contacto, ver su historial y restaurarlo | Vuelve al listado; el historial muestra cada cambio con usuario, fecha de Lima e IP |

@@ -3,9 +3,9 @@
 Sistema web para que una pequeña empresa gestione sus clientes y proveedores. Reemplaza las hojas de cálculo, donde
 se perdían datos, había contactos repetidos y cualquiera podía ver todo.
 
-- **Contactos** con foto, documento de identidad, y varios teléfonos y correos.
+- **Contactos** con foto, DNI, y varios teléfonos y correos.
 - **Búsqueda** por cualquier fragmento, sin distinguir tildes.
-- **Advertencia** cuando un documento ya está registrado.
+- **Advertencia** cuando un DNI ya está registrado.
 - **Dos roles**: usuario y administrador.
 - **Historial** de cada cambio y restauración de contactos eliminados.
 
@@ -103,13 +103,11 @@ Las principales, con su motivo. La lista completa está en la [especificación](
 
 | Regla | Por qué |
 |-------|---------|
-| Nombres, apellidos, documento, foto, un teléfono y un correo son obligatorios | Un contacto sin forma de identificarlo o de comunicarse con él no sirve |
-| Un cliente se registra con DNI, carné de extranjería o pasaporte; un proveedor, también con RUC. "Cliente y proveedor" no admite RUC | Un proveedor puede facturar como empresa; a los clientes se los registra como personas. "Ambos" cumple la regla más estricta |
-| Con RUC, la razón social es obligatoria | Indica qué empresa es, y los nombres, con quién hablar |
-| Dos contactos del mismo tipo no pueden tener el mismo documento. "Cliente y proveedor" cuenta como los dos tipos | Serían dos fichas de la misma persona o empresa |
+| Nombres, apellidos, DNI, foto, un teléfono y un correo son obligatorios | Un contacto sin forma de identificarlo o de comunicarse con él no sirve |
+| El DNI es el único documento que se acepta, con 8 dígitos exactos | Un solo documento hace simple identificar a cada contacto |
+| El DNI es único por tipo: dos clientes o dos proveedores no pueden compartirlo. "Cliente y proveedor" cuenta como los dos tipos | Serían dos fichas de la misma persona |
 | Un cliente y un proveedor sí pueden compartirlo, tras ver una advertencia y confirmar | Quien compra y vende puede tener una ficha por cada papel; confirmar evita hacerlo por descuido |
-| Entre proveedores, también hay advertencia si el RUC de uno contiene el DNI del otro | Es la misma persona, registrada dos veces como proveedor |
-| Solo un administrador cambia el documento de un contacto ya creado | El documento identifica al contacto; cambiarlo sin control permitiría suplantarlo |
+| Solo un administrador cambia el DNI de un contacto ya creado | El DNI identifica al contacto; cambiarlo sin control permitiría suplantarlo |
 | Solo un administrador elimina, y el contacto se puede restaurar | Eliminar afecta a todo el equipo, y un error no debe perder datos |
 | Los teléfonos se validan con el plan de numeración de su país | Un número que no existe no sirve para llamar |
 | Solo se aceptan fotos JPG, PNG o WebP de hasta 2 MB, comprobadas por su contenido | La extensión de un archivo se puede falsificar |
@@ -182,7 +180,7 @@ solo en el navegador.
 - **Los permisos se comprueban en el servidor**, no ocultando botones.
 - **Las fotos no tienen dirección pública**: las entrega una página que exige sesión.
 - **Sin datos personales en direcciones ni registros técnicos.** La búsqueda viaja por POST, y los registros omiten
-  el mensaje de los errores, que podría incluir un documento.
+  el mensaje de los errores, que podría incluir un DNI.
 - **Contraseñas con Argon2**, de al menos 10 caracteres y que no sean comunes.
 - **Los secretos están en variables de entorno.** Con `DEBUG=False`, la aplicación no arranca si se conserva la
   clave de ejemplo.
@@ -205,7 +203,7 @@ Desarrollé el proyecto con Claude Code y Spec Kit, en este orden:
 | Especificación | Foto opcional, que se agrega después | Foto obligatoria al crear |
 | Especificación | Cualquier usuario puede eliminar, porque se puede restaurar | Solo el administrador elimina |
 | Especificación | Buscar distinguiendo tildes | Ignorar las tildes |
-| Especificación | Solo contactos con DNI | DNI o carné de extranjería; RUC para proveedores |
+| Especificación | Solo contactos con DNI | Añadí carné de extranjería, pasaporte y RUC. Tras la entrega volví a aceptar solo el DNI |
 | Plan | Un teléfono y un correo principal, impuestos por la base de datos | Sin principal: basta con que haya uno de cada uno |
 | Implementación | Correo y nombre de una cuenta fijos después del alta | El administrador puede corregirlos, y al hacerlo se cierran las sesiones de la cuenta |
 | Implementación | Conservar todas las fotos reemplazadas, sin verlas ni borrarlas desde el sistema | El administrador las ve en el historial y puede borrarlas definitivamente |
@@ -213,7 +211,7 @@ Desarrollé el proyecto con Claude Code y Spec Kit, en este orden:
 ### Correcciones en el otro sentido
 
 - Al comparar el plan con la especificación, el agente se detuvo y señaló cinco contradicciones. Por ejemplo, el plan
-  exigía un DNI único cuando la especificación ya permitía repetirlo con una advertencia.
+  exigía un DNI único cuando la especificación de entonces permitía repetirlo con una advertencia.
 - Para teléfonos y correos, el plan pedía los *inline formsets* de Django. El agente propuso formsets simples, que
   comparan por valor y permiten intercambiar dos números sin chocar con la restricción de repetidos.
 

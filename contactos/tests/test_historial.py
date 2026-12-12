@@ -41,8 +41,8 @@ class HistorialTests(TestCase):
 
     def test_al_crear_no_hay_estado_anterior(self):
         filas = self.filas()
-        self.assertEqual(filas["Documento"]["antes"], [""])
-        self.assertEqual(filas["Documento"]["despues"], ["DNI 12345678"])
+        self.assertEqual(filas["DNI"]["antes"], [""])
+        self.assertEqual(filas["DNI"]["despues"], ["12345678"])
         self.assertEqual(filas["Teléfonos"]["despues"], ["+51987654321 (Móvil, PE)"])
         self.assertEqual(filas["Correos"]["despues"], ["rosa@example.com"])
 
@@ -55,6 +55,19 @@ class HistorialTests(TestCase):
         cambiadas = [etiqueta for etiqueta, fila in filas.items() if fila["cambio"]]
         self.assertEqual(cambiadas, ["Correos"])
 
+    def test_lee_los_registros_anteriores_a_que_solo_se_aceptara_el_dni(self):
+        estado = services.estado_completo(self.contacto)
+        del estado["dni"]
+        antiguo = {**estado, "tipo_documento": "dni", "numero_documento": "12345678"}
+        self.contacto.auditoria.create(
+            accion="editar",
+            datos_antes=antiguo,
+            datos_despues=antiguo,
+            usuario=self.admin,
+            ip="203.0.113.5",
+        )
+        self.assertEqual(self.filas()["DNI"]["despues"], ["12345678"])
+
     def test_incluye_la_eliminacion_y_sigue_visible_despues(self):
         services.eliminar_contacto(self.contacto.pk, usuario=self.admin, ip="203.0.113.5")
         pagina = self.client.get(self.ruta)
@@ -65,7 +78,7 @@ class HistorialTests(TestCase):
 
     def test_muestra_el_mas_reciente_primero_y_solo_lo_de_ese_contacto(self):
         services.crear_contacto(
-            **datos_de_contacto(numero_documento="87654321"), usuario=self.admin, ip="203.0.113.5"
+            **datos_de_contacto(dni="87654321"), usuario=self.admin, ip="203.0.113.5"
         )
         self.editar(nombres="Ana")
         entradas = self.client.get(self.ruta).context["entradas"]

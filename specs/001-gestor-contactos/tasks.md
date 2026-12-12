@@ -184,11 +184,13 @@ comprobar que un usuario normal no puede
 
 ## Phase 9: Cambios pedidos tras la entrega (2026-12-12)
 
-**Goal**: aceptar pasaportes e impedir que un documento se repita entre contactos del mismo tipo
+**Goal**: aceptar solo el DNI, sin repetirlo entre contactos del mismo tipo. T054 reemplaza lo que T051 y T053
+añadieron sobre otros documentos
 
 - [X] T051 [US2] Aceptar el pasaporte en `contactos/validadores.py`, `contactos/models.py` (data-model.md, `Contacto.tipo_documento` y `Contacto.numero_documento`) y la búsqueda; pruebas en `contactos/tests/test_validar_documentos.py`, `test_modelos.py`, `test_buscar.py` y `test_vistas_crear.py` (FR-011, FR-050)
 - [X] T052 [US2] Rechazar un documento que ya tiene otro contacto del mismo tipo, en `contactos/services.py` y con dos restricciones únicas en `contactos/models.py` (data-model.md, `Contacto`), también al editar, restaurar y llenar el formulario; pruebas en `contactos/tests/test_repetidos.py`, `test_modelos.py`, `test_editar.py`, `test_restaurar.py` y `test_comprobar_documento.py` (FR-012, FR-057, SC-001)
 - [X] T053 [US2] Limitar a proveedores la advertencia entre un DNI y el RUC que lo contiene, en `contactos/services.py`; pruebas en `contactos/tests/test_repetidos.py`, `test_editar.py` y `test_comprobar_documento.py` (FR-053)
+- [X] T054 [US2] Aceptar solo el DNI, único por tipo de contacto: reemplazar `tipo_documento`, `numero_documento` y `razon_social` por `dni` (data-model.md, `Contacto.dni`) en modelos, servicios, formularios, pantallas y búsqueda, con una migración que conserva los datos y un historial que lee los registros anteriores; pruebas en `contactos/tests/` (FR-011, FR-012, FR-057)
 
 **Checkpoint**: los cambios funcionan y la documentación los refleja. Revisión humana y push.
 

@@ -25,7 +25,7 @@ class ContactoForm(ConEstilo, forms.ModelForm):
         error_messages={"required": "Selecciona una foto.", "empty": "El archivo está vacío."},
     )
 
-    # Lo envía la casilla de la advertencia; su valor es el documento que se confirmó.
+    # Lo envía la casilla de la advertencia; su valor es el DNI que se confirmó.
     confirmar_repetido = forms.CharField(required=False)
 
     class Meta:
@@ -34,24 +34,21 @@ class ContactoForm(ConEstilo, forms.ModelForm):
             "nombres",
             "apellidos",
             "tipo",
-            "tipo_documento",
-            "numero_documento",
-            "razon_social",
+            "dni",
             "foto",
         ]
-        help_texts = {"razon_social": "Obligatoria con RUC."}
+        error_messages = {"dni": {"max_length": "El DNI tiene 8 dígitos."}}
         widgets = {
-            "numero_documento": forms.TextInput(attrs={"autocomplete": "off"}),
+            "dni": forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off"}),
         }
 
-    def __init__(self, *args, puede_cambiar_documento=True, **kwargs):
+    def __init__(self, *args, puede_cambiar_dni=True, **kwargs):
         super().__init__(*args, **kwargs)
-        self.puede_cambiar_documento = puede_cambiar_documento
-        if not puede_cambiar_documento:
-            # La pantalla no envía estos campos: se completan con los del contacto. Si alguien los
-            # envía a mano con otro valor, llegan al servicio, que rechaza toda la edición.
-            self.fields["tipo_documento"].required = False
-            self.fields["numero_documento"].required = False
+        self.puede_cambiar_dni = puede_cambiar_dni
+        if not puede_cambiar_dni:
+            # La pantalla no envía este campo: se completa con el del contacto. Si alguien lo envía a
+            # mano con otro valor, llega al servicio, que rechaza toda la edición.
+            self.fields["dni"].required = False
 
     def clean_nombres(self):
         return validadores.limpiar_nombre(self.cleaned_data["nombres"])
@@ -59,45 +56,16 @@ class ContactoForm(ConEstilo, forms.ModelForm):
     def clean_apellidos(self):
         return validadores.limpiar_nombre(self.cleaned_data["apellidos"])
 
+    def clean_dni(self):
+        dni = self.cleaned_data["dni"]
+        if not dni and not self.puede_cambiar_dni:
+            return self.instance.dni
+        return validadores.limpiar_dni(dni)
+
     def clean_foto(self):
         if self.foto_nueva:
             validadores.validar_foto(self.foto_nueva)
         return self.cleaned_data["foto"]
-
-    def clean(self):
-        datos = super().clean()
-        if not self.puede_cambiar_documento:
-            for campo in ("tipo_documento", "numero_documento"):
-                datos[campo] = datos.get(campo) or getattr(self.instance, campo)
-        tipo, tipo_documento = datos.get("tipo"), datos.get("tipo_documento")
-        if tipo_documento and "numero_documento" in datos:
-            self._limpiar(
-                "numero_documento",
-                validadores.limpiar_documento,
-                tipo_documento,
-                datos["numero_documento"],
-            )
-        if tipo and tipo_documento:
-            try:
-                validadores.validar_documento_para_tipo(tipo, tipo_documento)
-            except ValidationError as error:
-                campo = "tipo_documento" if self.puede_cambiar_documento else "tipo"
-                self.add_error(campo, error)
-        if tipo_documento and "razon_social" in datos:
-            self._limpiar(
-                "razon_social",
-                validadores.limpiar_razon_social,
-                tipo_documento,
-                datos["razon_social"],
-            )
-        return datos
-
-    def _limpiar(self, campo, validador, *valores):
-        """Aplica un validador que depende de varios campos y asocia el error a uno de ellos."""
-        try:
-            self.cleaned_data[campo] = validador(*valores)
-        except ValidationError as error:
-            self.add_error(campo, error)
 
     @property
     def foto_nueva(self):
@@ -106,11 +74,8 @@ class ContactoForm(ConEstilo, forms.ModelForm):
 
     @property
     def repetido_confirmado(self):
-        """Confirmar un documento y luego cambiarlo no vale como confirmación del nuevo."""
-        datos = self.cleaned_data
-        return datos["confirmar_repetido"] == validadores.clave_documento(
-            datos["tipo_documento"], datos["numero_documento"]
-        )
+        """Confirmar un DNI y luego cambiarlo no vale como confirmación del nuevo."""
+        return self.cleaned_data["confirmar_repetido"] == self.cleaned_data["dni"]
 
     @property
     def hay_que_elegir_la_foto_otra_vez(self):
@@ -128,31 +93,23 @@ class BuscarForm(forms.Form):
             attrs={
                 "type": "search",
                 "class": "form-control",
-                "placeholder": "Nombre, razón social, documento, teléfono o correo",
+                "placeholder": "Nombre, DNI, teléfono o correo",
                 "autocomplete": "off",
             }
         ),
     )
 
 
-class ComprobarDocumentoForm(forms.Form):
+class ComprobarDniForm(forms.Form):
     """Lo que envía la pantalla mientras se llena el formulario."""
 
     tipo = forms.ChoiceField(choices=validadores.Tipo.choices)
-    tipo_documento = forms.ChoiceField(choices=validadores.TipoDocumento.choices)
-    numero_documento = forms.CharField()
+    dni = forms.CharField()
     # El contacto que se está editando, si lo hay.
     contacto = forms.ModelChoiceField(Contacto.objects, required=False)
 
-    def clean(self):
-        datos = super().clean()
-        if "tipo" in datos and "tipo_documento" in datos:
-            validadores.validar_documento_para_tipo(datos["tipo"], datos["tipo_documento"])
-        if "tipo_documento" in datos and "numero_documento" in datos:
-            datos["numero_documento"] = validadores.limpiar_documento(
-                datos["tipo_documento"], datos["numero_documento"]
-            )
-        return datos
+    def clean_dni(self):
+        return validadores.limpiar_dni(self.cleaned_data["dni"])
 
 
 class TelefonoForm(ConEstilo, forms.Form):

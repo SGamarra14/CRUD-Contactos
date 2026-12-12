@@ -21,37 +21,32 @@ Dependencias, todas aprobadas en el plan:
 | phonenumbers | Planes de numeración de todos los países |
 | argon2-cffi | Permitir que Django use Argon2 |
 
-## R2. Documento de identidad
+## R2. DNI
 
-- **Decisión**: campos `tipo_documento` y `numero_documento`, más `razon_social` obligatoria solo con RUC.
-- **Por qué**: FR-011, FR-050 y FR-052 aceptan cuatro documentos. Reemplaza el campo `dni` del planteamiento
-  inicial.
-- **Dígito verificador del RUC**: se multiplican los 10 primeros dígitos por 5, 4, 3, 2, 7, 6, 5, 4, 3, 2; con
-  la suma `s`, el dígito es `(11 - s % 11) % 10`. Se valida en el servidor; la base de datos comprueba longitud
-  y prefijo.
-- **Descartado**: una tabla de documentos por contacto, porque cada contacto tiene uno solo.
+- **Decisión**: un campo `dni` de 8 dígitos, guardado como texto para conservar los ceros iniciales. Es el único
+  documento (FR-011).
+- **Descartado**: guardar el tipo y el número de documento, con razón social para el RUC. Así funcionó hasta el
+  2026-12-12; con un solo documento, el tipo no aporta nada.
+- **Auditoría anterior**: conserva la estructura antigua, porque no se puede modificar. El historial lee las dos.
 
-## R3. Documento repetido
+## R3. DNI repetido
 
 - **Decisión**: dos restricciones únicas parciales, una para clientes y otra para proveedores, que incluyen a los
-  contactos de tipo ambos (FR-057). El servicio comprueba antes lo mismo para explicar quién tiene el documento.
-- **Entre un cliente y un proveedor** (FR-012), el servicio exige confirmación. La casilla lleva como valor el
-  documento confirmado (por ejemplo, `dni:12345678`), y el servidor comprueba que coincida con el enviado. Así,
-  confirmar un documento y luego cambiarlo no vale como confirmación del nuevo.
-- **DNI y RUC 10 (FR-053)**, solo entre proveedores: de un DNI se calcula su único RUC posible (`10` + DNI + verificador), y de un RUC
-  10 se extrae el DNI. La búsqueda compara valores exactos y puede usar el índice.
+  contactos de tipo ambos (FR-057). El servicio comprueba antes lo mismo para explicar quién tiene el DNI.
+- **Entre un cliente y un proveedor** (FR-012), el servicio exige confirmación. La casilla lleva como valor el DNI
+  confirmado, y el servidor comprueba que coincida con el enviado. Así, confirmar un DNI y luego cambiarlo no vale
+  como confirmación del nuevo.
 - **Concurrencia**: la comprobación toma primero un turno con `pg_advisory_xact_lock`, que PostgreSQL libera al
   terminar la transacción. Quien guarda a la vez espera unos milisegundos y ya ve el contacto del otro.
-- **Descartado**: una sola restricción que incluya `tipo` (permitiría un cliente y un "ambos" con el mismo
-  documento); depender solo de las restricciones (el segundo guardado simultáneo mostraría un error, y no cubren
-  la advertencia entre tipos).
-- **Historia**: hasta el 2026-12-12 el documento podía repetirse siempre tras confirmar, sin restricción única.
+- **Descartado**: una sola restricción `(tipo, dni)` (permitiría un cliente y un "ambos" con el mismo DNI); depender
+  solo de las restricciones (el segundo guardado simultáneo mostraría un error, y no cubren la advertencia entre
+  tipos).
 
 ## R4. Advertencia al llenar el formulario
 
-- **Decisión**: `documento.js`, sin librerías, envía el tipo de contacto y el tipo y número de documento por POST con CSRF cuando cambian. La vista
+- **Decisión**: `dni.js`, sin librerías, envía el tipo de contacto y el DNI por POST con CSRF cuando cambian. La vista
   devuelve un fragmento de HTML que se inserta bajo el campo.
-- **Por qué**: avisa antes de guardar, sin poner el documento en la URL. Si el script falla, el servidor
+- **Por qué**: avisa antes de guardar, sin poner el DNI en la URL. Si el script falla, el servidor
   muestra la advertencia al guardar.
 - **Descartado**: HTMX (una dependencia para un solo uso); respuesta JSON (obligaría a construir HTML en
   JavaScript); comprobar solo al guardar (obliga a elegir la foto otra vez).
@@ -72,8 +67,8 @@ Dependencias, todas aprobadas en el plan:
 
 ## R6. Búsqueda
 
-- **Decisión**: `unaccent__icontains` sobre nombre completo (`nombres` + espacio + `apellidos`), razón social y
-  correo; `contains` sobre documento y teléfono. Teléfonos y correos se consultan con `Exists`.
+- **Decisión**: `unaccent__icontains` sobre nombre completo (`nombres` + espacio + `apellidos`) y correo;
+  `contains` sobre DNI y teléfono. Teléfonos y correos se consultan con `Exists`.
 - **Por qué**: ignora tildes en el texto guardado y en el buscado. El nombre completo permite buscar
   `rosa quispe`; los nombres se repiten al final para encontrar también `quispe rosa`, el orden del listado.
   `Exists` evita contactos repetidos en los resultados.
@@ -83,7 +78,7 @@ Dependencias, todas aprobadas en el plan:
 - **Extensión**: la migración la crea con `UnaccentExtension`. El usuario de la base de datos necesita permiso
   para crear extensiones en ella; el dueño de la base lo tiene.
 - **Índices**: un índice normal no sirve para buscar texto en medio de un campo. Por eso no se crean índices
-  sobre `nombres` y `apellidos` para buscar, sino uno para ordenar el listado y otro para el documento. Con
+  sobre `nombres` y `apellidos` para buscar, sino uno para ordenar el listado y otro para el DNI. Con
   5 000 contactos, recorrer la tabla basta: en el equipo de desarrollo, buscar por cada campo y mostrar el listado
   tarda menos de 0,1 segundos (`contactos/tests/test_rendimiento.py`; SC-006 admite 1 segundo).
 - **Si la cantidad creciera mucho**: índices `pg_trgm`. Hoy no se necesitan.
@@ -166,8 +161,8 @@ Dependencias, todas aprobadas en el plan:
 - **Decisión**: un formateador que, ante una excepción, escribe el tipo y las líneas de código, pero no su
   mensaje.
 - **Por qué**: cuando PostgreSQL rechaza una fila, su mensaje de error incluye los valores, entre ellos el
-  documento. Sin esto, acabarían en el log.
-- **Además**: el código propio registra identificadores internos, nunca documentos, teléfonos ni correos.
+  DNI. Sin esto, acabarían en el log.
+- **Además**: el código propio registra identificadores internos, nunca DNI, teléfonos ni correos.
 
 ## R14. IP
 

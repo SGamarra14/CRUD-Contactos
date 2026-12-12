@@ -8,9 +8,7 @@ from django.db.models.functions import Lower
 from contactos.validadores import (
     BYTES_MAXIMOS_FOTO,
     LARGO_NOMBRE,
-    LARGO_RAZON_SOCIAL,
     Tipo,
-    TipoDocumento,
     TipoTelefono,
 )
 
@@ -35,11 +33,7 @@ class Contacto(models.Model):
     nombres = models.CharField(max_length=LARGO_NOMBRE)
     apellidos = models.CharField(max_length=LARGO_NOMBRE)
     tipo = models.CharField(max_length=10, choices=Tipo)
-    tipo_documento = models.CharField("tipo de documento", max_length=9, choices=TipoDocumento)
-    numero_documento = models.CharField("número de documento", max_length=12)
-    razon_social = models.CharField(
-        "razón social", max_length=LARGO_RAZON_SOCIAL, blank=True, default=""
-    )
+    dni = models.CharField("DNI", max_length=8)
     foto = models.ImageField(upload_to=ruta_de_foto)
     foto_mime = models.CharField(max_length=10)
     foto_bytes = models.PositiveIntegerField()
@@ -60,9 +54,7 @@ class Contacto(models.Model):
     class Meta:
         ordering = ["apellidos", "nombres", "id"]
         indexes = [
-            models.Index(
-                fields=["tipo_documento", "numero_documento"], name="contacto_documento"
-            ),
+            models.Index(fields=["dni"], name="contacto_dni"),
             models.Index(fields=["apellidos", "nombres", "id"], name="contacto_orden"),
         ]
         constraints = [
@@ -75,34 +67,18 @@ class Contacto(models.Model):
                 condition=Q(tipo__in=["cliente", "proveedor", "ambos"]),
             ),
             models.CheckConstraint(
-                name="contacto_documento_valido",
-                condition=Q(tipo_documento="dni", numero_documento__regex=r"^[0-9]{8}$")
-                | Q(tipo_documento="ce", numero_documento__regex=r"^[0-9]{9}$")
-                | Q(tipo_documento="pasaporte", numero_documento__regex=r"^[A-Z0-9]{5,12}$")
-                | Q(
-                    tipo_documento="ruc",
-                    numero_documento__regex=r"^(10|15|16|17|20)[0-9]{9}$",
-                ),
+                name="contacto_dni_valido", condition=Q(dni__regex=r"^[0-9]{8}$")
             ),
-            models.CheckConstraint(
-                name="contacto_ruc_solo_proveedor",
-                condition=~Q(tipo_documento="ruc") | Q(tipo="proveedor"),
-            ),
-            # Un contacto vigente de tipo "ambos" cuenta en las dos: no puede compartir su documento.
+            # Un contacto vigente de tipo "ambos" cuenta en las dos: no puede compartir su DNI.
             models.UniqueConstraint(
-                name="contacto_documento_unico_cliente",
-                fields=["tipo_documento", "numero_documento"],
+                name="contacto_dni_unico_cliente",
+                fields=["dni"],
                 condition=Q(deleted_at__isnull=True, tipo__in=["cliente", "ambos"]),
             ),
             models.UniqueConstraint(
-                name="contacto_documento_unico_proveedor",
-                fields=["tipo_documento", "numero_documento"],
+                name="contacto_dni_unico_proveedor",
+                fields=["dni"],
                 condition=Q(deleted_at__isnull=True, tipo__in=["proveedor", "ambos"]),
-            ),
-            models.CheckConstraint(
-                name="contacto_razon_social_solo_con_ruc",
-                condition=(Q(tipo_documento="ruc") & ~Q(razon_social=""))
-                | (~Q(tipo_documento="ruc") & Q(razon_social="")),
             ),
             models.CheckConstraint(
                 name="contacto_foto_valida",

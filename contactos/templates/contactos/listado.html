@@ -23,7 +23,7 @@
           <tr>
             <th scope="col">Contacto</th>
             <th scope="col">Tipo</th>
-            <th scope="col">Documento</th>
+            <th scope="col">DNI</th>
             <th scope="col">Teléfonos</th>
             <th scope="col">Correos</th>
           </tr>
@@ -33,10 +33,9 @@
             <tr>
               <td>
                 <a href="{% url 'contactos:ficha' contacto.pk %}">{{ contacto.apellidos }}, {{ contacto.nombres }}</a>
-                {% if contacto.razon_social %}<div class="text-secondary small">{{ contacto.razon_social }}</div>{% endif %}
               </td>
               <td>{{ contacto.get_tipo_display }}</td>
-              <td>{{ contacto.get_tipo_documento_display }} {{ contacto.numero_documento }}</td>
+              <td>{{ contacto.dni }}</td>
               <td>{% for telefono in contacto.telefonos.all %}<div>{{ telefono.numero }}</div>{% endfor %}</td>
               <td>{% for correo in contacto.correos.all %}<div>{{ correo.email }}</div>{% endfor %}</td>
             </tr>

@@ -1,7 +1,7 @@
 <ul class="mb-0">
   {% for otro in contactos %}
     <li>
-      {{ otro }}{% if otro.razon_social %} ({{ otro.razon_social }}){% endif %}, {{ otro.get_tipo_display|lower }}
+      {{ otro }}, {{ otro.get_tipo_display|lower }}
       <a href="{% url 'contactos:ficha' otro.pk %}" target="_blank" rel="noopener">Ver ficha</a>
     </li>
   {% endfor %}

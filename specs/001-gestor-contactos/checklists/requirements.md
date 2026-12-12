@@ -35,6 +35,7 @@
   Clarifications de la especificación.
 - FR-052 (nombre de los proveedores con RUC) se resolvió el 2026-12-11. Ese día también se reemplazó la
   unicidad del documento por una advertencia con confirmación (FR-012 y SC-001).
+- El 2026-12-12 se retiraron FR-050, FR-052 y FR-053: solo se acepta el DNI, único por tipo de contacto (FR-057).
 - E.164, los formatos de imagen y la recuperación por consola son requisitos del solicitante, no
   decisiones de implementación.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`

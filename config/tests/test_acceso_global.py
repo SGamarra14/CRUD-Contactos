@@ -19,7 +19,7 @@ PARA_CUALQUIER_CUENTA = {
     "/contactos/",
     "/contactos/buscar/",
     "/contactos/nuevo/",
-    "/contactos/comprobar-documento/",
+    "/contactos/comprobar-dni/",
     "/contactos/<int:contacto_id>/",
     "/contactos/<int:contacto_id>/foto/",
     "/contactos/<int:contacto_id>/editar/",

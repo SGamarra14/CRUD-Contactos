@@ -62,7 +62,7 @@ class VerFotosTests(ConFotoReemplazada):
 
     def test_solo_entrega_fotos_del_historial_de_ese_contacto(self):
         otro = services.crear_contacto(
-            **datos_de_contacto(numero_documento="87654321"), usuario=self.usuario, ip=IP
+            **datos_de_contacto(dni="87654321"), usuario=self.usuario, ip=IP
         )
         for ruta in (self.ruta(self.anterior, otro), self.ruta(str(uuid4()))):
             with self.subTest(ruta=ruta):

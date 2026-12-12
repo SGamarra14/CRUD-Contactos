@@ -47,7 +47,7 @@ hasta 2 MB (2 097 152 bytes)
 
 | Principio | Cómo lo cumple el plan |
 |-----------|------------------------|
-| I. Reglas en el servidor | Los servicios aplican todas las reglas. El JavaScript solo adelanta el aviso de documento repetido; el servidor la comprueba otra vez al guardar. |
+| I. Reglas en el servidor | Los servicios aplican todas las reglas. El JavaScript solo adelanta el aviso de DNI repetido; el servidor lo comprueba otra vez al guardar. |
 | II. Integridad en dos niveles | `CHECK`, `UNIQUE`, `NOT NULL` y claves foráneas en [data-model.md](data-model.md). Cada servicio usa `transaction.atomic()`. Un trigger impide modificar o borrar la auditoría, que existe desde el primer commit que guarda contactos. |
 | III. Seguro por defecto | `LoginRequiredMiddleware`, Argon2, CSRF, fotos validadas por contenido y servidas con sesión, búsqueda por POST y logs sin datos personales (R7, R8, R12, R13). |
 | IV. Monolito ordenado | Un proyecto con dos apps. Las vistas y el admin llaman a servicios; las plantillas solo presentan. |
@@ -107,7 +107,7 @@ cuentas/
 └── tests/
 contactos/
 ├── models.py               # Contacto, Telefono, Correo, AuditoriaContacto
-├── validadores.py          # Nombres, documentos, teléfonos y fotos: funciones puras
+├── validadores.py          # Nombres, DNI, teléfonos y fotos: funciones puras
 ├── forms.py                # ContactoForm y formsets de teléfonos y correos
 ├── services.py             # Crear, editar, eliminar, restaurar, buscar, auditar y borrar fotos anteriores
 ├── historial.py            # Convierte la auditoría en datos legibles para la pantalla
@@ -119,7 +119,7 @@ contactos/
 templates/                  # base.html, 403.html, 404.html, 500.html
 static/
 ├── vendor/bootstrap/
-└── js/                     # documento.js (advertencia) y formsets.js (filas de teléfonos y correos)
+└── js/                     # dni.js (advertencia) y formsets.js (filas de teléfonos y correos)
 media/                      # Fotos; no se versiona
 ```
 
@@ -135,8 +135,8 @@ añade `contactos/validadores.py` para que formularios y servicios usen las mism
 | Modelo | Define datos y restricciones | Orquestar operaciones |
 | Vista | Pasa los datos al servicio y elige la respuesta | Contener reglas de negocio |
 
-Los servicios comprueban también lo que una llamada sin formulario podría saltarse: permisos, documento
-permitido por tipo de contacto, confirmación de repetidos y mínimo de un teléfono y un correo.
+Los servicios comprueban también lo que una llamada sin formulario podría saltarse: permisos, DNI
+único por tipo de contacto, confirmación de repetidos y mínimo de un teléfono y un correo.
 
 **`cuentas/services.py`**
 
@@ -147,7 +147,7 @@ permitido por tipo de contacto, confirmación de repetidos y mínimo de un telé
 **`contactos/services.py`**
 
 - `crear_contacto`, `editar_contacto`, `eliminar_contacto`, `restaurar_contacto`.
-- `buscar_ocupados`, `buscar_repetidos`: documento en el mismo tipo o en otro; los usan el aviso del formulario y
+- `buscar_ocupados`, `buscar_repetidos`: DNI en el mismo tipo o en otro; los usan el aviso del formulario y
   el guardado.
 - `buscar_contactos`: listado y búsqueda.
 - `estado_completo`: diccionario que se guarda en la auditoría.
@@ -164,11 +164,11 @@ Cada paso incluye sus pruebas y cabe en uno o pocos commits.
    `LoginRequiredMiddleware`.
 4. **Modelos de contactos**: contactos, teléfonos, correos y auditoría, con restricciones, managers, `unaccent`
    y trigger.
-5. **Validadores**: nombres, documentos, teléfonos y fotos.
+5. **Validadores**: nombres, DNI, teléfonos y fotos.
 6. **Crear y ver contactos**: con teléfonos, correos, foto y auditoría en la misma transacción, y la vista que
    sirve las fotos con sesión.
-7. **Documento repetido**: comprobación en el servicio, confirmación y advertencia al llenar el formulario.
-8. **Editar y eliminar**: con los permisos sobre el documento y la eliminación.
+7. **DNI repetido**: comprobación en el servicio, confirmación y advertencia al llenar el formulario.
+8. **Editar y eliminar**: con los permisos sobre el DNI y la eliminación.
 9. **Búsqueda y paginación**.
 10. **Historial y restauración**: pantallas para el administrador.
 11. **Administración de cuentas**: admin, acciones, último administrador y `desbloquear_admin`.
@@ -184,9 +184,9 @@ Dos cambios respecto al orden propuesto al inicio:
 
 | Regla o control | Qué se comprueba |
 |-----------------|------------------|
-| Documento repetido | En el mismo tipo no guarda nunca; en otro, solo con confirmación. También con una petición directa y con dos a la vez; equivalencia entre DNI y RUC que empieza con 10, solo entre proveedores |
-| Documento por tipo | Formatos, dígito verificador, RUC solo para proveedor y razón social solo con RUC; también en la base de datos |
-| Cambio de documento | Un usuario normal que lo envía a mano recibe 403 y nada cambia |
+| DNI repetido | En el mismo tipo no guarda nunca; en otro, solo con confirmación. También con una petición directa y con dos a la vez |
+| DNI | Exactamente 8 dígitos; también en la base de datos |
+| Cambio de DNI | Un usuario normal que lo envía a mano recibe 403 y nada cambia |
 | Nombres | Tildes, ñ, apóstrofo y guion aceptados; números, solo signos y más de 100 caracteres rechazados |
 | Teléfonos | Nacionales e internacionales, válidos e inválidos; mismo número en otro formato; mínimo uno |
 | Correos | Minúsculas, repetidos y mínimo uno |
@@ -200,9 +200,9 @@ Dos cambios respecto al orden propuesto al inicio:
 | Último administrador | No se puede bloquear, desactivar ni quitarle el rol, tampoco con dos peticiones a la vez |
 | Recuperación | `desbloquear_admin` recupera el acceso y deja registro |
 | Auditoría | Una fila por operación con antes y después; `UPDATE` y `DELETE` fallan en la base de datos |
-| Restauración | Documento sin otro contacto; en el mismo tipo, rechazada; en otro, con y sin confirmación |
+| Restauración | DNI sin otro contacto; en el mismo tipo, rechazada; en otro, con y sin confirmación |
 | Búsqueda | Cada campo, parcial, tildes, sin repetidos, sin eliminados, sin texto en la URL y con 5 000 contactos |
-| Privacidad | Un error de base de datos no escribe documentos, teléfonos ni correos en el log |
+| Privacidad | Un error de base de datos no escribe DNI, teléfonos ni correos en el log |
 | Configuración | No arranca con `DEBUG=False` y la `SECRET_KEY` de ejemplo |
 
 ## Complexity Tracking

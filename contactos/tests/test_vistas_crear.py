@@ -51,16 +51,6 @@ class CrearTests(TestCase):
         for texto in esperados:
             self.assertContains(pagina, texto)
 
-    def test_acepta_un_pasaporte_para_cualquier_tipo_de_contacto(self):
-        for i, tipo in enumerate(("cliente", "proveedor", "ambos")):
-            with self.subTest(tipo=tipo):
-                respuesta = self.enviar(
-                    tipo=tipo, tipo_documento="pasaporte", numero_documento=f"ab12345{i}"
-                )
-                pagina = self.client.get(respuesta["Location"])
-                self.assertContains(pagina, "Pasaporte")
-                self.assertContains(pagina, f"AB12345{i}")
-
     def test_la_auditoria_guarda_quien_y_la_ip_de_la_peticion(self):
         self.client.post("/contactos/nuevo/", formulario_enviado(), REMOTE_ADDR="203.0.113.5")
         registro = AuditoriaContacto.objects.get()
@@ -69,7 +59,7 @@ class CrearTests(TestCase):
     def test_con_errores_no_guarda_y_conserva_lo_ingresado(self):
         respuesta = self.enviar(
             nombres="R2",
-            numero_documento="123",
+            dni="123",
             **filas("telefonos", {"numero": "999", "tipo": "fijo"}),
         )
         self.assertContains(respuesta, "Usa solo letras")
@@ -110,7 +100,7 @@ class ListadoTests(TestCase):
             guardar_contacto(
                 self.usuario,
                 apellidos="Igual" if i % 2 else "Otro",
-                numero_documento=f"400000{i:02}",
+                dni=f"400000{i:02}",
             )
         vistos = []
         for numero in (1, 2, 3):

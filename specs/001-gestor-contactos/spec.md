@@ -37,13 +37,15 @@
 - P: ¿Cuándo puede repetirse un documento? → R: solo si el otro contacto es de otro tipo, es decir, uno es
   cliente y el otro proveedor. Reemplaza la regla anterior, que permitía repetirlo siempre tras confirmar.
 - P: ¿Cuándo advierte un RUC que contiene un DNI? → R: solo si los dos contactos son proveedores.
+- P: ¿Qué documentos de identidad se aceptan finalmente? → R: solo el DNI, único por tipo de contacto. Reemplaza
+  las respuestas anteriores sobre carné de extranjería, pasaporte, RUC y razón social, que se retiran.
 
 ## Roles
 
 | Acción | Usuario | Administrador |
 |--------|---------|---------------|
 | Crear, ver, editar y buscar contactos | Sí | Sí |
-| Modificar el documento de identidad de un contacto ya creado | No | Sí |
+| Modificar el DNI de un contacto ya creado | No | Sí |
 | Eliminar contactos | No | Sí |
 | Ver la auditoría y restaurar contactos | No | Sí |
 | Gestionar cuentas de usuario | No | Sí |
@@ -90,17 +92,16 @@ al día siguiente y cerrar sesión. Luego intentar abrir páginas internas sin s
 
 ### User Story 2 - Gestión de contactos (Priority: P1)
 
-Como usuario, creo, veo y edito contactos. Como administrador, además corrijo su documento de identidad
-y los elimino. Cada contacto tiene nombres, apellidos, documento de identidad, tipo (cliente, proveedor o
-ambos), uno o más teléfonos, uno o más correos y una foto. Los proveedores con RUC tienen además razón
-social.
+Como usuario, creo, veo y edito contactos. Como administrador, además corrijo su DNI y los elimino. Cada
+contacto tiene nombres, apellidos, DNI, tipo (cliente, proveedor o ambos), uno o más teléfonos, uno o más
+correos y una foto.
 
 **Why this priority**: es el propósito del sistema; reemplaza las hojas de cálculo y advierte de posibles
 duplicados.
 
 **Independent Test**: como usuario, crear un contacto con foto y varios teléfonos y correos, editarlo e
-registrar otro de distinto tipo con el mismo documento tras ver la advertencia. Comprobar que solo un administrador puede cambiar el documento o eliminar
-el contacto.
+registrar otro de distinto tipo con el mismo DNI tras ver la advertencia. Comprobar que solo un administrador
+puede cambiar el DNI o eliminar el contacto.
 
 **Acceptance Scenarios**:
 
@@ -123,7 +124,7 @@ el contacto.
 9. **Dado** un contacto con tres teléfonos, **Cuando** edito sus datos y uno de los teléfonos es
    inválido, **Entonces** el contacto y todos sus teléfonos quedan como estaban.
 10. **Dado** que soy administrador, **Cuando** elimino un contacto y confirmo, **Entonces** deja de
-    aparecer en listados y búsquedas, y su documento ya no genera advertencias.
+    aparecer en listados y búsquedas, y su DNI puede volver a usarse.
 11. **Dado** un usuario sin rol de administrador, **Cuando** intenta eliminar un contacto, incluso
     enviando la petición a mano, **Entonces** el servidor lo rechaza y el contacto no cambia.
 12. **Dado** un formulario sin teléfono, sin correo o sin foto, **Cuando** creo el contacto, **Entonces**
@@ -131,36 +132,24 @@ el contacto.
 13. **Dado** un contacto con un solo teléfono o un solo correo, **Cuando** intento quitarlo sin agregar
     otro, **Entonces** el cambio se rechaza.
 14. **Dado** un contacto con foto, **Cuando** lo edito sin elegir otra, **Entonces** conserva la actual.
-15. **Dado** un contacto de tipo cliente o ambos, **Cuando** intento registrarlo con RUC, **Entonces** se
-    rechaza y se indica que debe usar DNI, carné de extranjería o pasaporte.
-16. **Dado** un contacto de tipo proveedor, **Cuando** lo registro con DNI, carné de extranjería,
-    pasaporte o RUC válidos, **Entonces** se crea.
-17. **Dado** un proveedor, **Cuando** ingreso el RUC `20123456780`, cuyo dígito verificador es incorrecto,
+15. **Dado** un formulario de contacto, **Cuando** ingreso un DNI que no tiene exactamente 8 dígitos,
     **Entonces** se rechaza.
-18. **Dado** un usuario sin rol de administrador, **Cuando** edita un contacto, **Entonces** ve el
-    documento sin poder cambiarlo; y si envía a mano otro tipo o número de documento, el servidor rechaza
-    la edición completa y nada cambia.
-19. **Dado** que soy administrador, **Cuando** corrijo el documento de un contacto por otro válido,
-    **Entonces** se guarda y el historial muestra el anterior y el nuevo.
-20. **Dado** un proveedor con RUC, **Cuando** intento cambiar su tipo a cliente o ambos sin cambiar el
-    documento, **Entonces** se rechaza y se explica el motivo.
-21. **Dado** un proveedor con RUC, **Cuando** lo guardo sin razón social, **Entonces** se rechaza;
-    **Cuando** ingreso "Servicios 3 Hermanos S.A.C.", **Entonces** se acepta.
-22. **Dado** que soy administrador, **Cuando** cambio el documento de un cliente por el de un proveedor no
+16. **Dado** un usuario sin rol de administrador, **Cuando** edita un contacto, **Entonces** ve el DNI sin
+    poder cambiarlo; y si envía otro a mano, el servidor rechaza la edición completa y nada cambia.
+17. **Dado** que soy administrador, **Cuando** corrijo el DNI de un contacto por otro válido, **Entonces** se
+    guarda y el historial muestra el anterior y el nuevo.
+18. **Dado** que soy administrador, **Cuando** cambio el DNI de un cliente por el de un proveedor no
     eliminado, **Entonces** veo la misma advertencia y debo confirmar para guardar.
-23. **Dado** un proveedor con DNI 12345678, **Cuando** escribo el RUC `10123456781` para otro proveedor,
-    **Entonces** veo la advertencia, porque ese RUC contiene el mismo DNI. Si quien tiene el DNI es solo
-    cliente, no hay advertencia.
-24. **Dado** un cliente no eliminado con DNI 12345678, **Cuando** registro otro contacto de tipo cliente o
+19. **Dado** un cliente no eliminado con DNI 12345678, **Cuando** registro otro contacto de tipo cliente o
     ambos con ese DNI, **Entonces** veo quién lo tiene y no puedo guardarlo, tampoco confirmando.
-25. **Dado** un cliente y un proveedor con el mismo documento, **Cuando** intento cambiar el tipo de uno de
-    ellos al del otro o a ambos, **Entonces** se rechaza y nada cambia.
+20. **Dado** un cliente y un proveedor con el mismo DNI, **Cuando** intento cambiar el tipo de uno de ellos al
+    del otro o a ambos, **Entonces** se rechaza y nada cambia.
 
 ---
 
 ### User Story 3 - Búsqueda (Priority: P1)
 
-Como usuario, busco contactos por nombres, apellidos, razón social, documento, teléfono o correo, con
+Como usuario, busco contactos por nombres, apellidos, DNI, teléfono o correo, con
 coincidencia parcial y sin distinguir mayúsculas ni tildes. El listado está paginado.
 
 **Why this priority**: con cientos o miles de contactos, encontrarlos rápido es la tarea más frecuente.
@@ -180,7 +169,7 @@ recorrer las páginas de resultados.
    búsqueda se conserva y no se repiten ni se omiten contactos.
 6. **Dado** un contacto eliminado, **Cuando** busco cualquiera de sus datos, **Entonces** no aparece.
 7. **Dado** un texto sin coincidencias, **Cuando** busco, **Entonces** veo un mensaje que lo indica.
-8. **Dado** que busco por documento, teléfono o correo, **Cuando** veo los resultados, **Entonces** el texto
+8. **Dado** que busco por DNI, teléfono o correo, **Cuando** veo los resultados, **Entonces** el texto
    buscado no forma parte de la dirección de la página.
 9. **Dado** los contactos "José Pérez" y "Jose Perez", **Cuando** busco `perez` o `Pérez`, **Entonces**
    aparecen ambos en los dos casos.
@@ -236,9 +225,9 @@ restaurarlo y comprobar que un usuario sin ese rol no puede hacer ninguna de las
 
 1. **Dado** un contacto editado, **Cuando** abro su historial, **Entonces** veo quién lo cambió, la
    fecha y hora de Lima, la IP, la acción y el estado completo antes y después, con teléfonos y correos.
-2. **Dado** un contacto eliminado cuyo documento no tiene otro contacto, **Cuando** lo restauro, **Entonces** vuelve al
-   listado con todos sus datos y la restauración queda en el historial.
-3. **Dado** un contacto eliminado cuyo documento ya usa otro contacto no eliminado, **Cuando** intento
+2. **Dado** un contacto eliminado cuyo DNI no tiene otro contacto, **Cuando** lo restauro, **Entonces**
+   vuelve al listado con todos sus datos y la restauración queda en el historial.
+3. **Dado** un contacto eliminado cuyo DNI ya usa otro contacto no eliminado, **Cuando** intento
    restaurarlo, **Entonces** veo quién lo tiene. Si es del mismo tipo, no se puede restaurar; si es de otro
    tipo, se restaura solo si confirmo.
 4. **Dado** que el registro de auditoría no puede guardarse, **Cuando** alguien modifica un contacto,
@@ -250,9 +239,9 @@ restaurarlo y comprobar que un usuario sin ese rol no puede hacer ninguna de las
 
 ### Edge Cases
 
-- **Duplicado simultáneo**: dos personas crean a la vez un contacto con el mismo documento. Se
+- **Duplicado simultáneo**: dos personas crean a la vez un contacto con el mismo DNI. Se
   guarda uno; la otra persona ve el impedimento o la advertencia, según el tipo de contacto.
-- **No se puede consultar el documento** mientras se llena el formulario, por ejemplo, por un corte de
+- **No se puede consultar el DNI** mientras se llena el formulario, por ejemplo, por un corte de
   conexión: el servidor hace la misma comprobación al guardar.
 - **Edición simultánea**: dos personas editan el mismo contacto. Prevalece el último guardado y el
   historial conserva ambos cambios.
@@ -262,17 +251,16 @@ restaurarlo y comprobar que un usuario sin ese rol no puede hacer ninguna de las
   formulario vuelve con errores, se avisa que hay que seleccionar la foto otra vez.
 - **Foto de exactamente 2 MB**: se acepta; un byte más se rechaza.
 - **Archivo dañado** con apariencia de imagen: se rechaza como foto no válida.
-- **Espacios sobrantes** en nombres, documento, teléfonos o correos: se quitan al inicio y al final antes de
+- **Espacios sobrantes** en nombres, DNI, teléfonos o correos: se quitan al inicio y al final antes de
   validar. Un nombre formado solo por espacios, guiones o apóstrofos se rechaza.
-- **Varios contactos eliminados con el mismo documento**: pueden coexistir. Al restaurar uno, los demás del
+- **Varios contactos eliminados con el mismo DNI**: pueden coexistir. Al restaurar uno, los demás del
   mismo tipo no pueden restaurarse mientras ese siga vigente.
 - **Cliente registrado que empieza a vender, o al revés**: basta cambiar su tipo a ambos. Si se prefieren dos
-  fichas, una de cliente y otra de proveedor, pueden compartir el documento.
-- **Error al escribir el documento al crear**: un usuario sin rol de administrador no puede corregirlo
+  fichas, una de cliente y otra de proveedor, pueden compartir el DNI.
+- **Error al escribir el DNI al crear**: un usuario sin rol de administrador no puede corregirlo
   después; debe pedirlo a un administrador.
-- **Proveedor con RUC que pasa a ser también cliente**: un administrador debe cambiar antes, o en la misma
-  edición, el RUC por un DNI, carné de extranjería o pasaporte. La razón social se quita de la ficha y queda en el
-  historial.
+- **Registros de auditoría anteriores al 2026-12-12**: guardan el DNI con la estructura anterior. No se
+  modifican, y el historial los sigue mostrando.
 - **Cuenta inactiva con intentos fallidos**: sigue inactiva y no pasa a bloqueada; así, desbloquear
   nunca reactiva por error una cuenta dada de baja.
 - **Cuenta inactiva con contraseña correcta**: ve el mensaje genérico.
@@ -312,46 +300,27 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 #### Contactos
 
 - **FR-009**: El sistema DEBE permitir crear, ver, editar y eliminar contactos con nombres, apellidos,
-  documento de identidad, razón social (solo con RUC), tipo, teléfonos, correos y foto. *Por qué*: son los
-  datos necesarios para identificar y contactar a clientes y proveedores.
+  DNI, tipo, teléfonos, correos y foto. *Por qué*: son los datos necesarios para identificar y contactar a clientes y proveedores.
 - **FR-010**: Nombres y apellidos DEBEN ser obligatorios, de hasta 100 caracteres cada uno, y aceptar
   solo letras (con tildes y ñ), espacios, apóstrofo y guion. *Por qué*: admite nombres reales como
   "Núñez", "D'Angelo" o "Ana-María" y detecta datos puestos en el campo equivocado.
-- **FR-011**: Todo contacto DEBE tener un solo documento de identidad, con su tipo y número. El DNI tiene
-  exactamente 8 dígitos; el carné de extranjería, exactamente 9 dígitos; el pasaporte, entre
-  5 y 12 letras y números, guardados en mayúsculas; el RUC, 11 dígitos con prefijo (10, 15, 16, 17 o 20) y
-  dígito verificador válidos. *Por qué*: identifica a cada contacto, y validar el formato detecta errores al
-  escribirlo. El formato del pasaporte es amplio porque cada país usa el suyo.
-- **FR-050**: Los documentos aceptados DEBEN depender del tipo de contacto, al crearlo y al editarlo. *Por
-  qué*: un proveedor puede facturar como empresa; a los clientes se los registra como personas.
-
-  | Tipo de contacto | DNI | Carné de extranjería | Pasaporte | RUC |
-  |------------------|-----|----------------------|-----------|-----|
-  | Cliente | Sí | Sí | Sí | No |
-  | Proveedor | Sí | Sí | Sí | Sí |
-  | Ambos | Sí | Sí | Sí | No |
-
-- **FR-051**: Solo un administrador DEBE poder modificar el tipo o el número de documento de un contacto ya
-  creado. Cualquier usuario lo ingresa al crear el contacto. *Por qué*: el documento identifica al contacto;
-  cambiarlo sin control permitiría suplantarlo.
-- **FR-052**: Todo contacto con RUC DEBE tener razón social, de hasta 200 caracteres, además de los nombres y
-  apellidos de la persona de contacto. La razón social admite letras, números y signos, y NO DEBE existir si
-  el documento no es RUC. *Por qué*: indica qué empresa es y con quién hablar; nombres reales como "Servicios
-  3 Hermanos S.A.C." llevan números y signos.
-- **FR-057**: Dos contactos no eliminados del mismo tipo NO DEBEN tener el mismo documento. "Ambos" cuenta como
-  cliente y como proveedor, así que su documento no se repite en ningún otro contacto. La regla se aplica al
-  crear, al cambiar el documento o el tipo y al restaurar, y ninguna confirmación la omite. El formulario DEBE
-  indicar, mientras se llena, quién tiene el documento, con acceso a su ficha. *Por qué*: serían dos fichas de
-  la misma persona o empresa en el mismo papel, justo los duplicados que se quieren evitar.
-- **FR-012**: Cualquier usuario DEBE poder registrar el documento de un contacto no eliminado de otro tipo: un
-  cliente y un proveedor. En ese caso, el sistema DEBE mostrar una advertencia mientras se llena el
-  formulario, con el nombre de ese contacto y acceso a su ficha. El servidor DEBE repetir la comprobación al
-  guardar y no guardar sin la confirmación expresa de la persona. *Por qué*: quien compra y vende puede
-  tener una ficha por cada papel; advertir y confirmar evita hacerlo por descuido.
-- **FR-053**: Si un proveedor tiene un DNI y otro un RUC que empieza con 10 y contiene ese DNI, el sistema DEBE
-  mostrar la advertencia de FR-012 y pedir la misma confirmación. "Ambos" cuenta como proveedor. Si el DNI es
-  de alguien que solo es cliente, NO DEBE advertir. *Por qué*: pertenecen a la misma persona, que quedaría dos
-  veces como proveedor; que un proveedor sea además cliente es normal.
+- **FR-011**: Todo contacto DEBE tener un DNI de exactamente 8 dígitos, el único documento de identidad que se
+  acepta. *Por qué*: identifica a cada contacto, y validar el formato detecta errores al escribirlo.
+- **FR-051**: Solo un administrador DEBE poder modificar el DNI de un contacto ya creado. Cualquier usuario lo
+  ingresa al crear el contacto. *Por qué*: el DNI identifica al contacto; cambiarlo sin control permitiría
+  suplantarlo.
+- **FR-057**: El DNI DEBE ser único por tipo de contacto: dos contactos no eliminados del mismo tipo NO DEBEN
+  compartirlo. "Ambos" cuenta como cliente y como proveedor, así que su DNI no se repite en ningún otro
+  contacto. La regla se aplica al crear, al cambiar el DNI o el tipo y al restaurar, y ninguna confirmación la
+  omite. El formulario DEBE indicar, mientras se llena, quién tiene el DNI, con acceso a su ficha. *Por qué*:
+  serían dos fichas de la misma persona en el mismo papel, justo los duplicados que se quieren evitar.
+- **FR-012**: Cualquier usuario DEBE poder registrar el DNI de un contacto no eliminado de otro tipo: un cliente
+  y un proveedor. En ese caso, el sistema DEBE mostrar una advertencia mientras se llena el formulario, con el
+  nombre de ese contacto y acceso a su ficha. El servidor DEBE repetir la comprobación al guardar y no guardar
+  sin la confirmación expresa de la persona. *Por qué*: quien compra y vende puede tener una ficha por cada
+  papel; advertir y confirmar evita hacerlo por descuido.
+- **FR-050, FR-052 y FR-053**: retirados el 2026-12-12 al aceptarse solo el DNI. Trataban de los documentos
+  aceptados por tipo de contacto, la razón social y la advertencia entre un DNI y un RUC.
 - **FR-013**: El tipo DEBE ser obligatorio: cliente, proveedor o ambos. *Por qué*: una misma persona
   puede comprar y vender, y duplicarla para reflejarlo crearía dos fichas.
 - **FR-014**: El sistema DEBE aceptar teléfonos de cualquier país. Si el número no empieza con "+", DEBE
@@ -377,22 +346,22 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **FR-024**: Solo un administrador DEBE poder eliminar contactos, previa confirmación. *Por qué*:
   eliminar oculta información a todo el equipo.
 - **FR-025**: La eliminación DEBE ser lógica: el contacto desaparece de listados y búsquedas y su
-  documento deja de generar advertencias, pero sus datos se conservan. *Por qué*: un error no debe causar pérdida de datos.
+  DNI puede volver a usarse, pero sus datos se conservan. *Por qué*: un error no debe causar pérdida de datos.
 - **FR-026**: Los errores de validación DEBEN mostrarse en español junto a cada campo, y el formulario
   DEBE conservar los datos de texto ingresados. *Por qué*: permite corregir sin volver a escribir todo.
 
 #### Búsqueda y listado
 
-- **FR-027**: El sistema DEBE buscar por nombres, apellidos, razón social, documento, teléfono y correo, con
+- **FR-027**: El sistema DEBE buscar por nombres, apellidos, DNI, teléfono y correo, con
   coincidencia parcial y sin distinguir mayúsculas ni tildes. *Por qué*: a menudo solo se recuerda una
   parte del dato, y mucha gente escribe sin tildes.
 - **FR-028**: Al buscar teléfonos, el sistema DEBE ignorar espacios, guiones y paréntesis del texto
   buscado. *Por qué*: se guardan sin separadores, pero la gente los escribe con ellos.
 - **FR-029**: El listado y los resultados DEBEN estar paginados, en un orden estable, y conservar la
   búsqueda al cambiar de página. *Por qué*: mostrar miles de contactos juntos es lento y poco útil.
-- **FR-030**: Los datos personales (documento, teléfonos, correos), incluido el texto buscado y el documento que se
-  consulta para la advertencia, NO DEBEN aparecer en direcciones web ni en registros técnicos. *Por qué*: esas direcciones quedan en
-  historiales y se comparten sin querer.
+- **FR-030**: Los datos personales (DNI, teléfonos, correos), incluido el texto buscado y el DNI que se consulta
+  para la advertencia, NO DEBEN aparecer en direcciones web ni en registros técnicos. *Por qué*: esas
+  direcciones quedan en historiales y se comparten sin querer.
 
 #### Cuentas
 
@@ -442,7 +411,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 - **FR-047**: Solo los administradores DEBEN ver la auditoría y los contactos eliminados. *Por qué*:
   contiene datos personales, incluso los ya corregidos o eliminados.
 - **FR-048**: Un administrador DEBE poder restaurar un contacto eliminado con todos sus datos. Si su
-  documento ya pertenece a otro contacto no eliminado, DEBE aplicar FR-057, FR-012 y FR-053. *Por qué*: recupera errores y aplica la misma regla que al crear.
+  DNI ya pertenece a otro contacto no eliminado, DEBE aplicar FR-057 y FR-012. *Por qué*: recupera errores y
+  aplica la misma regla que al crear.
 - **FR-055**: El historial DEBE mostrar la foto anterior y la nueva de cada cambio de foto. *Por qué*: conservar
   una foto que nadie puede ver desde el sistema no permite recuperarla.
 - **FR-056**: Un administrador DEBE poder borrar de forma definitiva una foto ya reemplazada, previa confirmación.
@@ -459,8 +429,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - **Cuenta**: persona que accede al sistema. Tiene nombre, correo único, contraseña protegida, rol,
   estado y contador de intentos fallidos. Puede tener varias sesiones abiertas.
-- **Contacto**: cliente, proveedor o ambos. Tiene nombres, apellidos, documento de identidad (tipo
-  y número), razón social si tiene RUC, tipo, foto y una marca que indica si fue eliminado.
+- **Contacto**: cliente, proveedor o ambos. Tiene nombres, apellidos, DNI, tipo, foto y una marca que
+  indica si fue eliminado.
 - **Teléfono**: pertenece a un contacto. Tiene número internacional y clase (móvil o fijo).
 - **Correo**: pertenece a un contacto. Tiene una dirección.
 - **Registro de auditoría de contacto**: describe un cambio: contacto, usuario, fecha y hora, IP, acción,
@@ -472,7 +442,7 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 ### Measurable Outcomes
 
-- **SC-001**: El 100 % de los intentos de guardar un documento que ya tiene otro contacto no eliminado se
+- **SC-001**: El 100 % de los intentos de guardar un DNI que ya tiene otro contacto no eliminado se
   rechaza si es del mismo tipo, y exige confirmación si es de otro, aunque la petición se envíe sin pasar por
   la pantalla o dos personas guarden en el mismo instante.
 - **SC-002**: El 100 % de las páginas, salvo el inicio de sesión, y el 100 % de las fotos son
@@ -494,9 +464,8 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - Fuera de alcance: registro público, recuperación de contraseña por correo, importación desde hojas de
   cálculo, API pública y varias empresas en un mismo sistema.
-- Los únicos documentos aceptados son DNI, carné de extranjería, pasaporte y RUC.
-- No se registra el país que emitió el pasaporte, así que dos pasaportes de países distintos con el mismo número
-  cuentan como el mismo documento.
+- Solo se registran personas con DNI. Un extranjero sin DNI no puede registrarse, y una empresa se registra a
+  nombre de su persona de contacto; no se guardan su RUC ni su razón social.
 - El primer administrador se crea durante la instalación, según el README.
 
 **Sesión y cuentas**
@@ -513,11 +482,9 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
 
 - El mismo teléfono o correo puede estar en contactos distintos, por ejemplo, la central de una empresa.
   Esos casos no generan advertencia.
-- "Ambos" significa cliente y proveedor a la vez, así que cumple la regla más estricta: no admite RUC.
-- El sistema valida el formato de los documentos, pero no consulta a RENIEC, Migraciones ni SUNAT.
-- Editar un contacto sin cambiar su documento ni su tipo no vuelve a mostrar la advertencia.
-- Cualquier usuario puede corregir la razón social; solo el tipo y el número de documento están reservados al
-  administrador.
+- "Ambos" significa cliente y proveedor a la vez.
+- El sistema valida el formato del DNI, pero no consulta a RENIEC.
+- Editar un contacto sin cambiar su DNI ni su tipo no vuelve a mostrar la advertencia.
 - La persona que registra el teléfono indica si es móvil o fijo; el sistema no lo deduce.
 - La búsqueda también trata la ñ como n: `nunez` encuentra "Núñez". Los datos se guardan y muestran tal
   como se escribieron.

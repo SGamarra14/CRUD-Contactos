@@ -10,9 +10,7 @@ class ContactoFormTests(TestCase):
             "nombres": "Rosa",
             "apellidos": "Quispe",
             "tipo": "cliente",
-            "tipo_documento": "dni",
-            "numero_documento": "12345678",
-            "razon_social": "",
+            "dni": "12345678",
         }
         archivo = cambios.pop("foto", foto())
         return ContactoForm({**datos, **cambios}, {"foto": archivo} if archivo else {})
@@ -27,12 +25,12 @@ class ContactoFormTests(TestCase):
 
     def test_cada_error_aparece_en_su_campo(self):
         formulario = self.formulario(
-            nombres="R2", apellidos="", numero_documento="123", foto=foto(b"texto")
+            nombres="R2", apellidos="", dni="123", foto=foto(b"texto")
         )
-        self.assertErrores(formulario, "nombres", "apellidos", "numero_documento", "foto")
+        self.assertErrores(formulario, "nombres", "apellidos", "dni", "foto")
 
     def test_conserva_lo_ingresado(self):
-        html = self.formulario(nombres="R2", numero_documento="123").as_p()
+        html = self.formulario(nombres="R2", dni="123").as_p()
         self.assertIn('value="R2"', html)
         self.assertIn('value="123"', html)
         self.assertIn('value="Quispe"', html)
@@ -44,24 +42,9 @@ class ContactoFormTests(TestCase):
         self.assertTrue(self.formulario().hay_que_elegir_la_foto_otra_vez)
         self.assertFalse(self.formulario(foto=None).hay_que_elegir_la_foto_otra_vez)
 
-    def test_un_cliente_no_puede_usar_ruc(self):
-        ruc = {
-            "tipo_documento": "ruc",
-            "numero_documento": "20123456786",
-            "razon_social": "Servicios S.A.C.",
-        }
-        self.assertErrores(self.formulario(**ruc), "tipo_documento")
-        self.assertErrores(self.formulario(**ruc, tipo="ambos"), "tipo_documento")
-        self.assertErrores(self.formulario(**ruc, tipo="proveedor"))
-
-    def test_la_razon_social_es_obligatoria_solo_con_ruc(self):
-        formulario = self.formulario(
-            tipo="proveedor", tipo_documento="ruc", numero_documento="20123456786"
-        )
-        self.assertErrores(formulario, "razon_social")
-        formulario = self.formulario(razon_social="Servicios S.A.C.")
-        self.assertErrores(formulario)
-        self.assertEqual(formulario.cleaned_data["razon_social"], "")
+    def test_un_dni_mas_largo_muestra_el_mismo_error(self):
+        formulario = self.formulario(dni="123456789")
+        self.assertEqual(formulario.errors, {"dni": ["El DNI tiene 8 dígitos."]})
 
 
 class FilasTests(SimpleTestCase):

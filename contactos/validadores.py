@@ -20,13 +20,6 @@ class Tipo(models.TextChoices):
     AMBOS = "ambos", "Cliente y proveedor"
 
 
-class TipoDocumento(models.TextChoices):
-    DNI = "dni", "DNI"
-    CE = "ce", "Carné de extranjería"
-    PASAPORTE = "pasaporte", "Pasaporte"
-    RUC = "ruc", "RUC"
-
-
 def tipos_que_coinciden(tipo):
     """Tipos de contacto que comparten papel con este: "ambos" es cliente y también proveedor."""
     return Tipo.values if tipo == Tipo.AMBOS else [tipo, Tipo.AMBOS]
@@ -52,82 +45,15 @@ def limpiar_nombre(texto):
     return texto
 
 
-# --- Documento de identidad ------------------------------------------------------------------
-
-LARGO_RAZON_SOCIAL = 200
-
-# [0-9] en lugar de \d, que también acepta dígitos de otros alfabetos.
-FORMATOS_DOCUMENTO = {
-    TipoDocumento.DNI: (r"[0-9]{8}", "El DNI tiene 8 dígitos."),
-    TipoDocumento.CE: (r"[0-9]{9}", "El carné de extranjería tiene 9 dígitos."),
-    # Cada país usa su formato: solo se exige lo que todos cumplen.
-    TipoDocumento.PASAPORTE: (
-        r"[A-Z0-9]{5,12}",
-        "El pasaporte tiene entre 5 y 12 letras y números, sin espacios ni guiones.",
-    ),
-    TipoDocumento.RUC: (
-        r"(10|15|16|17|20)[0-9]{9}",
-        "El RUC tiene 11 dígitos y empieza con 10, 15, 16, 17 o 20.",
-    ),
-}
+# --- DNI -------------------------------------------------------------------------------------
 
 
-def digito_verificador_ruc(diez_digitos):
-    pesos = (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)
-    suma = sum(int(digito) * peso for digito, peso in zip(diez_digitos, pesos))
-    return str((11 - suma % 11) % 10)
-
-
-def limpiar_documento(tipo_documento, numero):
-    if tipo_documento not in FORMATOS_DOCUMENTO:
-        raise ValidationError("Elige un tipo de documento.")
-    # En mayúsculas, para que "ab123456" y "AB123456" sean el mismo pasaporte.
-    numero = numero.strip().upper()
-    formato, mensaje = FORMATOS_DOCUMENTO[tipo_documento]
-    if not re.fullmatch(formato, numero):
-        raise ValidationError(mensaje)
-    if tipo_documento == TipoDocumento.RUC and numero[10] != digito_verificador_ruc(numero[:10]):
-        raise ValidationError("El RUC no es válido: revisa los dígitos.")
-    return numero
-
-
-def validar_documento_para_tipo(tipo, tipo_documento):
-    if tipo_documento == TipoDocumento.RUC and tipo != Tipo.PROVEEDOR:
-        raise ValidationError(
-            "El RUC solo se acepta para proveedores. "
-            "Usa DNI, carné de extranjería o pasaporte."
-        )
-
-
-def limpiar_razon_social(tipo_documento, razon_social):
-    """Con RUC es obligatoria; con otro documento no existe y se descarta."""
-    if tipo_documento != TipoDocumento.RUC:
-        return ""
-    razon_social = " ".join(razon_social.split())
-    if not razon_social:
-        raise ValidationError("La razón social es obligatoria con RUC.")
-    if len(razon_social) > LARGO_RAZON_SOCIAL:
-        raise ValidationError(f"Usa como máximo {LARGO_RAZON_SOCIAL} caracteres.")
-    return razon_social
-
-
-def documentos_equivalentes(tipo_documento, numero):
-    """Documentos que pertenecen a la misma persona, incluido el propio.
-
-    El RUC que empieza con 10 se forma con el DNI: "10" + DNI + dígito verificador.
-    """
-    equivalentes = [(tipo_documento, numero)]
-    if tipo_documento == TipoDocumento.DNI:
-        base = f"10{numero}"
-        equivalentes.append((TipoDocumento.RUC, base + digito_verificador_ruc(base)))
-    elif tipo_documento == TipoDocumento.RUC and numero.startswith("10"):
-        equivalentes.append((TipoDocumento.DNI, numero[2:10]))
-    return equivalentes
-
-
-def clave_documento(tipo_documento, numero):
-    """Identifica un documento en la casilla que confirma un repetido: "dni:12345678"."""
-    return f"{tipo_documento}:{numero}"
+def limpiar_dni(texto):
+    dni = texto.strip()
+    # [0-9] en lugar de \d, que también acepta dígitos de otros alfabetos.
+    if not re.fullmatch(r"[0-9]{8}", dni):
+        raise ValidationError("El DNI tiene 8 dígitos.")
+    return dni
 
 
 # --- Teléfonos y correos ---------------------------------------------------------------------

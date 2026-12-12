@@ -31,8 +31,8 @@ class EditarTests(TestCase):
         self.antes = services.estado_completo(self.contacto)
 
     def enviar(self, **cambios):
-        """Como la pantalla de un usuario normal: sin documento ni foto nueva."""
-        base = {"foto": None, "tipo_documento": None, "numero_documento": None}
+        """Como la pantalla de un usuario normal: sin DNI ni foto nueva."""
+        base = {"foto": None, "dni": None}
         return self.client.post(self.ruta, formulario_enviado(**{**base, **cambios}))
 
     def estado(self):
@@ -66,115 +66,54 @@ class EditarTests(TestCase):
         self.assertContains(pagina, 'value="+51987654321"')
         self.assertContains(pagina, 'value="rosa@example.com"')
 
-    # --- Documento ---
+    # --- DNI y tipo ---
 
-    def test_un_usuario_ve_el_documento_pero_no_puede_cambiarlo(self):
+    def test_un_usuario_ve_el_dni_pero_no_puede_cambiarlo(self):
         pagina = self.client.get(self.ruta)
-        self.assertContains(pagina, "DNI 12345678")
-        self.assertNotContains(pagina, 'name="numero_documento"')
+        self.assertContains(pagina, "12345678")
+        self.assertNotContains(pagina, 'name="dni"')
 
     def test_un_usuario_que_lo_envia_a_mano_es_rechazado_y_nada_cambia(self):
-        for cambios in (
-            {"numero_documento": "87654321"},
-            {"tipo_documento": "ce", "numero_documento": "001234567"},
-        ):
-            with self.subTest(cambios):
-                respuesta = self.enviar(nombres="Otra", **cambios)
-                self.assertEqual(respuesta.status_code, 403)
-                self.assertNadaCambio()
+        respuesta = self.enviar(nombres="Otra", dni="87654321")
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertNadaCambio()
 
     def test_un_administrador_puede_corregirlo(self):
         self.client.force_login(self.admin)
-        self.assertContains(self.client.get(self.ruta), 'name="numero_documento"')
-        self.enviar(tipo_documento="ce", numero_documento="001234567")
+        self.assertContains(self.client.get(self.ruta), 'name="dni"')
+        self.enviar(dni="01234567")
         registro = AuditoriaContacto.objects.get(accion="editar")
-        self.assertEqual(registro.datos_antes["numero_documento"], "12345678")
-        self.assertEqual(registro.datos_despues["numero_documento"], "001234567")
+        self.assertEqual(registro.datos_antes["dni"], "12345678")
+        self.assertEqual(registro.datos_despues["dni"], "01234567")
 
     def test_un_administrador_debe_confirmar_si_lo_cambia_por_uno_repetido(self):
         guardar_contacto(
-            self.usuario, apellidos="Paredes", tipo="proveedor", numero_documento="87654321"
+            self.usuario, apellidos="Paredes", tipo="proveedor", dni="87654321"
         )
         self.client.force_login(self.admin)
-        cambio = {"tipo_documento": "dni", "numero_documento": "87654321"}
-        self.assertContains(self.enviar(**cambio), "Paredes")
+        self.assertContains(self.enviar(dni="87654321"), "Paredes")
         self.assertNadaCambio()
-        self.enviar(**cambio, confirmar_repetido="dni:87654321")
-        self.assertEqual(self.estado()["numero_documento"], "87654321")
+        self.enviar(dni="87654321", confirmar_repetido="87654321")
+        self.assertEqual(self.estado()["dni"], "87654321")
 
     def test_un_administrador_no_puede_cambiarlo_por_el_de_otro_del_mismo_tipo(self):
-        guardar_contacto(self.usuario, apellidos="Paredes", numero_documento="87654321")
+        guardar_contacto(self.usuario, apellidos="Paredes", dni="87654321")
         self.client.force_login(self.admin)
-        respuesta = self.enviar(
-            tipo_documento="dni",
-            numero_documento="87654321",
-            confirmar_repetido="dni:87654321",
-        )
+        respuesta = self.enviar(dni="87654321", confirmar_repetido="87654321")
         self.assertContains(respuesta, "ya lo tiene otro contacto del mismo tipo")
         self.assertContains(respuesta, "Paredes")
         self.assertNadaCambio()
 
-    def test_no_se_puede_cambiar_el_tipo_si_otro_de_ese_tipo_tiene_el_documento(self):
+    def test_no_se_puede_cambiar_el_tipo_si_otro_de_ese_tipo_tiene_el_dni(self):
         guardar_contacto(self.usuario, apellidos="Paredes", tipo="proveedor")
         for tipo in ("proveedor", "ambos"):
             with self.subTest(tipo=tipo):
                 self.assertContains(self.enviar(tipo=tipo), "Paredes")
                 self.assertNadaCambio()
 
-    def test_editar_sin_cambiar_un_documento_repetido_no_pide_confirmar(self):
+    def test_editar_sin_cambiar_un_dni_repetido_no_pide_confirmar(self):
         guardar_contacto(self.usuario, tipo="proveedor")
         self.assertEqual(self.enviar(nombres="Ana").status_code, 302)
-
-    # --- RUC y tipo de contacto ---
-
-    def test_al_pasar_a_proveedor_advierte_si_el_ruc_de_otro_contiene_su_dni(self):
-        guardar_contacto(
-            self.usuario,
-            tipo="proveedor",
-            tipo_documento="ruc",
-            numero_documento="10123456781",
-            razon_social="Servicios S.A.C.",
-        )
-        self.assertContains(self.enviar(tipo="proveedor"), 'value="dni:12345678"')
-        self.assertNadaCambio()
-        self.enviar(tipo="proveedor", confirmar_repetido="dni:12345678")
-        self.assertEqual(self.estado()["tipo"], "proveedor")
-
-    def volver_proveedor_con_ruc(self):
-        Contacto.objects.filter(pk=self.contacto.pk).update(
-            tipo="proveedor",
-            tipo_documento="ruc",
-            numero_documento="20123456786",
-            razon_social="Servicios S.A.C.",
-        )
-        self.antes = self.estado()
-
-    def test_un_proveedor_con_ruc_no_puede_pasar_a_cliente_o_ambos(self):
-        self.volver_proveedor_con_ruc()
-        for tipo in ("cliente", "ambos"):
-            with self.subTest(tipo=tipo):
-                respuesta = self.enviar(tipo=tipo, razon_social="Servicios S.A.C.")
-                self.assertContains(respuesta, "El RUC solo se acepta para proveedores")
-                self.assertNadaCambio()
-
-    def test_un_usuario_puede_corregir_la_razon_social(self):
-        self.volver_proveedor_con_ruc()
-        self.assertContains(self.client.get(self.ruta), 'value="Servicios S.A.C."')
-        self.enviar(tipo="proveedor", razon_social="Servicios 3 Hermanos S.A.C.")
-        self.assertEqual(self.estado()["razon_social"], "Servicios 3 Hermanos S.A.C.")
-
-    def test_al_cambiar_el_ruc_por_otro_documento_se_quita_la_razon_social(self):
-        self.volver_proveedor_con_ruc()
-        self.client.force_login(self.admin)
-        self.enviar(
-            tipo="ambos",
-            tipo_documento="dni",
-            numero_documento="12345678",
-            razon_social="Servicios S.A.C.",
-        )
-        registro = AuditoriaContacto.objects.get(accion="editar")
-        self.assertEqual(registro.datos_antes["razon_social"], "Servicios S.A.C.")
-        self.assertEqual(registro.datos_despues["razon_social"], "")
 
     # --- Teléfonos y correos ---
 

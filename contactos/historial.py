@@ -6,7 +6,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils.formats import date_format
 from django.utils.timezone import localtime
 
-from contactos.validadores import Tipo, TipoDocumento, TipoTelefono
+from contactos.validadores import Tipo, TipoTelefono
 
 
 def _telefonos(estado):
@@ -14,6 +14,11 @@ def _telefonos(estado):
         f"{telefono['numero']} ({TipoTelefono(telefono['tipo']).label}, {telefono['pais']})"
         for telefono in estado["telefonos"]
     ]
+
+
+def _dni(estado):
+    # Los primeros registros lo guardaron con otro nombre, y la auditoría no se puede modificar.
+    return estado["dni"] if "dni" in estado else estado["numero_documento"]
 
 
 def _eliminado(estado):
@@ -27,12 +32,7 @@ DATOS = [
     ("Nombres", lambda estado: estado["nombres"]),
     ("Apellidos", lambda estado: estado["apellidos"]),
     ("Tipo", lambda estado: Tipo(estado["tipo"]).label),
-    (
-        "Documento",
-        lambda estado: f"{TipoDocumento(estado['tipo_documento']).label} "
-        f"{estado['numero_documento']}",
-    ),
-    ("Razón social", lambda estado: estado["razon_social"]),
+    ("DNI", _dni),
     ("Teléfonos", _telefonos),
     ("Correos", lambda estado: estado["correos"]),
     ("Eliminado", _eliminado),

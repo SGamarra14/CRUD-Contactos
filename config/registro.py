@@ -6,7 +6,7 @@ import traceback
 class FormateadorSinDatos(logging.Formatter):
     """Registra el tipo de cada excepción y dónde ocurrió, pero no su mensaje.
 
-    Cuando PostgreSQL rechaza una fila, el mensaje incluye los valores rechazados: documento,
+    Cuando PostgreSQL rechaza una fila, el mensaje incluye los valores rechazados: DNI,
     teléfonos o correos.
     """
 

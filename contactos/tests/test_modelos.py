@@ -23,37 +23,26 @@ class ContactoTests(PruebaDeRestricciones):
     def assertContactoRechazado(self, restriccion, **datos):
         self.assertRechazado(restriccion, lambda **d: guardar_contacto(self.usuario, **d), **datos)
 
-    def test_acepta_los_documentos_permitidos(self):
-        guardar_contacto(self.usuario, tipo_documento="ce", numero_documento="001234567")
-        guardar_contacto(self.usuario, tipo_documento="pasaporte", numero_documento="AB1234567890")
-        guardar_contacto(
-            self.usuario,
-            tipo="proveedor",
-            tipo_documento="ruc",
-            numero_documento="20123456786",
-            razon_social="Servicios S.A.C.",
-        )
-
-    def test_un_cliente_y_un_proveedor_pueden_compartir_el_documento(self):
+    def test_un_cliente_y_un_proveedor_pueden_compartir_el_dni(self):
         guardar_contacto(self.usuario, tipo="cliente")
         guardar_contacto(self.usuario, tipo="proveedor")
-        self.assertEqual(Contacto.objects.filter(numero_documento="12345678").count(), 2)
+        self.assertEqual(Contacto.objects.filter(dni="12345678").count(), 2)
 
-    def test_dos_contactos_del_mismo_tipo_no_pueden_compartir_el_documento(self):
+    def test_dos_contactos_del_mismo_tipo_no_pueden_compartir_el_dni(self):
         existente = guardar_contacto(self.usuario)
         casos = [
-            ("cliente", "cliente", "contacto_documento_unico_cliente"),
-            ("cliente", "ambos", "contacto_documento_unico_cliente"),
-            ("ambos", "cliente", "contacto_documento_unico_cliente"),
-            ("ambos", "proveedor", "contacto_documento_unico_proveedor"),
-            ("proveedor", "ambos", "contacto_documento_unico_proveedor"),
-            ("proveedor", "proveedor", "contacto_documento_unico_proveedor"),
+            ("cliente", "cliente", "contacto_dni_unico_cliente"),
+            ("cliente", "ambos", "contacto_dni_unico_cliente"),
+            ("ambos", "cliente", "contacto_dni_unico_cliente"),
+            ("ambos", "proveedor", "contacto_dni_unico_proveedor"),
+            ("proveedor", "ambos", "contacto_dni_unico_proveedor"),
+            ("proveedor", "proveedor", "contacto_dni_unico_proveedor"),
         ]
         for tipo_existente, tipo, restriccion in casos:
             Contacto.objects.filter(pk=existente.pk).update(tipo=tipo_existente)
             self.assertContactoRechazado(restriccion, tipo=tipo)
 
-    def test_los_eliminados_no_ocupan_su_documento(self):
+    def test_los_eliminados_no_ocupan_su_dni(self):
         for _ in range(2):
             guardar_contacto(self.usuario, deleted_at=timezone.now())
         guardar_contacto(self.usuario)
@@ -65,47 +54,9 @@ class ContactoTests(PruebaDeRestricciones):
     def test_rechaza_un_tipo_desconocido(self):
         self.assertContactoRechazado("contacto_tipo_valido", tipo="otro")
 
-    def test_rechaza_documentos_con_formato_incorrecto(self):
-        casos = [
-            ("dni", "1234567"),
-            ("dni", "1234567a"),
-            ("ce", "12345678"),
-            ("pasaporte", "ab123456"),
-            ("pasaporte", "AB12"),
-            ("xyz", "12345678"),
-        ]
-        for tipo, numero in casos:
-            self.assertContactoRechazado(
-                "contacto_documento_valido", tipo_documento=tipo, numero_documento=numero
-            )
-        self.assertContactoRechazado(
-            "contacto_documento_valido",
-            tipo="proveedor",
-            tipo_documento="ruc",
-            numero_documento="30123456789",
-            razon_social="Servicios S.A.C.",
-        )
-
-    def test_rechaza_ruc_si_no_es_solo_proveedor(self):
-        for tipo in ("cliente", "ambos"):
-            self.assertContactoRechazado(
-                "contacto_ruc_solo_proveedor",
-                tipo=tipo,
-                tipo_documento="ruc",
-                numero_documento="20123456786",
-                razon_social="Servicios S.A.C.",
-            )
-
-    def test_exige_razon_social_solo_con_ruc(self):
-        self.assertContactoRechazado(
-            "contacto_razon_social_solo_con_ruc", razon_social="Servicios S.A.C."
-        )
-        self.assertContactoRechazado(
-            "contacto_razon_social_solo_con_ruc",
-            tipo="proveedor",
-            tipo_documento="ruc",
-            numero_documento="20123456786",
-        )
+    def test_rechaza_un_dni_con_formato_incorrecto(self):
+        for dni in ("", "1234567", "1234567a", "١٢٣٤٥٦٧٨"):
+            self.assertContactoRechazado("contacto_dni_valido", dni=dni)
 
     def test_limita_el_tipo_y_el_tamano_de_la_foto(self):
         self.assertContactoRechazado("contacto_foto_valida", foto_mime="image/gif")
@@ -148,7 +99,7 @@ class TelefonoYCorreoTests(PruebaDeRestricciones):
 
     def test_pueden_repetirse_en_contactos_distintos(self):
         self.guardar_telefono()
-        self.guardar_telefono(contacto=guardar_contacto(self.usuario, numero_documento="87654321"))
+        self.guardar_telefono(contacto=guardar_contacto(self.usuario, dni="87654321"))
 
     def test_rechaza_telefonos_con_formato_incorrecto(self):
         for numero in ("987654321", "+0987654321", "+51 987654321"):

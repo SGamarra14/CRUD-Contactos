@@ -10,7 +10,7 @@ from contactos.models import Contacto
 from contactos.tests.utiles import formulario_enviado, fotos_en_memoria
 from cuentas.tests.utiles import crear_usuario
 
-DOCUMENTO = "1234567"
+DNI = "1234567"
 TELEFONO = "987654321"
 CORREO = "Rosa@example.com"
 
@@ -30,16 +30,14 @@ class LogsSinDatosPersonalesTests(TestCase):
         return cliente.post("/contactos/nuevo/", formulario_enviado())
 
     def test_un_error_de_la_base_de_datos_no_escribe_los_datos_rechazados(self):
-        documento_invalido = {
+        dni_invalido = {
             "nombres": "Rosa",
             "apellidos": "Quispe",
             "tipo": "cliente",
-            "tipo_documento": "dni",
-            "numero_documento": DOCUMENTO,
-            "razon_social": "",
+            "dni": DNI,
         }
         casos = [
-            ("_limpiar_datos", documento_invalido, DOCUMENTO),
+            ("_limpiar_datos", dni_invalido, DNI),
             ("_limpiar_telefonos", {TELEFONO: {"pais": "PE", "tipo": "movil"}}, TELEFONO),
             ("_limpiar_correos", [CORREO], CORREO),
         ]

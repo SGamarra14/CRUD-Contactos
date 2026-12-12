@@ -15,11 +15,8 @@
   <img class="rounded border mb-3" style="max-width: 12rem; max-height: 12rem"
        src="{% url 'contactos:foto' contacto.pk %}" alt="Foto de {{ contacto }}">
   <dl class="row bg-white border rounded p-3 mx-0">
-    {% if contacto.razon_social %}
-      <dt class="col-sm-3">Razón social</dt><dd class="col-sm-9">{{ contacto.razon_social }}</dd>
-    {% endif %}
     <dt class="col-sm-3">Tipo</dt><dd class="col-sm-9">{{ contacto.get_tipo_display }}</dd>
-    <dt class="col-sm-3">{{ contacto.get_tipo_documento_display }}</dt><dd class="col-sm-9">{{ contacto.numero_documento }}</dd>
+    <dt class="col-sm-3">DNI</dt><dd class="col-sm-9">{{ contacto.dni }}</dd>
     <dt class="col-sm-3">Teléfonos</dt>
     <dd class="col-sm-9">
       {% for telefono in contacto.telefonos.all %}

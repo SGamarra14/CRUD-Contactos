@@ -60,9 +60,7 @@ class CrearContactoTests(TestCase):
                 "nombres": "Rosa",
                 "apellidos": "Quispe",
                 "tipo": "cliente",
-                "tipo_documento": "dni",
-                "numero_documento": "12345678",
-                "razon_social": "",
+                "dni": "12345678",
                 "foto": contacto.foto.name,
                 "foto_mime": "image/jpeg",
                 "foto_bytes": contacto.foto_bytes,
@@ -87,12 +85,7 @@ class CrearContactoTests(TestCase):
             "correo repetido": {"correos": ["a@example.com", "A@example.com"]},
             "nombre": {"nombres": "R2"},
             "tipo de contacto": {"tipo": "otro"},
-            "documento": {"numero_documento": "123"},
-            "cliente con RUC": {
-                "tipo_documento": "ruc",
-                "numero_documento": "20123456786",
-                "razon_social": "Servicios S.A.C.",
-            },
+            "DNI": {"dni": "123"},
         }
         for caso, cambios in casos.items():
             with self.subTest(caso), self.assertRaises(ValidationError):
