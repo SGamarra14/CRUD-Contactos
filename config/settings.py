@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import environ
+from django.contrib.messages import constants as niveles
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -64,6 +65,9 @@ TEMPLATES = [
         },
     },
 ]
+
+# Bootstrap llama "danger" a lo que Django llama "error".
+MESSAGE_TAGS = {niveles.ERROR: "danger"}
 
 # --- Base de datos ---------------------------------------------------------------------------
 
