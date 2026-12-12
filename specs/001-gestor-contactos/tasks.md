@@ -145,6 +145,7 @@ comprobar que un usuario normal no puede hacerlo
 - [X] T037 [US4] Conectar el cambio de contraseña del admin con `cambiar_contrasena` en `cuentas/admin.py`; probar en `cuentas/tests/test_admin_contrasena.py` que cambiar la propia cierra la sesión actual (FR-036, FR-041)
 - [X] T038 [US4] Mostrar `AuditoriaCuenta` en solo lectura en `cuentas/admin.py`; pruebas en `cuentas/tests/test_admin_auditoria.py` (FR-040, FR-046)
 - [X] T039 [P] [US4] Crear el comando `desbloquear_admin` en `cuentas/management/commands/desbloquear_admin.py` según contracts/comandos.md; pruebas en `cuentas/tests/test_desbloquear_admin.py` (FR-043)
+- [X] T048 [US4] Implementar `editar_cuenta` en `cuentas/services.py` y permitir corregir el correo y el nombre en `cuentas/admin.py`, con los valores anteriores y nuevos en `AuditoriaCuenta` (data-model.md); pruebas en `cuentas/tests/test_editar_cuenta.py` y `cuentas/tests/test_admin_cuentas.py` (FR-040, FR-054). Añadida el 2026-12-12 tras la revisión humana de la fase
 
 **Checkpoint**: la administración de cuentas funciona. Revisión humana y push.
 

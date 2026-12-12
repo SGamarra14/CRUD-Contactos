@@ -27,6 +27,10 @@
 - P: ¿Hay advertencia si un RUC contiene el DNI de otro contacto? → R: sí.
 - P: ¿Se marca un teléfono o un correo como principal? → R: no; basta con que haya al menos uno de cada uno.
 
+### Session 2026-12-12
+
+- P: ¿Se pueden corregir el correo y el nombre de una cuenta ya creada? → R: sí, solo un administrador.
+
 ## Roles
 
 | Acción | Usuario | Administrador |
@@ -200,6 +204,8 @@ desactivarla y reactivarla. Repetir las acciones con un usuario sin ese rol y co
    rechaza y se explica el motivo.
 8. **Dado** un administrador bloqueado y nadie más que pueda desbloquearlo, **Cuando** el responsable
    del servidor sigue el procedimiento de recuperación por consola, **Entonces** recupera el acceso.
+9. **Dado** una cuenta con el correo mal escrito, **Cuando** lo corrijo, **Entonces** esa persona entra con el
+   correo nuevo y la auditoría muestra el anterior y el nuevo.
 
 ---
 
@@ -376,6 +382,9 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   distingue un bloqueo por seguridad de una baja.
 - **FR-034**: Un administrador DEBE poder bloquear, desactivar y reactivar cuentas, y cambiar su rol.
   *Por qué*: las personas entran, salen y cambian de función.
+- **FR-054**: Un administrador DEBE poder corregir el correo, los nombres y los apellidos de una cuenta. La
+  auditoría DEBE guardar los valores anteriores y los nuevos. *Por qué*: un error al crearla no debe obligar a
+  dar de baja la cuenta, y el registro debe permitir saber a quién pertenecía un correo.
 - **FR-035**: Solo un administrador DEBE poder desbloquear una cuenta desde el sistema, y al hacerlo el
   contador vuelve a cero. *Por qué*: obliga a que una persona revise qué pasó.
 - **FR-036**: Solo un administrador DEBE poder cambiar contraseñas. No existe "cambiar mi contraseña" ni
@@ -386,7 +395,7 @@ Todas las reglas se aplican en el servidor, aunque la pantalla también las comp
   qué*: las cortas o conocidas son las primeras que se prueban en un ataque.
 - **FR-039**: Las contraseñas NO DEBEN guardarse de forma que puedan leerse o recuperarse. *Por qué*: si
   se filtran los datos, las contraseñas no quedan expuestas.
-- **FR-040**: Los cambios de estado, rol y contraseña, y la creación de cuentas, DEBEN quedar en un
+- **FR-040**: Los cambios de estado, rol, contraseña, correo y nombre, y la creación de cuentas, DEBEN quedar en un
   registro de solo inserción con quién, cuándo, desde qué IP, la acción y la cuenta afectada. *Por qué*:
   la constitución (principio II) exige registrar todo cambio.
 - **FR-041**: Bloquear, desactivar o cambiar la contraseña de una cuenta DEBE cerrar todas sus sesiones

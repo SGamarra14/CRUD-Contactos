@@ -55,13 +55,15 @@ estado ni su contador.
 | cuenta | FK a Usuario, PROTECT | Cuenta afectada |
 | actor | FK a Usuario, nulo, PROTECT | Quien hizo la acción |
 | origen | CharField | `web`, `consola`, `sistema` (bloqueo automático) |
-| accion | CharField | `crear`, `bloquear`, `desbloquear`, `desactivar`, `reactivar`, `dar_admin`, `quitar_admin`, `cambiar_contrasena` |
+| accion | CharField | `crear`, `editar`, `bloquear`, `desbloquear`, `desactivar`, `reactivar`, `dar_admin`, `quitar_admin`, `cambiar_contrasena` |
+| datos_antes, datos_despues | JSON, nulos | Correo, nombres y apellidos; solo con la acción `editar` |
 | ip | GenericIPAddress, nulo | |
 | created_at | DateTime | Automático |
 
 **BD**
 
 - `CHECK` de valores de `origen` y `accion`.
+- `CHECK`: `datos_antes` y `datos_despues` tienen valor si y solo si `accion` es `editar`.
 - `CHECK`: `actor` es obligatorio si `origen` es `web`.
 - `CHECK`: `ip` es obligatoria salvo que `origen` sea `consola`.
 - Trigger que rechaza `UPDATE` y `DELETE`.

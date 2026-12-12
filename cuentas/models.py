@@ -86,6 +86,7 @@ class AuditoriaCuenta(models.Model):
 
     class Accion(models.TextChoices):
         CREAR = "crear", "Crear"
+        EDITAR = "editar", "Editar"
         BLOQUEAR = "bloquear", "Bloquear"
         DESBLOQUEAR = "desbloquear", "Desbloquear"
         DESACTIVAR = "desactivar", "Desactivar"
@@ -110,6 +111,9 @@ class AuditoriaCuenta(models.Model):
     )
     origen = models.CharField(max_length=10, choices=Origen)
     accion = models.CharField("acción", max_length=20, choices=Accion)
+    # Solo al editar: el correo anterior no queda en ningún otro lugar.
+    datos_antes = models.JSONField(null=True, blank=True)
+    datos_despues = models.JSONField("datos después", null=True, blank=True)
     ip = models.GenericIPAddressField("IP", null=True, blank=True)
     created_at = models.DateTimeField("fecha", auto_now_add=True)
 
@@ -127,6 +131,7 @@ class AuditoriaCuenta(models.Model):
                 condition=Q(
                     accion__in=[
                         "crear",
+                        "editar",
                         "bloquear",
                         "desbloquear",
                         "desactivar",
@@ -135,6 +140,16 @@ class AuditoriaCuenta(models.Model):
                         "quitar_admin",
                         "cambiar_contrasena",
                     ]
+                ),
+            ),
+            models.CheckConstraint(
+                name="auditoriacuenta_datos_solo_al_editar",
+                condition=Q(
+                    accion="editar", datos_antes__isnull=False, datos_despues__isnull=False
+                )
+                | (
+                    ~Q(accion="editar")
+                    & Q(datos_antes__isnull=True, datos_despues__isnull=True)
                 ),
             ),
             models.CheckConstraint(

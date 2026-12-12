@@ -15,7 +15,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 
 from config.ip import obtener_ip
 from cuentas import services
-from cuentas.forms import FormularioAlta, FormularioContrasena, FormularioRol
+from cuentas.forms import FormularioAlta, FormularioContrasena, FormularioCuenta
 from cuentas.models import AuditoriaCuenta, Usuario
 from cuentas.sitio_admin import SoloLectura
 
@@ -58,10 +58,9 @@ class CuentaAdmin(UserAdmin):
     change_password_form = FormularioContrasena
     change_user_password_template = "cuentas/cambiar_contrasena.html"
 
-    # Después del alta, aquí solo se cambia el rol.
-    form = FormularioRol
+    form = FormularioCuenta
     fieldsets = [
-        (None, {"fields": ["email", "nombre", "is_staff"]}),
+        (None, {"fields": ["email", "first_name", "last_name", "is_staff"]}),
         ("Estado", {"fields": ["estado", "intentos_fallidos", "bloqueado_at", "last_login"]}),
         ("Contraseña", {"fields": ["contrasena", "password_cambiado_at", "password_cambiado_por"]}),
     ]
@@ -102,7 +101,7 @@ class CuentaAdmin(UserAdmin):
         if obj is None:
             return []
         campos = [campo for _, grupo in self.fieldsets for campo in grupo["fields"]]
-        return [campo for campo in campos if campo != "is_staff"]
+        return [campo for campo in campos if campo not in self.form.Meta.fields]
 
     # --- Guardado ---
 
@@ -118,15 +117,20 @@ class CuentaAdmin(UserAdmin):
 
     def save_model(self, request, cuenta, form, change):
         contexto = {"actor": request.user, "ip": obtener_ip(request)}
+        datos = form.cleaned_data
+        persona = {
+            "correo": datos["email"],
+            "nombres": datos["first_name"],
+            "apellidos": datos["last_name"],
+        }
         if change:
-            services.cambiar_rol(cuenta.pk, es_admin=cuenta.is_staff, **contexto)
+            # El admin abre una transacción: si se rechaza el rol, tampoco cambian los datos.
+            services.editar_cuenta(cuenta.pk, **persona, **contexto)
+            services.cambiar_rol(cuenta.pk, es_admin=datos["is_staff"], **contexto)
         else:
-            datos = form.cleaned_data
             creada = services.crear_cuenta(
-                correo=datos["email"],
+                **persona,
                 contrasena=datos["password1"],
-                nombres=datos["first_name"],
-                apellidos=datos["last_name"],
                 es_admin=datos["is_staff"],
                 **contexto,
             )
@@ -141,7 +145,7 @@ class CuentaAdmin(UserAdmin):
         if cuenta == request.user and not cuenta.is_staff:
             messages.success(request, "Ya no eres administrador.")
             return redirect("contactos:listado")
-        messages.success(request, f"Se guardó el rol de {cuenta}.")
+        messages.success(request, f"Se guardó la cuenta {cuenta}.")
         return redirect("admin:cuentas_usuario_changelist")
 
     @method_decorator(sensitive_post_parameters())
@@ -218,6 +222,17 @@ class CuentaAdmin(UserAdmin):
 
 @admin.register(AuditoriaCuenta)
 class AuditoriaCuentaAdmin(SoloLectura):
-    list_display = ["created_at", "accion", "cuenta", "actor", "origen", "ip"]
+    list_display = ["created_at", "accion", "cuenta", "cambios", "actor", "origen", "ip"]
+    fields = list_display
     list_filter = ["accion", "origen"]
     list_select_related = ["cuenta", "actor"]
+
+    @admin.display(description="cambios")
+    def cambios(self, registro):
+        """Al editar, cada dato que cambió: "correo: anterior → nuevo"."""
+        antes, despues = registro.datos_antes or {}, registro.datos_despues or {}
+        return "; ".join(
+            f"{campo}: {antes[campo]} → {despues[campo]}"
+            for campo in antes
+            if antes[campo] != despues[campo]
+        )

@@ -28,9 +28,12 @@ class AdminCuentasTests(TestCase):
         datos = {"action": nombre, "_selected_action": [c.pk for c in cuentas]}
         return (cliente or self.client).post(LISTADO, datos, follow=True)
 
-    def cambiar_rol(self, cuenta, es_admin):
-        datos = {"is_staff": "on"} if es_admin else {}
+    def editar(self, cuenta, **cambios):
+        datos = {"email": cuenta.email, "first_name": "Rosa", "last_name": "Quispe", **cambios}
         return self.client.post(f"{LISTADO}{cuenta.pk}/change/", datos, follow=True)
+
+    def cambiar_rol(self, cuenta, es_admin):
+        return self.editar(cuenta, **({"is_staff": "on"} if es_admin else {}))
 
     # --- Alta ---
 
@@ -104,31 +107,63 @@ class AdminCuentasTests(TestCase):
 
     def test_dar_y_quitar_el_rol(self):
         cuenta = crear_usuario()
-        self.assertContains(self.cambiar_rol(cuenta, True), "Se guardó el rol de")
+        self.assertContains(self.cambiar_rol(cuenta, True), "Se guardó la cuenta")
         cuenta.refresh_from_db()
         self.assertTrue(cuenta.is_staff)
         self.cambiar_rol(cuenta, False)
         cuenta.refresh_from_db()
         self.assertFalse(cuenta.is_staff)
-        self.assertEqual(AuditoriaCuenta.objects.count(), 2)
+        acciones = AuditoriaCuenta.objects.filter(accion__endswith="_admin")
+        self.assertEqual(acciones.count(), 2)
 
     def test_quien_se_quita_el_rol_vuelve_a_contactos(self):
         crear_admin("otra@example.com")
         self.assertRedirects(self.cambiar_rol(self.admin, False), "/contactos/")
 
-    def test_al_editar_se_ignora_todo_lo_que_no_sea_el_rol(self):
-        cuenta = crear_usuario()
+    # --- Correo y nombre ---
+
+    def test_corregir_el_correo_y_el_nombre(self):
+        cuenta = crear_usuario(first_name="Rosa", last_name="Quispe")
+        cliente = Client()
+        cliente.force_login(cuenta)
+        pagina = self.editar(cuenta, email="Rosa.Quispe@Example.com", last_name="Quispe Díaz")
+        self.assertContains(pagina, "Se guardó la cuenta rosa.quispe@example.com.")
+        # Su sesión sigue abierta, y desde ahora entra con el correo nuevo.
+        self.assertEqual(cliente.get("/contactos/").status_code, 200)
+        datos = {"username": "rosa.quispe@example.com", "password": CONTRASENA}
+        self.assertEqual(Client().post("/entrar/", datos).url, "/contactos/")
+        datos["username"] = "usuario@example.com"
+        self.assertContains(Client().post("/entrar/", datos), "incorrectos")
+
+        auditoria = self.client.get("/admin/cuentas/auditoriacuenta/")
+        self.assertContains(auditoria, "correo: usuario@example.com → rosa.quispe@example.com")
+        self.assertContains(auditoria, "apellidos: Quispe → Quispe Díaz")
+
+    def test_editar_explica_los_errores_y_no_cambia_nada(self):
+        cuenta = crear_usuario(first_name="Rosa", last_name="Quispe")
+        for cambios, mensaje in [
+            ({"email": "ADMIN@example.com"}, "Ya existe una cuenta con este correo."),
+            ({"email": "sin-arroba"}, "correo electrónico válid"),
+            ({"first_name": " "}, "obligatorio"),
+        ]:
+            with self.subTest(cambios=cambios):
+                self.assertContains(self.editar(cuenta, **cambios), mensaje)
+        cuenta.refresh_from_db()
+        self.assertEqual((cuenta.email, cuenta.first_name), ("usuario@example.com", "Rosa"))
+        self.assertFalse(AuditoriaCuenta.objects.exists())
+
+    def test_si_se_rechaza_el_rol_tampoco_cambian_los_datos(self):
+        pagina = self.editar(self.admin, email="nuevo@example.com")
+        self.assertContains(pagina, "último administrador")
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.email, "admin@example.com")
+        self.assertFalse(AuditoriaCuenta.objects.exists())
+
+    def test_al_editar_se_ignora_el_estado_y_la_contrasena(self):
+        cuenta = crear_usuario(first_name="Rosa", last_name="Quispe")
         antes = Usuario.objects.filter(pk=cuenta.pk).values().get()
-        self.client.post(
-            f"{LISTADO}{cuenta.pk}/change/",
-            {
-                "email": "x@example.com",
-                "first_name": "X",
-                "estado": "inactivo",
-                "is_superuser": "on",
-                "password": "x",
-            },
-        )
+        pagina = self.editar(cuenta, estado="inactivo", is_superuser="on", password="x")
+        self.assertContains(pagina, "Se guardó")
         self.assertEqual(Usuario.objects.filter(pk=cuenta.pk).values().get(), antes)
 
     # --- Listado ---

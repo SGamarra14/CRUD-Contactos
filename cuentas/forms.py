@@ -43,18 +43,16 @@ class FormularioEntrar(AuthenticationForm):
         return self.cleaned_data
 
 
-ETIQUETAS = {"first_name": "Nombres", "last_name": "Apellidos", "is_staff": "Administrador"}
-AYUDAS = {"is_staff": "Puede gestionar cuentas, eliminar contactos y ver la auditoría."}
-
-
-class FormularioAlta(BaseUserCreationForm):
-    """Alta de cuentas. El formulario de Django ya pide la contraseña dos veces y la valida."""
+class DatosDeCuenta:
+    """Lo que comparten el alta y la edición de una cuenta."""
 
     class Meta:
         model = Usuario
         fields = ["email", "first_name", "last_name", "is_staff"]
-        labels = ETIQUETAS
-        help_texts = AYUDAS
+        labels = {"first_name": "Nombres", "last_name": "Apellidos", "is_staff": "Administrador"}
+        help_texts = {
+            "is_staff": "Puede gestionar cuentas, eliminar contactos y ver la auditoría."
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -66,12 +64,12 @@ class FormularioAlta(BaseUserCreationForm):
         return self.cleaned_data["email"].lower()
 
 
-class FormularioRol(forms.ModelForm):
-    class Meta:
-        model = Usuario
-        fields = ["is_staff"]
-        labels = ETIQUETAS
-        help_texts = AYUDAS
+class FormularioAlta(DatosDeCuenta, BaseUserCreationForm):
+    """El formulario de Django ya pide la contraseña dos veces y la valida."""
+
+
+class FormularioCuenta(DatosDeCuenta, forms.ModelForm):
+    pass
 
 
 class FormularioContrasena(AdminPasswordChangeForm):

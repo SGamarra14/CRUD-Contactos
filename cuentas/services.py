@@ -35,9 +35,15 @@ def _exigir_permiso(actor, origen):
         raise PermissionDenied
 
 
-def _registrar(cuenta, accion, *, actor, ip, origen):
+def _registrar(cuenta, accion, *, actor, ip, origen, antes=None, despues=None):
     AuditoriaCuenta.objects.create(
-        cuenta=cuenta, accion=accion, actor=actor, ip=ip, origen=origen
+        cuenta=cuenta,
+        accion=accion,
+        actor=actor,
+        ip=ip,
+        origen=origen,
+        datos_antes=antes,
+        datos_despues=despues,
     )
 
 
@@ -161,6 +167,39 @@ def _activar(cuenta):
     cuenta.bloqueado_at = None
     cuenta.intentos_fallidos = 0
     cuenta.save(update_fields=["estado", "bloqueado_at", "intentos_fallidos"])
+
+
+def _datos_editables(cuenta):
+    return {
+        "correo": cuenta.email,
+        "nombres": cuenta.first_name,
+        "apellidos": cuenta.last_name,
+    }
+
+
+@transaction.atomic
+def editar_cuenta(cuenta_id, *, correo, nombres, apellidos, actor, ip):
+    """Corrige el correo y el nombre. No cierra las sesiones: la persona es la misma."""
+    _exigir_permiso(actor, Origen.WEB)
+    cuenta, _ = _reservar(cuenta_id)
+    antes = _datos_editables(cuenta)
+    cuenta.email = correo.strip().lower()
+    cuenta.first_name = nombres.strip()
+    cuenta.last_name = apellidos.strip()
+    despues = _datos_editables(cuenta)
+    if despues == antes:
+        return
+    cuenta.full_clean()
+    cuenta.save(update_fields=["email", "first_name", "last_name"])
+    _registrar(
+        cuenta,
+        Accion.EDITAR,
+        actor=actor,
+        ip=ip,
+        origen=Origen.WEB,
+        antes=antes,
+        despues=despues,
+    )
 
 
 @transaction.atomic

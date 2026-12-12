@@ -129,8 +129,8 @@ Dependencias, todas aprobadas en el plan:
     (`update_session_auth_hash`, comprobado). FR-041 pide cerrarla: se cierra y se vuelve al inicio de sesión.
   - `is_staff` por sí solo no da permisos sobre los modelos. Los `ModelAdmin` conceden acceso a toda cuenta con
     `is_staff`; `is_superuser`, grupos y permisos no se usan ni se muestran.
-  - No se puede borrar cuentas; se desactivan. El correo y el nombre son de solo lectura después del alta,
-    porque la especificación no incluye editarlos.
+  - No se puede borrar cuentas; se desactivan. El correo y el nombre se pueden corregir (FR-054); como la
+    auditoría muestra el correo actual de la cuenta, al editar guarda también los valores anteriores.
 - **Último administrador**: antes de bloquear, desactivar o quitar el rol, el servicio bloquea las filas de los
   administradores activos y los cuenta. Dos peticiones cruzadas se ejecutan una después de la otra.
 - **Descartado**: pantallas propias (repetirían lo que ya trae el framework).

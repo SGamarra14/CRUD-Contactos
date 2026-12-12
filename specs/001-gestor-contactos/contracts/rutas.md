@@ -63,7 +63,7 @@ Si otra persona eliminó el contacto durante la edición, no guarda y avisa que 
 | `/admin/password_change/` | – | Deshabilitada |
 | `/admin/cuentas/usuario/` | admin | Listado con filtros por estado y rol, sin buscador. Acciones: bloquear, desbloquear, desactivar, reactivar |
 | `/admin/cuentas/usuario/add/` | admin | Alta: correo, nombre, rol y contraseña |
-| `/admin/cuentas/usuario/<id>/change/` | admin | Solo se puede cambiar el rol |
+| `/admin/cuentas/usuario/<id>/change/` | admin | Se pueden cambiar el correo, los nombres, los apellidos y el rol |
 | `/admin/cuentas/usuario/<id>/password/` | admin | Cambia la contraseña; si es la propia, cierra la sesión |
 | `/admin/cuentas/auditoriacuenta/` | admin | Solo lectura |
 | `/admin/contactos/auditoriacontacto/` | admin | Solo lectura |
