@@ -1,6 +1,7 @@
 # Contrato: rutas
 
-> **→ 003**: las rutas de contactos también se abren como ventanas, y cada teléfono lleva su país. Lo que cambia está en el
+> **→ 003**: las rutas de contactos y de usuarios también se abren como ventanas, los cambios de estado y de rol piden
+> confirmar, cada teléfono lleva su país, y la auditoría tiene su propia pantalla. Ver el
 > [contrato de la 003](../../003-rediseno-visual/contracts/rutas.md).
 
 Lo que cambia respecto a las [rutas de la 001](../../001-gestor-contactos/contracts/rutas.md). Siguen vigentes sus reglas

@@ -2,6 +2,9 @@
 
 > **Reemplazado por el [contrato de la 002](../../002-permisos-por-tipo/contracts/rutas.md)** en todo, salvo `/entrar/`, `/salir/`,
 > sus mensajes y "Errores al guardar". Se conserva como registro de la primera entrega.
+>
+> **→ 003**: en una ventana, los errores al guardar responden 422 en lugar de 200, y la foto elegida se conserva. Ver
+> [ventanas](../../003-rediseno-visual/contracts/ventanas.md).
 
 Toda ruta exige sesión salvo `/entrar/`. Sin sesión se redirige a `/entrar/?next=…`
 (sin `next` si la petición era un POST). Todo POST exige CSRF.

@@ -36,6 +36,38 @@ class RecursosExternosTests(SimpleTestCase):
         self.assertGreater(revisados, 2)
 
 
+class PlantillasTests(SimpleTestCase):
+    def test_ninguna_escribe_colores_ni_decide_permisos(self):
+        prohibido = {
+            "un color": r"#[0-9a-fA-F]{3,8}\b(?![\w-])|\brgba?\(|\bhsla?\(",
+            "un estilo propio": r"\sstyle=|<style",
+            # De la persona que mira. Que la cuenta mostrada sea de un administrador sí es un dato.
+            "un permiso": r"\buser\.(is_|has_|user_permissions)|\bperms\.",
+        }
+        self.assertGreater(len(PLANTILLAS), 40)
+        for ruta in PLANTILLAS:
+            for nombre, patron in prohibido.items():
+                with self.subTest(plantilla=ruta.name, contiene=nombre):
+                    texto = ruta.read_text("utf-8").replace("user.is_authenticated", "")
+                    self.assertNotRegex(texto, patron)
+
+    def test_toda_pantalla_con_sesion_usa_la_cabecera_comun(self):
+        """Salvo las que son un solo mensaje, cuyo título es el de la página."""
+        pantallas = 0
+        for ruta in PLANTILLAS:
+            texto = ruta.read_text("utf-8")
+            if not re.search(r'{% extends ("base\.html"|marco|"components/confirmacion)', texto):
+                continue
+            with self.subTest(plantilla=ruta.name):
+                pantallas += 1
+                if "{% block cabecera %}" in texto:
+                    self.assertIn("es_pagina=True", texto)
+                elif ruta.parent.name not in ("templates", "components"):
+                    self.assertRegex(texto, r"{% block encabezado %}.+{% endblock %}")
+                    self.assertNotIn("<h1", texto)
+        self.assertGreater(pantallas, 15)
+
+
 class ComponentesComunesTests(TestCase):
     """Con la petición, que los enlaces de la paginación necesitan para conservar los filtros."""
 

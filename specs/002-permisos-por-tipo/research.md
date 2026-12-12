@@ -85,6 +85,9 @@ La numeración continúa la de la [001](../001-gestor-contactos/research.md), qu
 
 ## R23. Qué pasa con `/admin/`
 
+> → 003: las auditorías tienen ahora su propia pantalla, y el menú la enlaza. `/admin/` las conserva como panel técnico
+> ([R33](../003-rediseno-visual/research.md)).
+
 - **Decisión**: se retira la gestión de cuentas (`CuentaAdmin`), que pasa a pantallas propias en `/usuarios/`. El admin
   queda solo para consultar las tres auditorías, en solo lectura y solo para administradores.
 - **Por qué**: FR-082 pide un único lugar para gestionar cuentas. Para las auditorías, el admin ya ofrece listado,
