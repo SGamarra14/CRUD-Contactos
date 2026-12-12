@@ -7,6 +7,7 @@ from django.contrib.auth.forms import (
 from django.core.exceptions import ValidationError
 
 from config.ip import obtener_ip
+from contactos.forms import ConEstilo
 from contactos.permisos import CODIGOS, Accion, codigo
 from contactos.validadores import Tipo
 from cuentas import services
@@ -66,7 +67,7 @@ class DatosDeCuenta:
         return self.cleaned_data["email"].lower()
 
 
-class FormularioAlta(DatosDeCuenta, BaseUserCreationForm):
+class FormularioAlta(ConEstilo, DatosDeCuenta, BaseUserCreationForm):
     """El formulario de Django ya pide la contraseña dos veces y la valida."""
 
 
@@ -76,6 +77,13 @@ class FormularioCuenta(DatosDeCuenta, forms.ModelForm):
             **DatosDeCuenta.Meta.help_texts,
             "email": "Al cambiar el correo o el nombre se cierran las sesiones de esta cuenta.",
         }
+
+
+class FormularioEdicion(ConEstilo, DatosDeCuenta, forms.ModelForm):
+    """Solo el correo y el nombre: el rol y el estado se cambian con sus propias acciones."""
+
+    class Meta(DatosDeCuenta.Meta):
+        fields = ["email", "first_name", "last_name"]
 
 
 class FormularioContrasena(AdminPasswordChangeForm):

@@ -5,6 +5,7 @@
     <h1 class="h3 mb-0">{{ cuenta.get_full_name|default:cuenta.email }}</h1>
     <div class="d-flex gap-2">
       <a class="btn btn-primary" href="{% url 'usuario_permisos' cuenta.pk %}">Permisos</a>
+      <a class="btn btn-outline-secondary" href="{% url 'usuario_editar' cuenta.pk %}">Editar</a>
       <a class="btn btn-outline-secondary" href="{% url 'usuarios' %}">Volver al listado</a>
     </div>
   </div>

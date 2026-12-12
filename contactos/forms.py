@@ -13,8 +13,13 @@ class ConEstilo:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for campo in self.fields.values():
-            es_lista = isinstance(campo.widget, forms.Select)
-            campo.widget.attrs["class"] = "form-select" if es_lista else "form-control"
+            campo.widget.attrs["class"] = self._clase(campo.widget)
+
+    @staticmethod
+    def _clase(control):
+        if isinstance(control, forms.CheckboxInput):
+            return "form-check-input"
+        return "form-select" if isinstance(control, forms.Select) else "form-control"
 
 
 class ContactoForm(ConEstilo, forms.ModelForm):

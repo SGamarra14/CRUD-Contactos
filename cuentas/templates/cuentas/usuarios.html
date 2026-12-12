@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block titulo %}Usuarios{% endblock %}
 {% block contenido %}
-  <h1 class="h3 mb-3">Usuarios</h1>
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Usuarios</h1>
+    <a class="btn btn-primary" href="{% url 'usuario_nuevo' %}">Nuevo usuario</a>
+  </div>
   <div class="table-responsive bg-white border rounded">
     <table class="table table-hover align-middle mb-0">
       <thead>
