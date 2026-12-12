@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Historial de {{ contacto }}{% endblock %}
+{% block contenido %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Historial de {{ contacto }}</h1>
+    {% if contacto.deleted_at %}
+      <a class="btn btn-outline-secondary" href="{% url 'contactos:eliminados' %}">Volver a eliminados</a>
+    {% else %}
+      <a class="btn btn-outline-secondary" href="{% url 'contactos:ficha' contacto.pk %}">Volver a la ficha</a>
+    {% endif %}
+  </div>
+  {% for registro, filas in registros %}
+    <section class="bg-white border rounded p-3 mb-3">
+      <h2 class="h5">{{ registro.get_accion_display }}</h2>
+      <p class="text-secondary small">
+        {{ registro.created_at|date:"d/m/Y H:i:s" }} (hora de Lima), por {{ registro.usuario }} desde {{ registro.ip }}
+      </p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th scope="col">Dato</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
+          <tbody>
+            {% for fila in filas %}
+              <tr{% if fila.cambio %} class="table-warning"{% endif %}>
+                <th scope="row">{{ fila.etiqueta }}{% if fila.cambio %}<span class="visually-hidden"> (cambió)</span>{% endif %}</th>
+                <td class="text-break">{% for valor in fila.antes %}<div>{{ valor }}</div>{% endfor %}</td>
+                <td class="text-break">{% for valor in fila.despues %}<div>{{ valor }}</div>{% endfor %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% empty %}
+    <p>Este contacto no tiene cambios registrados.</p>
+  {% endfor %}
+{% endblock %}

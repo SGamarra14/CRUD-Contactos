@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Contactos eliminados{% endblock %}
+{% block contenido %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Contactos eliminados</h1>
+    <a class="btn btn-outline-secondary" href="{% url 'contactos:listado' %}">Volver al listado</a>
+  </div>
+  {% if pagina.object_list %}
+    <div class="table-responsive bg-white border rounded">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Contacto</th>
+            <th scope="col">Documento</th>
+            <th scope="col">Eliminado</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for contacto in pagina %}
+            <tr>
+              <td>
+                {{ contacto.apellidos }}, {{ contacto.nombres }}
+                {% if contacto.razon_social %}<div class="text-secondary small">{{ contacto.razon_social }}</div>{% endif %}
+              </td>
+              <td>{{ contacto.get_tipo_documento_display }} {{ contacto.numero_documento }}</td>
+              <td>{{ contacto.deleted_at|date:"d/m/Y H:i" }}<div class="text-secondary small">{{ contacto.updated_by }}</div></td>
+              <td class="text-end">
+                <a class="btn btn-outline-secondary btn-sm" href="{% url 'contactos:historial' contacto.pk %}">Historial</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "contactos/_paginacion.html" %}
+  {% else %}
+    <p>No hay contactos eliminados.</p>
+  {% endif %}
+{% endblock %}

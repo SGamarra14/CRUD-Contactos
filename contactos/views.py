@@ -1,5 +1,5 @@
 """Vistas delgadas: reciben la petición, llaman al servicio y eligen la respuesta."""
-from functools import partial
+from functools import partial, wraps
 
 from django.contrib import messages
 from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
@@ -17,11 +17,22 @@ from contactos.forms import (
     CorreoFormSet,
     TelefonoFormSet,
 )
+from contactos.historial import filas_de
 from contactos.models import Contacto
 from contactos.validadores import TipoDocumento, clave_documento
 
 CONTACTOS_POR_PAGINA = 20
 TEXTO_BUSCADO = "texto_buscado"
+
+
+def solo_administradores(vista):
+    @wraps(vista)
+    def con_permiso(request, *args, **kwargs):
+        if not request.user.is_staff:
+            raise PermissionDenied
+        return vista(request, *args, **kwargs)
+
+    return con_permiso
 
 
 @require_GET
@@ -149,10 +160,9 @@ def editar(request, contacto_id):
     )
 
 
+@solo_administradores
 @require_http_methods(["GET", "POST"])
 def eliminar(request, contacto_id):
-    if not request.user.is_staff:
-        raise PermissionDenied
     if request.method == "GET":
         contacto = get_object_or_404(Contacto, pk=contacto_id)
         return render(request, "contactos/eliminar.html", {"contacto": contacto})
@@ -162,6 +172,27 @@ def eliminar(request, contacto_id):
         return _ya_no_disponible(request)
     messages.success(request, "Contacto eliminado.")
     return redirect("contactos:listado")
+
+
+@solo_administradores
+@require_GET
+def historial(request, contacto_id):
+    contacto = get_object_or_404(Contacto.todos, pk=contacto_id)
+    registros = contacto.auditoria.select_related("usuario")
+    contexto = {"contacto": contacto, "registros": [(r, filas_de(r)) for r in registros]}
+    return render(request, "contactos/historial.html", contexto)
+
+
+@solo_administradores
+@require_GET
+def eliminados(request):
+    contactos = (
+        Contacto.todos.filter(deleted_at__isnull=False)
+        .select_related("updated_by")
+        .order_by("-deleted_at", "-id")
+    )
+    pagina = Paginator(contactos, CONTACTOS_POR_PAGINA).get_page(request.GET.get("pagina"))
+    return render(request, "contactos/eliminados.html", {"pagina": pagina})
 
 
 @require_POST

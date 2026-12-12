@@ -158,7 +158,7 @@ comprobar que un usuario normal no puede hacerlo
 **Independent Test**: crear, editar y eliminar un contacto; ver su historial y restaurarlo como administrador, y
 comprobar que un usuario normal no puede
 
-- [ ] T040 [US5] Crear la vista de historial en `contactos/views.py` y `contactos/templates/contactos/historial.html`, con el estado antes y después y la hora de Lima; pruebas en `contactos/tests/test_historial.py` (FR-044, FR-047, FR-049)
+- [X] T040 [US5] Crear la vista de historial en `contactos/views.py` y `contactos/templates/contactos/historial.html`, con el estado antes y después y la hora de Lima; pruebas en `contactos/tests/test_historial.py` (FR-044, FR-047, FR-049)
 - [ ] T041 [US5] Implementar `restaurar_contacto` en `contactos/services.py`, y las vistas y plantillas de eliminados y restauración; probar en `contactos/tests/test_restaurar.py` los datos completos, el documento repetido con y sin confirmación, y los permisos (FR-047, FR-048, SC-007)
 - [ ] T042 [P] [US5] Mostrar `AuditoriaContacto` en solo lectura en `contactos/admin.py`; pruebas en `contactos/tests/test_admin_auditoria.py` (FR-046, FR-047)
 
