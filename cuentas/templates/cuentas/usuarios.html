@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+  <h1 class="h3 mb-3">Usuarios</h1>
+  <div class="table-responsive bg-white border rounded">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Nombre</th>
+          <th scope="col">Correo</th>
+          <th scope="col">Rol</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Permisos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cuenta in pagina %}
+          <tr>
+            <td>{{ cuenta.get_full_name }}</td>
+            <td><a href="{% url 'usuario' cuenta.pk %}">{{ cuenta.email }}</a></td>
+            <td>{{ cuenta.rol }}</td>
+            <td>{{ cuenta.get_estado_display }}</td>
+            <td>{{ cuenta.permisos_en_palabras }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_paginacion.html" with nombre="cuenta" %}
+{% endblock %}

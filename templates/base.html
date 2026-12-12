@@ -13,10 +13,13 @@
         <a class="navbar-brand" href="{% url 'contactos:inicio' %}">Gestor de contactos</a>
         <div class="d-flex gap-3 me-auto">
           {% for tipo in tableros %}<a href="{% url 'contactos:tablero' tipo %}">{{ tipo.plural }}</a>{% endfor %}
+          {% if user.is_staff %}
+            <a href="{% url 'usuarios' %}">Usuarios</a>
+            <a href="{% url 'admin:index' %}">Auditoría</a>
+          {% endif %}
         </div>
         <form class="d-flex align-items-center gap-3" method="post" action="{% url 'salir' %}">
           {% csrf_token %}
-          {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administración</a>{% endif %}
           <span class="text-secondary small">{{ user.get_full_name|default:user.email }}</span>
           <button class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
         </form>

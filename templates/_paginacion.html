@@ -1,6 +1,6 @@
 <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Páginas">
   <span class="text-secondary small">
-    {{ pagina.paginator.count }} contacto{{ pagina.paginator.count|pluralize }}, página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
+    {{ pagina.paginator.count }} {{ nombre|default:"contacto" }}{{ pagina.paginator.count|pluralize }}, página {{ pagina.number }} de {{ pagina.paginator.num_pages }}
   </span>
   <span>
     {% if pagina.has_previous %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}{{ cuenta }}{% endblock %}
+{% block contenido %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ cuenta.get_full_name|default:cuenta.email }}</h1>
+    <div class="d-flex gap-2">
+      <a class="btn btn-primary" href="{% url 'usuario_permisos' cuenta.pk %}">Permisos</a>
+      <a class="btn btn-outline-secondary" href="{% url 'usuarios' %}">Volver al listado</a>
+    </div>
+  </div>
+  <dl class="row bg-white border rounded p-3 mx-0">
+    <dt class="col-sm-3">Correo</dt><dd class="col-sm-9">{{ cuenta.email }}</dd>
+    <dt class="col-sm-3">Rol</dt><dd class="col-sm-9">{{ cuenta.rol }}</dd>
+    <dt class="col-sm-3">Permisos</dt><dd class="col-sm-9">{{ cuenta.permisos_en_palabras }}</dd>
+    <dt class="col-sm-3">Estado</dt>
+    <dd class="col-sm-9">
+      {{ cuenta.get_estado_display }}{% if cuenta.bloqueado_at %} desde el {{ cuenta.bloqueado_at|date:"d/m/Y H:i" }}{% endif %}
+    </dd>
+    <dt class="col-sm-3">Intentos fallidos</dt><dd class="col-sm-9">{{ cuenta.intentos_fallidos }}</dd>
+    <dt class="col-sm-3">Último ingreso</dt><dd class="col-sm-9">{{ cuenta.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</dd>
+    <dt class="col-sm-3">Contraseña</dt>
+    <dd class="col-sm-9">
+      Cambiada el {{ cuenta.password_cambiado_at|date:"d/m/Y H:i" }}{% if cuenta.password_cambiado_por %} por {{ cuenta.password_cambiado_por }}{% endif %}
+    </dd>
+  </dl>
+  <p>
+    Auditoría:
+    <a href="{% url 'admin:cuentas_auditoriacuenta_changelist' %}?cuenta__id__exact={{ cuenta.pk }}">cambios de esta cuenta</a>,
+    <a href="{% url 'admin:cuentas_auditoriapermisos_changelist' %}?cuenta__id__exact={{ cuenta.pk }}">cambios de sus permisos</a>
+  </p>
+{% endblock %}

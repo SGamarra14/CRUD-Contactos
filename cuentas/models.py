@@ -6,7 +6,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
-from contactos.permisos import CODIGOS
+from contactos.permisos import CODIGOS, describir
 
 
 class UsuarioManager(BaseUserManager):
@@ -75,6 +75,17 @@ class Usuario(AbstractUser):
                 | (~Q(estado="bloqueado") & Q(bloqueado_at__isnull=True)),
             ),
         ]
+
+    @property
+    def rol(self):
+        return "Administrador" if self.is_staff else "Usuario"
+
+    @property
+    def permisos_en_palabras(self):
+        if self.is_staff:
+            return "Todos"
+        # Sin otra consulta si el listado ya los trajo.
+        return describir([permiso.codename for permiso in self.user_permissions.all()])
 
     def save(self, *args, update_fields=None, **kwargs):
         # Django usa is_active para aceptar o rechazar sesiones; siempre se deriva del estado.

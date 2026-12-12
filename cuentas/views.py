@@ -4,14 +4,17 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from config.ip import obtener_ip
 from contactos.permisos import es_admin
 from cuentas import services
 from cuentas.forms import FormularioEntrar, FormularioPermisos
 from cuentas.models import Usuario
+
+CUENTAS_POR_PAGINA = 20
 
 
 class Entrar(LoginView):
@@ -30,6 +33,21 @@ def solo_administradores(vista):
         return vista(request, *args, **kwargs)
 
     return con_permiso
+
+
+@solo_administradores
+@require_GET
+def usuarios(request):
+    cuentas = Usuario.objects.prefetch_related("user_permissions")
+    pagina = Paginator(cuentas, CUENTAS_POR_PAGINA).get_page(request.GET.get("pagina"))
+    return render(request, "cuentas/usuarios.html", {"pagina": pagina})
+
+
+@solo_administradores
+@require_GET
+def usuario(request, cuenta_id):
+    cuenta = get_object_or_404(Usuario, pk=cuenta_id)
+    return render(request, "cuentas/usuario.html", {"cuenta": cuenta})
 
 
 @solo_administradores
