@@ -7,7 +7,9 @@ o lanzan ValidationError con un mensaje para la persona.
 import re
 import unicodedata
 
+import phonenumbers
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import models
 
 
@@ -107,3 +109,37 @@ def documentos_equivalentes(tipo_documento, numero):
     elif tipo_documento == TipoDocumento.RUC and numero.startswith("10"):
         equivalentes.append((TipoDocumento.DNI, numero[2:10]))
     return equivalentes
+
+
+# --- Teléfonos y correos ---------------------------------------------------------------------
+
+
+class TipoTelefono(models.TextChoices):
+    MOVIL = "movil", "Móvil"
+    FIJO = "fijo", "Fijo"
+
+
+def limpiar_telefono(texto):
+    """Devuelve (número en formato E.164, código de país). Sin "+", se asume Perú."""
+    invalido = ValidationError("El número no existe en el plan telefónico de su país.")
+    try:
+        numero = phonenumbers.parse(texto, "PE")
+    except phonenumbers.NumberParseException:
+        raise invalido from None
+    if numero.extension:
+        # El formato internacional no admite anexos: guardarlo sin avisar perdería el dato.
+        raise ValidationError("Escribe el número sin el anexo.")
+    # La librería convierte letras en dígitos ("1-800-FLOWERS"); aquí son un error al escribir.
+    if any(letra.isalpha() for letra in texto) or not phonenumbers.is_valid_number(numero):
+        raise invalido
+    pais = phonenumbers.region_code_for_number(numero)
+    if pais is None or len(pais) != 2:
+        # Por ejemplo, los +800 internacionales, que no pertenecen a ningún país.
+        raise ValidationError("El número no pertenece a ningún país.")
+    return phonenumbers.format_number(numero, phonenumbers.PhoneNumberFormat.E164), pais
+
+
+def limpiar_correo(texto):
+    correo = texto.strip().lower()
+    validate_email(correo)
+    return correo
