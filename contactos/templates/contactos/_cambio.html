@@ -1,4 +1,7 @@
-{# Los datos de un contacto antes y después de un cambio. En pantallas pequeñas, uno debajo del otro. #}
+{% comment %}
+Los datos antes y después de un cambio. En pantallas pequeñas, uno debajo del otro.
+Solo los cambios de un contacto tienen foto.
+{% endcomment %}
 {% if entrada.registro.foto_borrada %}
   <p class="mb-0">Se borró una foto anterior. Los datos del contacto no cambiaron.</p>
 {% else %}
@@ -12,7 +15,7 @@
           <td>{% for valor in fila.despues %}<div>{{ valor }}</div>{% endfor %}</td>
         </tr>
       {% endfor %}
-      <tr{% if entrada.cambio_la_foto %} class="cambio"{% endif %}>
+      {% if entrada.foto_despues %}<tr{% if entrada.cambio_la_foto %} class="cambio"{% endif %}>
         <th scope="row">Foto{% if entrada.cambio_la_foto %}{% include "components/cambio.html" %}{% endif %}</th>
         {% if entrada.cambio_la_foto %}
           <td>{% include "contactos/_foto_del_historial.html" with foto=entrada.foto_antes momento="anterior" %}</td>
@@ -20,7 +23,7 @@
         {% else %}
           <td colspan="2">Sin cambios</td>
         {% endif %}
-      </tr>
+      </tr>{% endif %}
     </tbody>
   </table>
 {% endif %}

@@ -3,7 +3,7 @@
 {% elif foto %}
   {% url 'contactos:foto_del_historial' contacto.pk foto.id as ruta %}
   <a href="{{ ruta }}" target="_blank" rel="noopener"><img class="foto-historial" src="{{ ruta }}" alt="Foto {{ momento }}" loading="lazy"></a>
-  {% if foto.se_puede_borrar %}
+  {% if foto.se_puede_borrar and not solo_lectura %}
     <div><a class="link-danger small" hx-boost="false" href="{% url 'contactos:borrar_foto' contacto.pk foto.id %}">Borrar definitivamente</a></div>
   {% endif %}
 {% endif %}

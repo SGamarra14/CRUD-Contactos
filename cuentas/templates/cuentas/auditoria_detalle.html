@@ -1,0 +1,23 @@
+{% extends marco %}
+{% load componentes %}
+{% block titulo %}Detalle del cambio{% endblock %}
+{% block encabezado %}Detalle del cambio{% endblock %}
+{% block cuerpo %}
+  <div class="modal-body">
+    <dl class="datagrid mb-4">
+      <div><dt class="datagrid-title">Acción</dt><dd class="datagrid-content">{% badge_accion registro.accion registro.accion_texto %}</dd></div>
+      <div><dt class="datagrid-title">Afectado</dt><dd class="datagrid-content">{% include "cuentas/_quien.html" with nombre=registro.afectado detalle=registro.afectado_detalle %}</dd></div>
+      <div><dt class="datagrid-title">Hecho por</dt><dd class="datagrid-content">{% include "cuentas/_quien.html" with nombre=registro.autor detalle=registro.autor_detalle %}</dd></div>
+      <div><dt class="datagrid-title">Fecha (hora de Lima)</dt><dd class="datagrid-content">{{ registro.fecha|date:"d/m/Y H:i:s" }}</dd></div>
+      <div><dt class="datagrid-title">IP</dt><dd class="datagrid-content">{{ registro.ip }}</dd></div>
+    </dl>
+    {% if entrada %}{% include "contactos/_cambio.html" with solo_lectura=True %}{% else %}<p class="mb-0">{{ consecuencia }}</p>{% endif %}
+  </div>
+  <div class="modal-footer">
+    {% if contacto %}
+      {% url 'contactos:historial' contacto.pk as ruta %}
+      {% accion "administrar" contacto.tipo ruta "Historial del contacto" "history" destino="pagina" %}
+    {% endif %}
+    <a class="btn btn-primary" data-cancelar hx-boost="false" href="{% url 'auditoria' pestana %}">Cerrar</a>
+  </div>
+{% endblock %}

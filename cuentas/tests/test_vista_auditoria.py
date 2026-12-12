@@ -6,8 +6,16 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
 from contactos import services as contactos
-from contactos.tests.utiles import datos_de_contacto, fotos_en_memoria
+from contactos.historial import fotos_de
+from contactos.tests.utiles import (
+    bytes_de_imagen,
+    datos_de_contacto,
+    datos_editados,
+    foto,
+    fotos_en_memoria,
+)
 from cuentas import services
+from cuentas.models import AuditoriaCuenta, AuditoriaPermisos
 from cuentas.tests.utiles import crear_admin, crear_usuario
 
 IP = "198.51.100.9"
@@ -115,3 +123,82 @@ class ListadoDeAuditoriaTests(TestCase):
         for ruta in ("/auditoria/", "/auditoria/contactos/", "/auditoria/otra/"):
             with self.subTest(ruta=ruta):
                 self.assertEqual(self.client.get(ruta).status_code, 403)
+
+
+@fotos_en_memoria
+class DetalleDeAuditoriaTests(TestCase):
+    def setUp(self):
+        self.admin = crear_admin(first_name="Ana", last_name="Díaz")
+        self.cuenta = crear_usuario(first_name="Rosa", last_name="Quispe")
+        self.contexto = {"actor": self.admin, "ip": IP}
+        self.client.force_login(self.admin)
+
+    def abrir(self, pestana, **opciones):
+        """El detalle del cambio más reciente, por el enlace que ofrece el listado."""
+        registro = self.client.get(f"/auditoria/{pestana}/").context["registros"][0]
+        return self.client.get(f"/auditoria/{pestana}/{registro.id}/", **opciones)
+
+    def test_el_listado_lo_abre_en_una_ventana_y_tambien_es_una_pagina(self):
+        services.asignar_permisos(self.cuenta.pk, ["ver_cliente"], **self.contexto)
+        registro = AuditoriaPermisos.objects.get()
+        ruta = f"/auditoria/permisos/{registro.pk}/"
+        self.assertContains(self.client.get("/auditoria/permisos/"), f'href="{ruta}"')
+        self.assertNotContains(self.client.get(ruta, headers={"HX-Request": "true"}), "<html")
+        self.assertContains(self.client.get(ruta), "<html")
+
+    def test_un_cambio_de_permisos_marca_solo_el_tipo_que_cambio(self):
+        services.asignar_permisos(self.cuenta.pk, ["ver_cliente"], **self.contexto)
+        pagina = self.abrir("permisos")
+        for texto in ("Ana Díaz", "admin@example.com", "Rosa Quispe", IP, "<div>Ninguno</div>"):
+            with self.subTest(texto=texto):
+                self.assertContains(pagina, texto)
+        # Con fondo, icono y texto.
+        self.assertContains(pagina, '<tr class="cambio">', count=1)
+        self.assertContains(pagina, "ti-pencil")
+        self.assertContains(pagina, "Cambió", count=1)
+        self.assertNotContains(pagina, ">Foto")
+
+    def test_una_edicion_de_cuenta_compara_y_las_demas_acciones_se_explican(self):
+        services.editar_cuenta(
+            self.cuenta.pk,
+            correo="rosa@example.com",
+            nombres="Rosa",
+            apellidos="Quispe",
+            **self.contexto,
+        )
+        pagina = self.abrir("cuentas")
+        self.assertContains(pagina, "<div>usuario@example.com</div>")
+        self.assertContains(pagina, "<div>rosa@example.com</div>")
+        self.assertContains(pagina, '<tr class="cambio">', count=1)
+        services.bloquear(self.cuenta.pk, **self.contexto)
+        pagina = self.abrir("cuentas")
+        self.assertContains(pagina, "La cuenta pasó a estar bloqueada")
+        self.assertNotContains(pagina, "Antes")
+
+    def test_un_contacto_muestra_la_foto_cambiada_y_la_borrada(self):
+        quien = {"usuario": self.admin, "ip": IP}
+        contacto = contactos.crear_contacto(**datos_de_contacto(), **quien)
+        nueva = foto(bytes_de_imagen("PNG"), "nueva.png")
+        contactos.editar_contacto(contacto.pk, **datos_editados(foto=nueva), **quien)
+        pagina = self.abrir("contactos")
+        self.assertContains(pagina, "Foto anterior")
+        self.assertContains(pagina, "Foto nueva")
+        self.assertContains(pagina, f'href="/contactos/{contacto.pk}/historial/"')
+        # Es solo de lectura: la foto anterior se borra desde el historial del contacto.
+        self.assertNotContains(pagina, "Borrar definitivamente")
+        contacto.refresh_from_db()
+        (anterior,) = [f for f in fotos_de(contacto).values() if not f.es_actual]
+        contactos.borrar_foto_anterior(contacto.pk, anterior.id, **quien)
+        self.assertContains(self.abrir("contactos"), "Se borró una foto anterior.")
+
+    def test_lo_que_no_existe_responde_404_y_sin_ser_administrador_403(self):
+        services.bloquear(self.cuenta.pk, **self.contexto)
+        registro = AuditoriaCuenta.objects.get()
+        # Cada registro solo se abre en su pestaña.
+        for ruta in (f"otra/{registro.pk}", f"permisos/{registro.pk}", "cuentas/999999"):
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self.client.get(f"/auditoria/{ruta}/").status_code, 404)
+        self.client.force_login(crear_usuario("luz@example.com"))
+        for ruta in (f"cuentas/{registro.pk}", "cuentas/999999"):
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self.client.get(f"/auditoria/{ruta}/").status_code, 403)

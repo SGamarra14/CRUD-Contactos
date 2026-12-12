@@ -53,6 +53,7 @@ DE_ADMINISTRADOR = {
     "/usuarios/<int:cuenta_id>/quitar-admin/",
     "/auditoria/",
     "/auditoria/<str:pestana>/",
+    "/auditoria/<str:pestana>/<int:registro_id>/",
 }
 PROPIAS = (
     PARA_CUALQUIER_CUENTA | SEGUN_PERMISO | DE_ADMINISTRADOR_SOBRE_UN_CONTACTO | DE_ADMINISTRADOR
@@ -102,6 +103,7 @@ class AccesoGlobalTests(TestCase):
             "cuenta_id": self.con_todos.pk,
             "nombre": "bloquear",
             "pestana": "contactos",
+            "registro_id": contacto.auditoria.get().pk,
             "content_type_id": 1,
         }
 

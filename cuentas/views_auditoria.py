@@ -4,6 +4,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
 
+from config.ventanas import mostrar
 from cuentas import auditoria
 from cuentas.auditoria import Pestana
 from cuentas.forms import FiltrosAuditoria
@@ -50,3 +51,13 @@ def listado(request, pestana):
         "registros": [auditoria.resumir(pestana, registro) for registro in pagina],
     }
     return render(request, "cuentas/auditoria.html", contexto)
+
+
+@solo_administradores
+@require_GET
+def detalle(request, pestana, registro_id):
+    pestana = _pestana(pestana)
+    contexto = auditoria.detalle(request.user, pestana, registro_id)
+    if contexto is None:
+        raise Http404
+    return mostrar(request, "cuentas/auditoria_detalle.html", {**contexto, "pestana": pestana})

@@ -45,7 +45,12 @@
               <td data-label="Acción">{% badge_accion registro.accion registro.accion_texto %}</td>
               <td data-label="Afectado" class="celda-larga">{% include "cuentas/_quien.html" with nombre=registro.afectado detalle=registro.afectado_detalle %}</td>
               <td data-label="IP" class="text-nowrap">{{ registro.ip }}</td>
-              <td></td>
+              <td>
+                <div class="acciones">
+                  {% url 'auditoria_detalle' pestana registro.id as ruta %}
+                  {% accion "administrar" "" ruta "Ver detalle" "eye" solo_icono=True destino="ventana" %}
+                </div>
+              </td>
             </tr>
           {% endfor %}
         </tbody>

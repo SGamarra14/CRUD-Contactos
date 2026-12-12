@@ -30,4 +30,9 @@ urlpatterns = [
     ],
     path("auditoria/", views_auditoria.inicio, name="auditoria_inicio"),
     path("auditoria/<str:pestana>/", views_auditoria.listado, name="auditoria"),
+    path(
+        "auditoria/<str:pestana>/<int:registro_id>/",
+        views_auditoria.detalle,
+        name="auditoria_detalle",
+    ),
 ]
