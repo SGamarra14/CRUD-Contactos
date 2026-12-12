@@ -346,11 +346,17 @@
   border-top: 1px solid var(--gc-borde);
 }
 
+/* Flotante: si no, el navegador pone el título sobre el borde que separa las secciones. */
 .seccion legend {
-  float: none;
+  float: left;
+  width: 100%;
   margin-bottom: 0.75rem;
   font-size: 1rem;
   font-weight: 600;
+}
+
+.seccion > :not(legend) {
+  clear: both;
 }
 
 .fila {
