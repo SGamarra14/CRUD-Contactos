@@ -2,7 +2,7 @@
 from functools import partial
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -129,6 +129,21 @@ def editar(request, contacto_id):
         mensaje="Cambios guardados.",
         contacto=contacto,
     )
+
+
+@require_http_methods(["GET", "POST"])
+def eliminar(request, contacto_id):
+    if not request.user.is_staff:
+        raise PermissionDenied
+    if request.method == "GET":
+        contacto = get_object_or_404(Contacto, pk=contacto_id)
+        return render(request, "contactos/eliminar.html", {"contacto": contacto})
+    try:
+        services.eliminar_contacto(contacto_id, usuario=request.user, ip=obtener_ip(request))
+    except services.ContactoNoDisponible:
+        return _ya_no_disponible(request)
+    messages.success(request, "Contacto eliminado.")
+    return redirect("contactos:listado")
 
 
 @require_POST

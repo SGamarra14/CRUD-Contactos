@@ -11,4 +11,5 @@ urlpatterns = [
     path("<int:contacto_id>/", views.ficha, name="ficha"),
     path("<int:contacto_id>/foto/", views.foto, name="foto"),
     path("<int:contacto_id>/editar/", views.editar, name="editar"),
+    path("<int:contacto_id>/eliminar/", views.eliminar, name="eliminar"),
 ]

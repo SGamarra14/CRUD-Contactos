@@ -5,6 +5,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 
 from contactos import validadores
 from contactos.models import AuditoriaContacto, Contacto, ruta_de_foto
@@ -229,3 +230,18 @@ def editar_contacto(
         _guardar_medios(contacto, telefonos, correos)
         _registrar(contacto, Accion.EDITAR, antes=antes, usuario=usuario, ip=ip)
     return contacto
+
+
+def eliminar_contacto(contacto_id, *, usuario, ip):
+    """Oculta el contacto sin borrar sus datos. Solo para administradores."""
+    _exigir_cuenta_activa(usuario)
+    if not usuario.is_staff:
+        raise PermissionDenied
+
+    with transaction.atomic():
+        contacto = _reservar(contacto_id)
+        antes = estado_completo(contacto)
+        contacto.deleted_at = timezone.now()
+        contacto.updated_by = usuario
+        contacto.save()
+        _registrar(contacto, Accion.ELIMINAR, antes=antes, usuario=usuario, ip=ip)

@@ -5,6 +5,9 @@
     <h1 class="h3 mb-0">{{ contacto }}</h1>
     <div class="d-flex gap-2">
       <a class="btn btn-primary" href="{% url 'contactos:editar' contacto.pk %}">Editar</a>
+      {% if user.is_staff %}
+        <a class="btn btn-outline-danger" href="{% url 'contactos:eliminar' contacto.pk %}">Eliminar</a>
+      {% endif %}
       <a class="btn btn-outline-secondary" href="{% url 'contactos:listado' %}">Volver al listado</a>
     </div>
   </div>
