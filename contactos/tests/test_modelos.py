@@ -63,6 +63,26 @@ class ContactoTests(PruebaDeRestricciones):
         for tipo in ("otro", "ambos"):
             self.assertContactoRechazado("contacto_tipo_valido", tipo=tipo)
 
+    def test_el_tipo_no_cambia_nunca(self):
+        for tipo, otro in (("cliente", "proveedor"), ("proveedor", "cliente")):
+            contacto = guardar_contacto(self.usuario, tipo=tipo)
+            vigente = Contacto.todos.filter(pk=contacto.pk)
+            self.assertRechazado("contacto_tipo_fijo", vigente.update, tipo=otro)
+            contacto.tipo = otro
+            self.assertRechazado("contacto_tipo_fijo", contacto.save)
+            # Tampoco el de uno eliminado.
+            vigente.update(deleted_at=timezone.now())
+            self.assertRechazado("contacto_tipo_fijo", vigente.update, tipo=otro)
+            self.assertEqual(vigente.get().tipo, tipo)
+
+    def test_guardar_sin_tocar_el_tipo_funciona(self):
+        contacto = guardar_contacto(self.usuario)
+        contacto.nombres = "Ana"
+        contacto.save()
+        Contacto.objects.filter(pk=contacto.pk).update(apellidos="Díaz", tipo="cliente")
+        contacto.refresh_from_db()
+        self.assertEqual(str(contacto), "Ana Díaz")
+
     def test_rechaza_un_dni_con_formato_incorrecto(self):
         for dni in ("", "1234567", "1234567a", "١٢٣٤٥٦٧٨"):
             self.assertContactoRechazado("contacto_dni_valido", dni=dni)
