@@ -1,4 +1,6 @@
 """Administración de cuentas. Todo cambio pasa por `cuentas.services`, que valida y audita."""
+from urllib.parse import urlencode
+
 from django.contrib import admin, messages
 from django.contrib.admin.utils import unquote
 from django.contrib.auth import logout
@@ -6,6 +8,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.html import format_html
 from django.views.decorators.debug import sensitive_post_parameters
@@ -13,7 +16,8 @@ from django.views.decorators.debug import sensitive_post_parameters
 from config.ip import obtener_ip
 from cuentas import services
 from cuentas.forms import FormularioAlta, FormularioContrasena, FormularioRol
-from cuentas.models import Usuario
+from cuentas.models import AuditoriaCuenta, Usuario
+from cuentas.sitio_admin import SoloLectura
 
 # Los grupos y permisos de Django no se usan: solo existen dos roles.
 admin.site.unregister(Group)
@@ -161,6 +165,10 @@ class CuentaAdmin(UserAdmin):
 
     # El historial propio del admin no guarda la IP y se puede borrar: se usa AuditoriaCuenta.
 
+    def history_view(self, request, object_id, extra_context=None):
+        auditoria = reverse("admin:cuentas_auditoriacuenta_changelist")
+        return redirect(f"{auditoria}?{urlencode({'cuenta__id__exact': object_id})}")
+
     def log_addition(self, *args):
         pass
 
@@ -202,3 +210,10 @@ class CuentaAdmin(UserAdmin):
     @admin.action(description="Reactivar")
     def reactivar(self, request, cuentas):
         return self._aplicar(request, cuentas, services.reactivar, "reactivadas")
+
+
+@admin.register(AuditoriaCuenta)
+class AuditoriaCuentaAdmin(SoloLectura):
+    list_display = ["created_at", "accion", "cuenta", "actor", "origen", "ip"]
+    list_filter = ["accion", "origen"]
+    list_select_related = ["cuenta", "actor"]
