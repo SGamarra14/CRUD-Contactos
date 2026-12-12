@@ -1,20 +1,21 @@
 {% extends "base.html" %}
 {% load static %}
 {% block titulo %}{% if contacto %}Editar{% else %}Nuevo{% endif %} {{ tipo.label|lower }}{% endblock %}
+{% block cabecera %}{% endblock %}
 {% block contenido %}
   <h1 class="h3 mb-3">{% if contacto %}Editar{% else %}Nuevo{% endif %} {{ tipo.label|lower }}</h1>
   <form method="post" enctype="multipart/form-data" class="bg-white border rounded p-3">
     {% csrf_token %}
     {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
     <div class="row g-3 mb-3">
-      <div class="col-md-6">{% include "_campo.html" with campo=formulario.nombres %}</div>
-      <div class="col-md-6">{% include "_campo.html" with campo=formulario.apellidos %}</div>
+      <div class="col-md-6">{% include "components/campo.html" with campo=formulario.nombres %}</div>
+      <div class="col-md-6">{% include "components/campo.html" with campo=formulario.apellidos %}</div>
       <div class="col-md-6">
         <span class="form-label d-block">Tipo</span>
         <span class="form-control-plaintext">{{ tipo.label }}</span>
       </div>
       {% if formulario.puede_cambiar_dni %}
-        <div class="col-md-6">{% include "_campo.html" with campo=formulario.dni %}</div>
+        <div class="col-md-6">{% include "components/campo.html" with campo=formulario.dni %}</div>
       {% else %}
         <div class="col-md-6">
           <span class="form-label d-block">DNI</span>
@@ -24,7 +25,7 @@
         </div>
       {% endif %}
       <div class="col-12">
-        {% include "_campo.html" with campo=formulario.foto %}
+        {% include "components/campo.html" with campo=formulario.foto %}
         {% if contacto %}<div class="form-text">Si no eliges otra, se conserva la actual.</div>{% endif %}
         {% if formulario.hay_que_elegir_la_foto_otra_vez %}
           <div class="text-danger small">Vuelve a elegir la foto: el navegador no la conserva.</div>

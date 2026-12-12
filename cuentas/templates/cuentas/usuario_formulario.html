@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block titulo %}{% if cuenta %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
+{% block cabecera %}{% endblock %}
 {% block contenido %}
   <h1 class="h3 mb-3">{% if cuenta %}Editar usuario{% else %}Nuevo usuario{% endif %}</h1>
   <form method="post" class="bg-white border rounded p-3" style="max-width: 36rem">
     {% csrf_token %}
     {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
-    {% for campo in formulario %}<div class="mb-3">{% include "_campo.html" %}</div>{% endfor %}
+    {% for campo in formulario %}<div class="mb-3">{% include "components/campo.html" %}</div>{% endfor %}
     {% if cuenta %}<p class="form-text">Al cambiar el correo o el nombre se cierran las sesiones de esta cuenta.</p>{% endif %}
     <button class="btn btn-primary">Guardar</button>
     <a class="btn btn-link" href="{% if cuenta %}{% url 'usuario' cuenta.pk %}{% else %}{% url 'usuarios' %}{% endif %}">Cancelar</a>

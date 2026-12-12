@@ -1,5 +1,5 @@
 {% extends "base_minima.html" %}
-{% load componentes %}
+{% load componentes static %}
 {% block pagina %}
   <div class="page">
     <a class="visually-hidden-focusable saltar" href="#contenido">Saltar al contenido</a>
@@ -45,11 +45,20 @@
       </header>
     {% endif %}
     <div class="page-wrapper">
+      <div class="avisos" id="avisos">
+        {% for mensaje in messages %}{% include "components/toast.html" with texto=mensaje nivel=mensaje.level_tag %}{% endfor %}
+      </div>
       <main class="page-body" id="contenido" tabindex="-1">
         <div class="container-xl">
-          {% for mensaje in messages %}
-            <div class="alert alert-{{ mensaje.level_tag }}" role="status">{{ mensaje }}</div>
-          {% endfor %}
+          {% block cabecera %}
+            <div class="cabecera">
+              <div>
+                <h1 class="h3 mb-0">{% block encabezado %}{% endblock %}</h1>
+                <div class="text-secondary">{% block subtitulo %}{% endblock %}</div>
+              </div>
+              <div class="cabecera-acciones">{% block acciones %}{% endblock %}</div>
+            </div>
+          {% endblock %}
           {% block contenido %}{% endblock %}
         </div>
       </main>
@@ -58,4 +67,5 @@
 {% endblock %}
 {% block scripts %}
   <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.2/dist/js/tabler.min.js" integrity="sha384-QiYZ8+jNbrCKKnkZUbs2z99Gu4lSrflNgYo3PvG1naxQR3XwWFubqmwMyAnGmaVk" crossorigin="anonymous" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
 {% endblock %}

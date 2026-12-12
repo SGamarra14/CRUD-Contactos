@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block titulo %}Contactos eliminados{% endblock %}
+{% block encabezado %}Contactos eliminados{% endblock %}
+{% block subtitulo %}{{ pagina.paginator.count }} contacto{{ pagina.paginator.count|pluralize }}{% endblock %}
+{% block acciones %}
+  <a class="btn btn-outline-secondary" href="{% url 'contactos:inicio' %}">Volver a contactos</a>
+{% endblock %}
 {% block contenido %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Contactos eliminados</h1>
-    <a class="btn btn-outline-secondary" href="{% url 'contactos:inicio' %}">Volver a contactos</a>
-  </div>
   {% if pagina.object_list %}
     <div class="table-responsive bg-white border rounded">
       <table class="table table-hover align-middle mb-0">
@@ -35,7 +36,7 @@
         </tbody>
       </table>
     </div>
-    {% include "_paginacion.html" %}
+    {% include "components/paginacion.html" %}
   {% else %}
     <p>No hay contactos eliminados.</p>
   {% endif %}

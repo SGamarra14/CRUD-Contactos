@@ -97,12 +97,15 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
 
 ## R31. Componentes
 
-- **Decisión**: en `templates/components/`: `badge`, `avatar`, `marca`, `cabecera`, `campo`, `boton_accion`, `modal`,
+- **Decisión**: en `templates/components/`: `badge`, `avatar`, `marca`, `campo`, `boton_accion`, `modal`,
   `vista`, `empty_state`, `toast`, `paginacion` y `confirmacion`.
 - **Una sola plantilla para las etiquetas**: `badge_tipo`, `badge_estado`, `badge_rol` y `badge_accion` son etiquetas de
   plantilla que eligen el color, pero comparten el HTML. Con un archivo por cada una, el mismo marcado se repetiría.
 - **Se añaden** a los que pidió el solicitante, porque se usan en varias pantallas: las etiquetas de rol y de acción, la
-  marca (logo y nombre), la cabecera, el campo, el botón de acción y `vista`, que junto con `modal` son los marcos de R27.
+  marca (logo y nombre), el campo, el botón de acción y `vista`, que junto con `modal` son los marcos de R27.
+- **La cabecera de cada vista** no es un archivo aparte: está en `base.html`, y cada plantilla llena sus bloques (título,
+  subtítulo y acciones). Con un `{% include %}`, los botones habrían tenido que pasarse como texto.
+- **Los avisos** salen abajo a la derecha: arriba, uno de error, que no se cierra solo, taparía la acción principal.
 - **Con lógica** (etiquetas, avatar y acciones): *inclusion tags*. El resto, `{% include %}`.
 - **Avatar**: primera letra del nombre y del apellido; sin ellos, la del correo. Es decorativo, porque el nombre está al
   lado, y los lectores de pantalla lo omiten.

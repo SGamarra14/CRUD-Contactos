@@ -1,0 +1,14 @@
+{# Los enlaces conservan los filtros de la dirección. El total está en la cabecera. #}
+{% if pagina.paginator.num_pages > 1 %}
+  <nav class="paginacion" aria-label="Páginas">
+    <span class="text-secondary">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    <span class="d-flex gap-2">
+      {% if pagina.has_previous %}
+        <a class="btn btn-outline-secondary" rel="prev" href="{% querystring pagina=pagina.previous_page_number %}"><i class="ti ti-chevron-left" aria-hidden="true"></i>Anterior</a>
+      {% endif %}
+      {% if pagina.has_next %}
+        <a class="btn btn-outline-secondary" rel="next" href="{% querystring pagina=pagina.next_page_number %}">Siguiente<i class="ti ti-chevron-right" aria-hidden="true"></i></a>
+      {% endif %}
+    </span>
+  </nav>
+{% endif %}
