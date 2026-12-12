@@ -11,7 +11,7 @@ no hay tareas de prueba separadas, salvo las que cruzan varias partes.
 **Organization**: las tareas se agrupan por historia de usuario, en el orden de implementación del plan. La numeración
 continúa la de la 002, que termina en T078.
 
-**Estado al 2026-12-12**: terminadas T079 a T091 (base, US1 y US2). T092 a T105 no se hicieron por falta de tiempo, salvo
+**Estado al 2026-12-12**: terminadas T079 a T096 (base, US1, US2 y US3). T097 a T105 no se hicieron por falta de tiempo, salvo
 la actualización del README para lo entregado, que es parte de T103.
 
 ## Format: `[ID] [P?] [Story] Description`

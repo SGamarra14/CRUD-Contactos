@@ -107,8 +107,8 @@ La numeración continúa la de la [002](../002-permisos-por-tipo/research.md), q
 - **Una sola plantilla para las etiquetas**: `badge_tipo`, `badge_estado`, `badge_rol` y `badge_accion` son etiquetas de
   plantilla que eligen el color, pero comparten el HTML. Con un archivo por cada una, el mismo marcado se repetiría.
 - **Se añaden** a los que pidió el solicitante, porque se usan en varias pantallas: las etiquetas de rol y de acción, la
-  marca (logo y nombre), el campo, los botones de acción y de cancelar, el buscador, la persona de una fila (avatar, nombre y
-  dato), el "+N" y la ventana vacía, donde se carga `modal`.
+  marca (logo y nombre), el campo, los botones de acción y de cancelar, el buscador, la persona de una fila
+  (avatar, nombre y dato), el "+N" y la ventana vacía, donde se carga `modal`.
 - **La cabecera de cada vista** no es un archivo aparte: está en `base.html`, y cada plantilla llena sus bloques (título,
   subtítulo y acciones). Con un `{% include %}`, los botones habrían tenido que pasarse como texto.
 - **Los avisos** salen abajo a la derecha: arriba, uno de error, que no se cierra solo, taparía la acción principal. En el

@@ -8,15 +8,16 @@ se perdían datos, había contactos repetidos y cualquiera podía ver todo.
 - **Sin duplicados**: no puede haber dos clientes ni dos proveedores con el mismo DNI.
 - **Permisos por tipo**: cada usuario ve solo los tableros que le asignan, Clientes o Proveedores, y hace en cada uno
   solo lo permitido. Los administradores pueden todo.
-- **Gestión de usuarios** en pantallas propias.
+- **Gestión de usuarios**: buscarlos, filtrarlos por estado y cambiar todo desde una sola tabla.
 - **Historial** de cada cambio y restauración de contactos eliminados.
-- **Ventanas**: los contactos se ven, crean, editan y eliminan sin salir del tablero, también desde el celular.
+- **Ventanas**: los contactos y los usuarios se crean, editan y eliminan o bloquean sin salir de su tabla, también desde
+  el celular.
 
 Hecho con Django 5.2 LTS, PostgreSQL 16, Tabler (Bootstrap 5) y HTMX.
 
-> **Estado del rediseño.** El inicio de sesión, el menú, las páginas de error y todo lo de contactos tienen el diseño
-> nuevo. Por falta de tiempo, las pantallas de usuarios conservan el anterior dentro del menú nuevo, y las auditorías se
-> consultan en `/admin/`. Todo funciona; el detalle está en [lo pendiente](#qué-mejoraría-con-más-tiempo).
+> **Estado del rediseño.** Todas las pantallas propias tienen el diseño nuevo. Por falta de tiempo, las auditorías se
+> siguen consultando en `/admin/`, con su aspecto original. El detalle está en
+> [lo pendiente](#qué-mejoraría-con-más-tiempo).
 
 ## Cómo levantar el proyecto
 
@@ -161,6 +162,7 @@ parte reemplaza a la primera, y del [rediseño](specs/003-rediseno-visual/spec.m
 | No hay registro público: un administrador crea las cuentas | La empresa decide quién entra |
 | Cinco contraseñas incorrectas seguidas bloquean la cuenta | Impide probar contraseñas sin límite |
 | Solo un administrador cambia contraseñas y datos de las cuentas | La empresa quiere control central del acceso |
+| Cambiar el estado o el rol de una cuenta pide confirmar y explica la consecuencia | Un clic por error dejaría a alguien sin acceso, o con acceso de más |
 | Bloquear o desactivar una cuenta, o cambiar su contraseña, correo o nombre, cierra sus sesiones | El acceso retirado debe terminar de inmediato |
 | No se puede bloquear, desactivar ni quitar el rol al último administrador activo | El sistema quedaría sin nadie que lo administre |
 
@@ -256,7 +258,7 @@ Desarrollé el proyecto con Claude Code y Spec Kit, en este orden:
 
 Los [permisos por tipo de contacto](specs/002-permisos-por-tipo/spec.md) llegaron después de la primera entrega y
 repitieron los pasos 2 a 4 bajo la misma constitución. El [rediseño visual](specs/003-rediseno-visual/spec.md), también,
-pero se quedó sin tiempo: se entregan sus dos historias prioritarias, y sus
+pero se quedó sin tiempo: se entregan tres de sus cinco historias, y sus
 [tareas](specs/003-rediseno-visual/tasks.md) muestran cuáles faltan.
 
 ### Propuestas del agente que corregí o descarté
@@ -301,10 +303,8 @@ lo que ninguna prueba podía ver: avisos que tapaban botones, y errores de formu
 
 ## Qué mejoraría con más tiempo
 
-Primero, terminar el [rediseño](specs/003-rediseno-visual/tasks.md), tareas T092 a T105:
+Primero, terminar el [rediseño](specs/003-rediseno-visual/tasks.md), tareas T097 a T105:
 
-- **Usuarios**: buscador y filtro por estado, formularios en ventanas y una confirmación antes de bloquear, desactivar o
-  cambiar el rol. Hoy esas acciones se aplican al pulsar el botón.
 - **Auditoría**: pantalla propia con filtros y el antes y el después lado a lado. Hoy se consulta en `/admin/`.
 - **Panel técnico**: darle los colores y la fuente del sistema.
 - **Cierre**: las comprobaciones finales de todo el rediseño, como la lista completa de accesibilidad y las rutas
