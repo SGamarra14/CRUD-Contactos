@@ -1,0 +1,12 @@
+{% extends "components/confirmacion.html" %}
+{% block titulo %}{{ operacion.boton }}{% endblock %}
+{% block encabezado %}{{ operacion.boton }}{% endblock %}
+{% block ruta %}{% url 'usuario_'|add:nombre cuenta.pk %}{% endblock %}
+{% block pregunta %}
+  {% include "cuentas/_de_quien.html" %}
+  <p class="mb-0">{{ operacion.consecuencia }}</p>
+  {% if cuenta == user %}<div class="alert alert-danger mt-3 mb-0" role="alert">Es tu propia cuenta: perderás el acceso en cuanto confirmes.</div>{% endif %}
+{% endblock %}
+{% block cancelar %}{% url 'usuario' cuenta.pk as ruta %}{% include "components/cancelar.html" %}{% endblock %}
+{% block clase %}{% if operacion.quita_acceso %}btn-danger{% else %}btn-primary{% endif %}{% endblock %}
+{% block boton %}<i class="ti ti-{{ operacion.icono }}" aria-hidden="true"></i>{{ operacion.boton }}{% endblock %}

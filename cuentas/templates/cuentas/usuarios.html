@@ -35,7 +35,7 @@
           </tr>
         </thead>
         <tbody>
-          {% for cuenta in pagina %}
+          {% for cuenta, operaciones in filas %}
             <tr>
               <td class="celda-larga">{% include "components/persona.html" with nombres=cuenta.first_name apellidos=cuenta.last_name correo=cuenta.email nombre=cuenta.get_full_name|default:cuenta.email detalle=cuenta.email %}</td>
               <td data-label="Rol">{% badge_rol cuenta %}</td>
@@ -46,6 +46,19 @@
                 <div class="acciones">
                   {% url 'usuario' cuenta.pk as ruta %}
                   {% accion "administrar" "" ruta "Ver cuenta" "eye" solo_icono=True %}
+                  {# Sin JavaScript el menú no se abre: todo lo que contiene está también en la cuenta. #}
+                  <div class="dropdown">
+                    <button class="btn btn-icon btn-sm btn-outline-secondary" type="button" id="acciones-{{ cuenta.pk }}" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones para {{ cuenta.get_full_name|default:cuenta.email }}"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button>
+                    <div class="dropdown-menu dropdown-menu-end" hx-boost="true" hx-push-url="false" hx-target="#ventana-contenido">
+                      <a class="dropdown-item" href="{% url 'usuario_editar' cuenta.pk %}"><i class="ti ti-pencil" aria-hidden="true"></i>Editar</a>
+                      <a class="dropdown-item" href="{% url 'usuario_permisos' cuenta.pk %}" hx-boost="false"><i class="ti ti-lock-access" aria-hidden="true"></i>Permisos</a>
+                      <a class="dropdown-item" href="{% url 'usuario_contrasena' cuenta.pk %}"><i class="ti ti-key" aria-hidden="true"></i>Cambiar contraseña</a>
+                      <div class="dropdown-divider"></div>
+                      {% for nombre, operacion in operaciones.items %}
+                        <a class="dropdown-item{% if operacion.quita_acceso %} text-danger{% endif %}" href="{% url 'usuario_confirmar' cuenta.pk nombre %}"><i class="ti ti-{{ operacion.icono }}" aria-hidden="true"></i>{{ operacion.boton }}</a>
+                      {% endfor %}
+                    </div>
+                  </div>
                 </div>
               </td>
             </tr>

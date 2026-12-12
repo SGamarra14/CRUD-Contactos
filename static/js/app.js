@@ -84,9 +84,9 @@ function prepararVentana(ventana) {
     (primero ?? document.getElementById("ventana-titulo"))?.focus();
   }
 
-  // Por su dirección y no por el elemento, porque al refrescar la vista se reemplaza por otro igual.
+  // Con un selector y no con el elemento, porque al refrescar la vista se reemplaza por otro igual.
   function devolverFoco() {
-    const origen = document.querySelector(`#vista a[href="${abridor}"]`);
+    const origen = abridor && document.querySelector(abridor);
     const titulo = document.querySelector("#vista h1");
     // Un título solo puede recibir el foco si se le permite.
     titulo.tabIndex = -1;
@@ -95,7 +95,9 @@ function prepararVentana(ventana) {
 
   document.body.addEventListener("htmx:beforeRequest", ({ detail }) => {
     if (detail.target === contenido && !ventana.contains(detail.elt)) {
-      abridor = detail.elt.getAttribute("href");
+      // De un menú se recuerda el botón que lo abre: el enlace queda oculto y puede desaparecer.
+      const menu = detail.elt.closest(".dropdown")?.querySelector("button");
+      abridor = menu ? `#${menu.id}` : `#vista a[href="${detail.elt.getAttribute("href")}"]`;
     }
   });
 

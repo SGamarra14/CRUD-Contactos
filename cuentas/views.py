@@ -1,11 +1,14 @@
 """Vistas delgadas: reciben la petición, llaman al servicio y eligen la respuesta."""
+from collections.abc import Callable
 from functools import partial, wraps
+from typing import NamedTuple
 
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import BadRequest, PermissionDenied, ValidationError
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.debug import sensitive_post_parameters
@@ -37,25 +40,66 @@ class Entrar(LoginView):
     redirect_authenticated_user = True
 
 
-# Lo que se puede hacer con una cuenta de un clic: operación, botón y mensaje. Cada una tiene su ruta.
+class Operacion(NamedTuple):
+    """Un cambio de estado o de rol. Cada uno tiene su ruta y pide confirmar."""
+
+    funcion: Callable
+    boton: str
+    icono: str
+    consecuencia: str
+    mensaje: str
+    quita_acceso: bool = False
+
+
 OPERACIONES = {
-    "bloquear": (services.bloquear, "Bloquear", "Se bloqueó la cuenta y se cerraron sus sesiones."),
-    "desbloquear": (services.desbloquear, "Desbloquear", "Se desbloqueó la cuenta."),
-    "desactivar": (
+    "bloquear": Operacion(
+        services.bloquear,
+        "Bloquear",
+        "lock",
+        "Se cerrarán sus sesiones abiertas y no podrá entrar hasta que un administrador desbloquee "
+        "la cuenta.",
+        "Se bloqueó la cuenta y se cerraron sus sesiones.",
+        quita_acceso=True,
+    ),
+    "desbloquear": Operacion(
+        services.desbloquear,
+        "Desbloquear",
+        "lock-open",
+        "Podrá entrar otra vez con la contraseña que ya tenía.",
+        "Se desbloqueó la cuenta.",
+    ),
+    "desactivar": Operacion(
         services.desactivar,
         "Desactivar",
+        "user-off",
+        "Se cerrarán sus sesiones abiertas y no podrá entrar. La cuenta y su historial se conservan, "
+        "y se puede reactivar.",
         "Se desactivó la cuenta y se cerraron sus sesiones.",
+        quita_acceso=True,
     ),
-    "reactivar": (services.reactivar, "Reactivar", "Se reactivó la cuenta."),
-    "dar-admin": (
+    "reactivar": Operacion(
+        services.reactivar,
+        "Reactivar",
+        "user-check",
+        "Podrá entrar otra vez, con la contraseña, el rol y los permisos que ya tenía.",
+        "Se reactivó la cuenta.",
+    ),
+    "dar-admin": Operacion(
         partial(services.cambiar_rol, es_admin=True),
         "Dar rol de administrador",
+        "shield-up",
+        "Podrá hacer todo con los contactos, gestionar usuarios y ver la auditoría. Se retirarán los "
+        "permisos que tenga asignados, porque ya no los necesita.",
         "Ahora es administrador.",
     ),
-    "quitar-admin": (
+    "quitar-admin": Operacion(
         partial(services.cambiar_rol, es_admin=False),
         "Quitar rol de administrador",
+        "shield-down",
+        "Dejará de gestionar usuarios y de ver la auditoría. No podrá ver ningún contacto hasta que se "
+        "le asignen permisos.",
         "Ya no es administrador.",
+        quita_acceso=True,
     ),
 }
 
@@ -68,10 +112,7 @@ def _operaciones_de(cuenta):
         Usuario.Estado.INACTIVO: ["reactivar"],
     }
     nombres = [*por_estado[cuenta.estado], "quitar-admin" if cuenta.is_staff else "dar-admin"]
-    return [
-        {"ruta": reverse(f"usuario_{nombre}", args=[cuenta.pk]), "boton": OPERACIONES[nombre][1]}
-        for nombre in nombres
-    ]
+    return {nombre: OPERACIONES[nombre] for nombre in nombres}
 
 
 def solo_administradores(vista):
@@ -92,8 +133,10 @@ def usuarios(request):
         estado = ""
     texto = request.session.get(TEXTO_BUSCADO, "")
     cuentas = selectores.buscar_cuentas(texto, estado)
+    pagina = Paginator(cuentas, CUENTAS_POR_PAGINA).get_page(request.GET.get("pagina"))
     contexto = {
-        "pagina": Paginator(cuentas, CUENTAS_POR_PAGINA).get_page(request.GET.get("pagina")),
+        "pagina": pagina,
+        "filas": [(cuenta, _operaciones_de(cuenta)) for cuenta in pagina],
         "texto": texto,
         "estado": estado,
         "estados": [("", "Todos"), *((e.value, f"{e.label}s") for e in Usuario.Estado)],
@@ -218,20 +261,33 @@ def contrasena(request, cuenta_id):
 
 
 @solo_administradores
+@require_GET
+def confirmar(request, cuenta_id, nombre):
+    """Explica la consecuencia de una operación. Su formulario la envía a `operar`."""
+    cuenta = get_object_or_404(Usuario, pk=cuenta_id)
+    operacion = _operaciones_de(cuenta).get(nombre)
+    if operacion is None:
+        # No existe, o ya no corresponde porque alguien cambió la cuenta mientras tanto.
+        raise Http404
+    contexto = {"cuenta": cuenta, "nombre": nombre, "operacion": operacion}
+    return mostrar(request, "cuentas/confirmar.html", contexto)
+
+
+@solo_administradores
 @require_POST
 def operar(request, cuenta_id, nombre):
     """Cambia el estado o el rol de una cuenta."""
     cuenta = get_object_or_404(Usuario, pk=cuenta_id)
-    operacion, _, mensaje = OPERACIONES[nombre]
+    operacion = OPERACIONES[nombre]
     try:
-        operacion(cuenta.pk, actor=request.user, ip=obtener_ip(request))
+        operacion.funcion(cuenta.pk, actor=request.user, ip=obtener_ip(request))
     except ValidationError as error:
-        messages.error(request, " ".join(error.messages))
-        return redirect("usuario", cuenta.pk)
+        motivo = " ".join(error.messages)
+        return terminar(request, motivo, "usuario", cuenta.pk, nivel=messages.ERROR)
     if nombre == "quitar-admin" and cuenta == request.user:
         messages.success(request, "Ya no eres administrador.")
         return redirect("contactos:inicio")
-    return _terminar(request, mensaje, cuenta.pk)
+    return _terminar(request, operacion.mensaje, cuenta.pk)
 
 
 @solo_administradores

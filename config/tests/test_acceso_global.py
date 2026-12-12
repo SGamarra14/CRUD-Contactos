@@ -44,6 +44,7 @@ DE_ADMINISTRADOR = {
     "/usuarios/<int:cuenta_id>/editar/",
     "/usuarios/<int:cuenta_id>/permisos/",
     "/usuarios/<int:cuenta_id>/contrasena/",
+    "/usuarios/<int:cuenta_id>/confirmar/<str:nombre>/",
     "/usuarios/<int:cuenta_id>/bloquear/",
     "/usuarios/<int:cuenta_id>/desbloquear/",
     "/usuarios/<int:cuenta_id>/desactivar/",
@@ -97,6 +98,7 @@ class AccesoGlobalTests(TestCase):
             "object_id": self.con_todos.pk,
             "id": self.con_todos.pk,
             "cuenta_id": self.con_todos.pk,
+            "nombre": "bloquear",
             "content_type_id": 1,
         }
 

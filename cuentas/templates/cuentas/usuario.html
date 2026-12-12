@@ -9,7 +9,7 @@
   {% accion "administrar" "" ruta "Cambiar contraseña" "key" destino="ventana" %}
   {% url 'usuario_editar' cuenta.pk as ruta %}
   {% accion "administrar" "" ruta "Editar" "pencil" destino="ventana" %}
-  <a class="btn btn-primary" href="{% url 'usuario_permisos' cuenta.pk %}"><i class="ti ti-lock" aria-hidden="true"></i>Permisos</a>
+  <a class="btn btn-primary" href="{% url 'usuario_permisos' cuenta.pk %}"><i class="ti ti-lock-access" aria-hidden="true"></i>Permisos</a>
 {% endblock %}
 {% block contenido %}
   <div class="card mb-3">
@@ -33,13 +33,14 @@
   <div class="card">
     <div class="card-header"><h2 class="card-title">Estado y rol</h2></div>
     <div class="card-body">
-      <p class="text-secondary">
-        Bloquear o desactivar cierra las sesiones de la cuenta. Un administrador puede hacer todo, y al darle ese rol se
-        retiran los permisos que tenía asignados.
-      </p>
       <div class="d-flex flex-wrap gap-2">
-        {% for operacion in operaciones %}
-          <form method="post" action="{{ operacion.ruta }}">{% csrf_token %}<button class="btn btn-outline-danger">{{ operacion.boton }}</button></form>
+        {% for nombre, operacion in operaciones.items %}
+          {% url 'usuario_confirmar' cuenta.pk nombre as ruta %}
+          {% if operacion.quita_acceso %}
+            {% accion "administrar" "" ruta operacion.boton operacion.icono "btn-outline-danger" destino="ventana" %}
+          {% else %}
+            {% accion "administrar" "" ruta operacion.boton operacion.icono destino="ventana" %}
+          {% endif %}
         {% endfor %}
       </div>
     </div>

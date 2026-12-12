@@ -133,7 +133,7 @@ class EstadoYRolTests(TestCase):
     def assertMuestra(self, cuenta, esperadas):
         with self.subTest(cuenta=cuenta.email):
             html = self.client.get(self.ruta(cuenta)).content.decode()
-            visibles = {o for o in OPERACIONES if f'action="{self.ruta(cuenta, o)}"' in html}
+            visibles = {o for o in OPERACIONES if f'href="{self.ruta(cuenta, f"confirmar/{o}")}"' in html}
             self.assertEqual(visibles, esperadas)
 
     def test_solo_acepta_post_de_un_administrador_y_una_cuenta_que_exista(self):

@@ -316,6 +316,10 @@
   justify-content: flex-end;
 }
 
+.acciones .dropdown-item {
+  gap: 0.5rem;
+}
+
 .paginacion {
   display: flex;
   flex-wrap: wrap;
