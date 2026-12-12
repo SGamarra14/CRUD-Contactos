@@ -1,11 +1,3 @@
-<!--
-- Versión: plantilla sin rellenar → 1.0.0 (adopción inicial)
-- Principios modificados: ninguno; los nueve (I a IX) son nuevos
-- Secciones añadidas: Convenciones del proyecto; Flujo de trabajo y criterios de aceptación
-- Secciones eliminadas: ninguna
-- Pendientes: ninguno; no quedan marcadores sin rellenar
--->
-
 # Gestor de contactos Constitution
 
 Sistema web para que una pequeña empresa gestione sus clientes y proveedores.
