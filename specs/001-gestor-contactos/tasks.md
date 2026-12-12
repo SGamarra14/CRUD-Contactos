@@ -144,7 +144,7 @@ comprobar que un usuario normal no puede hacerlo
 - [X] T036 [US4] Crear el admin de cuentas en `cuentas/admin.py` y `cuentas/forms.py`: listado con filtros y sin buscador, alta, cambio de rol, cuatro acciones y ningún borrado, siempre mediante los servicios; pruebas en `cuentas/tests/test_admin_cuentas.py` (FR-031, FR-032, FR-034, FR-035, SC-003)
 - [X] T037 [US4] Conectar el cambio de contraseña del admin con `cambiar_contrasena` en `cuentas/admin.py`; probar en `cuentas/tests/test_admin_contrasena.py` que cambiar la propia cierra la sesión actual (FR-036, FR-041)
 - [X] T038 [US4] Mostrar `AuditoriaCuenta` en solo lectura en `cuentas/admin.py`; pruebas en `cuentas/tests/test_admin_auditoria.py` (FR-040, FR-046)
-- [ ] T039 [P] [US4] Crear el comando `desbloquear_admin` en `cuentas/management/commands/desbloquear_admin.py` según contracts/comandos.md; pruebas en `cuentas/tests/test_desbloquear_admin.py` (FR-043)
+- [X] T039 [P] [US4] Crear el comando `desbloquear_admin` en `cuentas/management/commands/desbloquear_admin.py` según contracts/comandos.md; pruebas en `cuentas/tests/test_desbloquear_admin.py` (FR-043)
 
 **Checkpoint**: la administración de cuentas funciona. Revisión humana y push.
 
