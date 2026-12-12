@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}{{ contacto }}{% endblock %}
+{% block contenido %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">{{ contacto }}</h1>
+    <a class="btn btn-outline-secondary" href="{% url 'contactos:listado' %}">Volver al listado</a>
+  </div>
+  <dl class="row bg-white border rounded p-3 mx-0">
+    {% if contacto.razon_social %}
+      <dt class="col-sm-3">Razón social</dt><dd class="col-sm-9">{{ contacto.razon_social }}</dd>
+    {% endif %}
+    <dt class="col-sm-3">Tipo</dt><dd class="col-sm-9">{{ contacto.get_tipo_display }}</dd>
+    <dt class="col-sm-3">{{ contacto.get_tipo_documento_display }}</dt><dd class="col-sm-9">{{ contacto.numero_documento }}</dd>
+    <dt class="col-sm-3">Teléfonos</dt>
+    <dd class="col-sm-9">
+      {% for telefono in contacto.telefonos.all %}
+        <div>{{ telefono.numero }} <span class="text-secondary small">{{ telefono.get_tipo_display }}, {{ telefono.pais }}</span></div>
+      {% endfor %}
+    </dd>
+    <dt class="col-sm-3">Correos</dt>
+    <dd class="col-sm-9">{% for correo in contacto.correos.all %}<div>{{ correo.email }}</div>{% endfor %}</dd>
+  </dl>
+  <p class="text-secondary small">
+    Creado el {{ contacto.created_at|date:"d/m/Y H:i" }}. Última modificación: {{ contacto.updated_at|date:"d/m/Y H:i" }}.
+  </p>
+{% endblock %}

@@ -1,15 +1,7 @@
 from django.test import SimpleTestCase, TestCase
 
 from contactos.forms import ContactoForm, CorreoFormSet, TelefonoFormSet
-from contactos.tests.utiles import foto
-
-
-def filas(prefijo, *valores):
-    """Datos que envía el navegador para un conjunto de filas."""
-    datos = {f"{prefijo}-TOTAL_FORMS": len(valores), f"{prefijo}-INITIAL_FORMS": 0}
-    for i, fila in enumerate(valores):
-        datos.update({f"{prefijo}-{i}-{campo}": valor for campo, valor in fila.items()})
-    return datos
+from contactos.tests.utiles import filas, foto
 
 
 class ContactoFormTests(TestCase):

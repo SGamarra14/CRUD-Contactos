@@ -66,3 +66,28 @@ def datos_de_contacto(**cambios):
 
 def fotos_guardadas():
     return default_storage.listdir("contactos")[1] if default_storage.exists("contactos") else []
+
+
+def filas(prefijo, *valores):
+    """Datos que envía el navegador para un conjunto de filas."""
+    datos = {f"{prefijo}-TOTAL_FORMS": len(valores), f"{prefijo}-INITIAL_FORMS": 0}
+    for i, fila in enumerate(valores):
+        datos.update({f"{prefijo}-{i}-{campo}": valor for campo, valor in fila.items()})
+    return datos
+
+
+def formulario_enviado(**cambios):
+    """Lo que envía el navegador al guardar un contacto. Un valor None omite el campo."""
+    datos = {
+        "nombres": "Rosa",
+        "apellidos": "Quispe",
+        "tipo": "cliente",
+        "tipo_documento": "dni",
+        "numero_documento": "12345678",
+        "razon_social": "",
+        "foto": foto(),
+        **filas("telefonos", {"numero": "987 654 321", "tipo": "movil"}),
+        **filas("correos", {"email": "rosa@example.com"}),
+        **cambios,
+    }
+    return {clave: valor for clave, valor in datos.items() if valor is not None}

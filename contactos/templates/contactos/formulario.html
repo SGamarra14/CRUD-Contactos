@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Nuevo contacto{% endblock %}
+{% block contenido %}
+  <h1 class="h3 mb-3">Nuevo contacto</h1>
+  <form method="post" enctype="multipart/form-data" class="bg-white border rounded p-3">
+    {% csrf_token %}
+    {% for error in formulario.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.nombres %}</div>
+      <div class="col-md-6">{% include "contactos/_campo.html" with campo=formulario.apellidos %}</div>
+      <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo %}</div>
+      <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.tipo_documento %}</div>
+      <div class="col-md-4">{% include "contactos/_campo.html" with campo=formulario.numero_documento %}</div>
+      <div class="col-12">{% include "contactos/_campo.html" with campo=formulario.razon_social %}</div>
+      <div class="col-12">
+        {% include "contactos/_campo.html" with campo=formulario.foto %}
+        {% if formulario.hay_que_elegir_la_foto_otra_vez %}
+          <div class="text-danger small">Vuelve a elegir la foto: el navegador no la conserva.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% include "contactos/_filas.html" with filas=telefonos titulo="Teléfonos" %}
+    {% include "contactos/_filas.html" with filas=correos titulo="Correos" %}
+    <button class="btn btn-primary">Guardar</button>
+    <a class="btn btn-link" href="{% url 'contactos:listado' %}">Cancelar</a>
+  </form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/formsets.js' %}" defer></script>{% endblock %}
